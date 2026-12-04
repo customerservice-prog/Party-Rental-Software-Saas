@@ -6,7 +6,7 @@ const errors=[];
 async function main(){
  fs.mkdirSync(out,{recursive:true});const browser=await chromium.launch({headless:true});
  try{
-  for(const width of [1440,390,360]){
+  for(const width of [1440,1280,390,360]){
    const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce'}),page=await context.newPage();
    page.on('pageerror',e=>errors.push(width+'px '+e.message));
    page.on('response',r=>{if(r.url().startsWith(base)&&r.status()>=500)errors.push(width+'px HTTP '+r.status()+' '+r.url())});
@@ -15,8 +15,13 @@ async function main(){
     await page.locator('.premium-public h1').waitFor();
     assert.equal(await page.locator('h1').count(),1,route+' h1 count');
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+'px overflow on '+route);
-    if(width!==360)await page.screenshot({path:out+'/'+width+'-'+label+'.png',fullPage:true,animations:'disabled'});
+    if(width!==360&&width!==1280)await page.screenshot({path:out+'/'+width+'-'+label+'.png',fullPage:true,animations:'disabled'});
    }
+   await page.goto(base+'/');await page.locator('[data-public-design="studio-v3"]').waitFor();
+   const primary=page.locator('.pp-home-copy a[href="/signup"]');assert.ok(await primary.isVisible());
+   const box=await primary.boundingBox();assert.ok(box&&box.y+box.height<=900,'Homepage primary action is below the first screen');
+   const tour=page.getByRole('navigation',{name:'Explore product chapters'});await tour.getByRole('button',{name:'Inventory',exact:true}).click();await page.getByRole('heading',{name:'Organize what you rent'}).waitFor();
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Tour chapter causes overflow');
    await page.goto(base+'/pricing');await page.getByRole('button',{name:/Yearly/}).click();await page.waitForFunction(()=>document.querySelector('.pp-pricing-cards .pp-price strong')?.textContent==='$39');
    assert.deepEqual(await page.locator('.pp-pricing-cards .pp-price strong').allTextContents(),['$39','$79','$159']);
    await page.getByRole('button',{name:'Monthly',exact:true}).click();assert.deepEqual(await page.locator('.pp-pricing-cards .pp-price strong').allTextContents(),['$49','$99','$199']);
@@ -49,7 +54,7 @@ async function main(){
   await page.screenshot({path:out+'/390-inquiry-inbox.png',fullPage:true,animations:'disabled'});
   await ctx.close();
   assert.deepEqual(errors,[]);
-  console.log('Premium public website: 12 pages at 3 widths; plan toggle, contact form, duplicate protection, rate limits, tenant scope and private administrator inbox verified.');
+  console.log('Premium public website: 12 pages at 4 widths; plan toggle, contact form, duplicate protection, rate limits, tenant scope and private administrator inbox verified.');
  }finally{await browser.close()}
 }
 main().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>db.$disconnect());
