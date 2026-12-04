@@ -1,4 +1,5 @@
 "use client";
+import { publicPathBaseFromLocation, storefrontHref } from "@/lib/storefrontPaths";
 
 import { useState } from "react";
 
@@ -43,7 +44,7 @@ export default function OrderStatusPage() {
         orderNumber: orderNumber.trim(),
         email: email.trim(),
       });
-      const res = await fetch("/api/order-lookup?" + params.toString());
+      const res = await fetch(storefrontHref(publicPathBaseFromLocation(window.location.pathname),"/api/order-lookup?" + params.toString()));
       const data = await res.json();
       if (!res.ok) {
         setError(data.error || "No order found matching that order number and email.");

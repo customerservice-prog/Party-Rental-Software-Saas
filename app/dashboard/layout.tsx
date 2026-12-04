@@ -11,6 +11,7 @@ import InventoryTableLayout from "./InventoryTableLayout";
 import PlatformSupportBanner from "./PlatformSupportBanner";
 import { getActivePlatformAnnouncements, getPlatformSetting } from "@/lib/platformControl";
 import { resolveTenantViewer } from "@/lib/tenantViewer";
+import { normalizeRolePermissions } from "@/lib/permissions";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await getServerSession(authOptions);
@@ -24,13 +25,15 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const isPlatformSupport = sessionRole === "platform_admin";
   const viewer = isPlatformSupport ? await resolveTenantViewer(session.user as any) : null;
   if (isPlatformSupport && !viewer) redirect("/admin/organizations");
+  let staffPermissions:string[]=[];
   if (!isPlatformSupport) {
     const currentUser = await prisma.user.findUnique({
       where: { id: (session.user as any).id },
-      select: { forcePasswordReset: true, isActive: true },
+      select: { forcePasswordReset: true, isActive: true, tenantRole:{select:{permissions:true}} },
     });
     if (!currentUser?.isActive) redirect("/login");
     if (currentUser.forcePasswordReset) redirect("/change-password");
+    staffPermissions=normalizeRolePermissions(currentUser.tenantRole?.permissions);
   }
   if (!organization || (!isPlatformSupport && (session.user as any).organizationId !== organization.id)) {
     redirect(isPlatformSupport ? "/admin" : "/login");
@@ -71,8 +74,10 @@ export default async function DashboardLayout({ children }: { children: React.Re
         showSettings={role === "owner"}
         orgName={organization.name}
         logoUrl={organization.logoUrl}
+        storefrontHref={(process.env.PUBLIC_BASE_URL || "").replace(/\/$/, "") + "/t/" + encodeURIComponent(organization.slug)}
         userName={userName}
         role={role}
+        permissions={viewer?normalizeRolePermissions(viewer.tenantRole?.permissions):staffPermissions}
         supportBanner={supportBanner}
       >
       <InventoryTableLayout/>

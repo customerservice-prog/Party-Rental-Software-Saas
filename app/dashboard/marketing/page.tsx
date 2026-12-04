@@ -2,8 +2,7 @@ import { requireCurrentOrganization } from "@/lib/tenant";
 import { prisma } from "@/lib/prisma";
 import { requirePermission, AuthzError } from "@/lib/authz";
 import Link from "next/link";
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+import {evaluateMarketingAudience,normalizeMarketingEmail} from "@/lib/marketingAudience";
 
 export default async function MarketingPage() {
   const organization = await requireCurrentOrganization();
@@ -24,14 +23,15 @@ export default async function MarketingPage() {
     throw err;
   }
 
-  const [customers, restrictions, activeTemplateCount, queuedMessageCount, automatedMessageCount] = await Promise.all([
+  const [customers, restrictions, activeTemplateCount, queuedMessageCount, automatedMessageCount, consents] = await Promise.all([
     prisma.customer.findMany({
       where: { organizationId: organization.id },
       select: {
         id: true,
         email: true,
         phone: true,
-        orders: { select: { eventDate: true } },
+        firstName:true,lastName:true,leadSource:true,
+        orders: { where:{status:{in:["active","confirmed","pending"]}},select: { eventDate: true } },
       },
     }),
     prisma.doNotRentRestriction.findMany({
@@ -45,57 +45,38 @@ export default async function MarketingPage() {
       where: { organizationId: organization.id, status: "queued" },
     }),
     prisma.sentMessage.count({
-      where: { organizationId: organization.id, automationType: { not: null } },
+      where: { organizationId: organization.id, automationType: { not: null }, status: "sent" },
     }),
+    prisma.marketingConsent.findMany({where:{organizationId:organization.id},select:{email:true,status:true}}),
   ]);
-
-  const restrictedEmails = new Set(
-    restrictions.map((r) => (r.email || "").trim().toLowerCase()).filter(Boolean)
-  );
-  const restrictedPhones = new Set(
-    restrictions.map((r) => (r.phone || "").trim()).filter(Boolean)
-  );
 
   const now = Date.now();
   const DAY = 24 * 60 * 60 * 1000;
-
-  let eligible = 0;
-  let excludedRestricted = 0;
-  let excludedInvalidEmail = 0;
-  let upcomingEventCustomers = 0;
-  let dormant12Plus = 0;
-  let annualRebookingWindow = 0;
-
-  for (const c of customers) {
-    const email = (c.email || "").trim().toLowerCase();
-    const phone = (c.phone || "").trim();
-    const isRestricted = (email && restrictedEmails.has(email)) || (phone && restrictedPhones.has(phone));
-    const isInvalidEmail = !email || !EMAIL_RE.test(email);
-
-    if (isRestricted) {
-      excludedRestricted += 1;
-      continue;
-    }
-    if (isInvalidEmail) {
-      excludedInvalidEmail += 1;
-      continue;
-    }
-    eligible += 1;
-
-    const eventDates = c.orders.map((o) => o.eventDate.getTime());
-    const hasFuture = eventDates.some((t) => t > now);
-    if (hasFuture) upcomingEventCustomers += 1;
-
-    if (eventDates.length > 0) {
-      const latest = Math.max(...eventDates);
-      const daysSince = (now - latest) / DAY;
-      if (!hasFuture && daysSince >= 365) dormant12Plus += 1;
-      if (!hasFuture && daysSince >= 270 && daysSince <= 456) annualRebookingWindow += 1;
+  const evaluated=evaluateMarketingAudience(customers,consents,restrictions,{excludeUpcoming:false,excludedEmails:[]});
+  const eligible=evaluated.eligible.length;
+  const excludedRestricted=evaluated.counts.restricted;
+  const excludedInvalidEmail=evaluated.counts.invalid;
+  const eligibleEmails=new Set(evaluated.eligible.map(c=>c.email));
+  const datesByEmail=new Map<string,number[]>();
+  for(const c of customers){
+    const email=normalizeMarketingEmail(c.email);
+    if(!eligibleEmails.has(email))continue;
+    const dates=datesByEmail.get(email)||[];
+    for(const o of c.orders)dates.push(o.eventDate.getTime());
+    datesByEmail.set(email,dates);
+  }
+  let upcomingEventCustomers=0,dormant12Plus=0,annualRebookingWindow=0;
+  for(const eventDates of datesByEmail.values()){
+    const hasFuture=eventDates.some(t=>t>now);
+    if(hasFuture)upcomingEventCustomers++;
+    if(eventDates.length){
+      const daysSince=(now-eventDates.reduce((a,b)=>Math.max(a,b),-Infinity))/DAY;
+      if(!hasFuture&&daysSince>=365)dormant12Plus++;
+      if(!hasFuture&&daysSince>=270&&daysSince<=456)annualRebookingWindow++;
     }
   }
-
-  const totalCustomers = customers.length;
-  const totalExcluded = excludedRestricted + excludedInvalidEmail;
+  const totalCustomers=customers.length;
+  const totalExcluded=evaluated.uniqueValid-eligible;
   const monthName = new Date().toLocaleString("en-US", { month: "long" });
 
   const TABS = [
@@ -138,7 +119,7 @@ export default async function MarketingPage() {
     <div className="marketing-parity-page mx-auto max-w-7xl">
       <div className="px-4 pb-4 pt-6 sm:px-6">
         <h1 className="text-2xl font-bold tracking-tight text-gray-950">Marketing</h1>
-        <p className="mt-1 text-sm text-gray-500">Bring customers back and see which campaigns lead to bookings.</p>
+        <p className="mt-1 text-sm text-gray-500">Prepare campaigns and review your eligible audience.</p>
       </div>
 
       <nav aria-label="Marketing sections" className="marketing-parity-tabs">
@@ -149,7 +130,7 @@ export default async function MarketingPage() {
         <section className="marketing-parity-hero">
           <div className="flex flex-wrap items-start justify-between gap-5">
             <div className="max-w-2xl">
-              <span className="marketing-mode-badge"><span className={"h-2 w-2 rounded-full "+(organization.resendApiKey?"bg-green-300":"bg-amber-300")}/>{organization.resendApiKey?"Email sending connected":"Review mode · customer sending off"}</span>
+              <span className="marketing-mode-badge"><span className={"h-2 w-2 rounded-full "+(organization.resendApiKey?"bg-green-300":"bg-amber-300")}/>{organization.resendApiKey?"Email provider configured · campaign drafts only":"Review mode · customer sending off"}</span>
               <h2 className="mt-4 text-2xl font-bold tracking-tight sm:text-3xl">Keep your next season booked</h2>
               <p className="mt-3 text-sm leading-6 text-green-50">Seasonal reminders, repeat bookings and customer follow-ups using your real customer history. Review audiences and messaging before sending.</p>
             </div>
@@ -161,14 +142,14 @@ export default async function MarketingPage() {
           <div className="marketing-hero-facts">
             <div><p>Usable contacts</p><strong>{eligible.toLocaleString()}</strong></div>
             <div><p>Queued messages</p><strong>{queuedMessageCount.toLocaleString()}</strong></div>
-            <div><p>Sending status</p><strong>{organization.resendApiKey?"Connected":"Draft only"}</strong></div>
+            <div><p>Sending status</p><strong>{"Campaign drafts only"}</strong></div>
           </div>
         </section>
 
       <div className="friendly-admin-card">
         <div className="friendly-admin-card-title">Next Best Action</div>
         <h2 className="text-base font-bold text-gray-900">Grow {monthName} Bookings</h2>
-        <p className="mt-1 text-xs text-gray-600">Reach eligible customers who do not have an upcoming event booked yet.</p>
+        <p className="mt-1 text-xs text-gray-600">Review eligible contacts and exclude upcoming bookings when preparing a winback campaign.</p>
         <ul className="mt-3 list-disc space-y-1 pl-5 text-xs text-gray-600">
           <li>{eligible} contacts are currently eligible to receive marketing.</li>
           <li>{dormant12Plus} contacts have not booked in 12+ months.</li>
@@ -179,7 +160,7 @@ export default async function MarketingPage() {
       <div className="friendly-admin-card">
         <div className="friendly-admin-card-title">Needs Attention</div>
         <ul className="list-disc space-y-1 pl-5 text-xs text-gray-600">
-          <li>{totalExcluded} contacts are excluded from marketing because of restrictions or invalid email.</li>
+          <li>{totalExcluded} unique email addresses are excluded by restrictions or missing/withdrawn consent. {excludedInvalidEmail} records have invalid emails; {evaluated.counts.duplicate} are duplicates.</li>
           <li>{upcomingEventCustomers} customers already have an upcoming event and are deprioritized for winback messaging.</li>
           <li>{queuedMessageCount} message{queuedMessageCount===1?" is":"s are"} currently queued.</li>
         </ul>
@@ -195,7 +176,7 @@ export default async function MarketingPage() {
       <div className="grid gap-4 md:grid-cols-2">
         <div className="friendly-admin-card !mb-0">
           <div className="friendly-admin-card-title">What Marketing Has Produced</div>
-          <p className="text-xs leading-5 text-gray-600">{automatedMessageCount>0?automatedMessageCount+" automated booking confirmation/reminder message(s) have been sent so far.":"No marketing campaigns have been sent yet."}</p>
+          <p className="text-xs leading-5 text-gray-600">{automatedMessageCount>0?automatedMessageCount+" automated booking message(s) were accepted for sending; delivery is not confirmed here.":"No accepted automated booking messages recorded yet."}</p>
           <Link href="/dashboard/automations" className="mt-3 inline-block text-xs font-semibold text-[#1a6fd4]">Open automations →</Link>
         </div>
         <div className="friendly-admin-card !mb-0">
@@ -204,7 +185,7 @@ export default async function MarketingPage() {
         </div>
       </div>
 
-      <p className="mt-4 text-[10px] text-gray-400">Total customers: {totalCustomers}. Duplicate email addresses are not deduplicated in these counts.</p>
+      <p className="mt-4 text-[10px] text-gray-400">Total customer records: {totalCustomers}. Eligible addresses are deduplicated; use Audiences or Campaigns for a detailed consent and exclusion preview.</p>
       </div>
     </div>
   );

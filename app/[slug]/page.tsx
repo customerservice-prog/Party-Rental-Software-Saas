@@ -1,3 +1,5 @@
+import { storefrontHref } from "@/lib/storefrontPaths";
+import { getStorefrontBasePath } from "@/lib/storefrontScope";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getCurrentOrganization } from "@/lib/tenant";
@@ -96,6 +98,7 @@ export default async function CustomPage({
     notFound();
   }
 
+  const basePath = await getStorefrontBasePath(organization.slug);
   const blocks = parseBlocks(page.content);
   const accent = organization.primaryColor || "#2563eb";
 
@@ -130,7 +133,7 @@ export default async function CustomPage({
             return (
               <a
                 key={i}
-                href={block.href}
+                href={storefrontHref(basePath,block.href)}
                 className="inline-block text-white px-5 py-2 rounded font-medium"
                 style={{ backgroundColor: accent }}
               >

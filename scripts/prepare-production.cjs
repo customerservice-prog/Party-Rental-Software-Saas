@@ -10,6 +10,7 @@ async function main(){
  }else if(!tables.some(t=>t.tablename==='Organization')||!tables.some(t=>t.tablename==='User'))throw Error('Existing nonempty database is not an initialized CRM schema. No reset was attempted.');
  script('ensure-fulfillment-schema.js');
  script('ensure-lifecycle-schema.cjs');
+ script('ensure-marketing-schema.cjs');
  const columns=await db.$queryRawUnsafe(`SELECT table_name,column_name FROM information_schema.columns WHERE table_schema=current_schema()`);
  const present=new Set(columns.map(c=>c.table_name+'.'+c.column_name)),missing=[];
  for(const model of Prisma.dmmf.datamodel.models)for(const field of model.fields)if(field.kind!=='object'&&!present.has((model.dbName||model.name)+'.'+(field.dbName||field.name)))missing.push(model.name+'.'+field.name);

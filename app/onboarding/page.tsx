@@ -279,12 +279,12 @@ export default function OnboardingPage() {
 
       {step === 4 && (
         <div>
-          <h2 className="text-lg font-semibold mb-2">You are all set.</h2>
+          <h2 className="text-lg font-semibold mb-2">Your initial setup is saved.</h2>
           <p className="text-gray-600 mb-4">
-            Head to your dashboard to review your inventory, invite staff, and start taking bookings.
+            Next, use your Business Setup Center to review the actual records, finish your rental rules and preview your website. You can return to setup anytime.
           </p>
-          <button onClick={() => router.push("/dashboard")} className={buttonClass}>
-            Go to Dashboard
+          <button onClick={() => router.push("/dashboard/launch")} className={buttonClass}>
+            Open Business Setup Center
           </button>
         </div>
       )}

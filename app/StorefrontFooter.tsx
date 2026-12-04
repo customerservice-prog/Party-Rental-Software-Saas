@@ -1,3 +1,5 @@
+import { storefrontHref } from "@/lib/storefrontPaths";
+import { getStorefrontBasePath } from "@/lib/storefrontScope";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 
@@ -22,6 +24,7 @@ export default async function StorefrontFooter({
       where: { id: organizationId },
       select: {
         name: true,
+        slug: true,
         tagline: true,
         primaryColor: true,
         contactEmail: true,
@@ -42,6 +45,7 @@ export default async function StorefrontFooter({
 
   if (!organization) return null;
 
+  const basePath = await getStorefrontBasePath(organization.slug);
   const accent = organization.primaryColor || "#4f46e5";
   const hasContact =
     organization.address || organization.contactPhone || organization.contactEmail;
@@ -61,23 +65,23 @@ export default async function StorefrontFooter({
           <div className="font-semibold text-gray-900 mb-2">Quick Links</div>
           <ul className="space-y-1 text-gray-600">
             <li>
-              <Link href="/" className="hover:text-[var(--brand)]">
+              <Link href={storefrontHref(basePath,"/")} className="hover:text-[var(--brand)]">
                 Home
               </Link>
             </li>
             <li>
-              <Link href="/book" className="hover:text-[var(--brand)]">
+              <Link href={storefrontHref(basePath,"/book")} className="hover:text-[var(--brand)]">
                 Book Now
               </Link>
             </li>
             <li>
-              <Link href="/order-status" className="hover:text-[var(--brand)]">
+              <Link href={storefrontHref(basePath,"/order-status")} className="hover:text-[var(--brand)]">
                 Track Order
               </Link>
             </li>
             {pages.map((page: { id: string; slug: string; navLabel: string | null; title: string }) => (
               <li key={page.id}>
-                <Link href={"/" + page.slug} className="hover:text-[var(--brand)]">
+                <Link href={storefrontHref(basePath,"/" + page.slug)} className="hover:text-[var(--brand)]">
                   {page.navLabel || page.title}
                 </Link>
               </li>

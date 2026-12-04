@@ -10,6 +10,7 @@ import HomeWeather from "./HomeWeather";
 import HomeScreen from "./HomeScreen";
 import HomeMeetings from "./HomeMeetings";
 import HomeTools from "./HomeTools";
+import TenantSetupEntry from "./TenantSetupEntry";
 import BestSellersChart from "./BestSellersChart";
 import MonthlyPaymentsChart from "./MonthlyPaymentsChart";
 import Icon from "./components/Icon";
@@ -57,11 +58,11 @@ export default async function DashboardHomePage({searchParams:searchParamsPromis
 
   <HomeTools/>
 
-  {itemCount===0&&<div className="phase3-onboarding"><div><b>Finish setting up your catalog</b><span>Add inventory and pricing before publishing online booking.</span></div><Link href="/onboarding" className="tenant-button tenant-button-primary">Continue setup</Link></div>}
+  <TenantSetupEntry organizationId={org.id} emptyCatalog={itemCount===0}/>
 
   <div className="phase3-main">
    <div className="phase3-primary-column">
-    <section className="tenant-panel phase3-calendar">
+    <section data-coach="home-calendar" className="tenant-panel phase3-calendar">
      <HomeCalendar year={dates.year} month={dates.month} todayKey={dates.today.toISOString().slice(0,10)} orders={monthOrders.map(o=>({id:o.id,orderNumber:o.orderNumber,status:o.status,deliveryType:o.deliveryType,eventDate:o.eventDate.toISOString(),eventEndDate:o.eventEndDate?.toISOString()||null,totalAmount:o.totalAmount,amountPaid:o.amountPaid,deliveryAddress:o.deliveryAddress,customerName:(o.customer.firstName+" "+o.customer.lastName).trim(),customerEmail:o.customer.email,customerPhone:o.customer.phone,items:o.items.map(line=>({id:line.id,name:line.item.name,quantity:line.quantity,price:line.price}))}))}/>
     </section>
 
@@ -87,7 +88,7 @@ export default async function DashboardHomePage({searchParams:searchParamsPromis
 
     <HomeWeather weather={weather}/>
 
-    <section className="tenant-panel phase3-followups">
+    <section data-coach="home-followups" className="tenant-panel phase3-followups">
      <SectionHeading title="Office Follow-ups" href="/dashboard/orders" label="Orders"/>
      <div>
       <Link href="/dashboard/orders?status=quote"><span>Open quotes</span><b>{quoteCount}</b></Link>

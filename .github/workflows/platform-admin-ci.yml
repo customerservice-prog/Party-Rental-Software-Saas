@@ -69,6 +69,7 @@ jobs:
           done
           node scripts/image-safety-smoke.cjs
           node scripts/admin-browser-smoke.cjs
+          node scripts/tenant-launch-browser-qa.cjs
       - name: Visual QA - marketing, platform and tenant workspace
         run: node scripts/admin-visual-qa.cjs
       - name: Catalog photos, selection, private copy and populated mobile editing

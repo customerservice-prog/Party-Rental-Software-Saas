@@ -31,6 +31,7 @@ export async function getCurrentOrganization() {
             if (org) {
                         return org.status !== "suspended" ? org : null;
             }
+            return null; // Explicit unknown tenant must not fall back to a session.
   }
 
   if (domain) {

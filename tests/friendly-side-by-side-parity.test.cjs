@@ -162,6 +162,8 @@ test('Marketing uses Friendly-style module destinations without fabricating camp
   assert.match(routes,/campaigns-builder/);
   assert.match(routes,/campaigns-gallery/);
   assert.match(routes,/does not fabricate campaign data/);
+  const builder=read("app/dashboard/marketing/campaigns/page.tsx");
+  assert.match(builder,/Save draft/);assert.match(builder,/No email has been sent/);
   for(const target of ['/dashboard/message-templates','/dashboard/customers','/dashboard/automations','/dashboard/analytics','/dashboard/messages','/dashboard/automations/schedule']) assert.ok(routes.includes(target));
 });
 
@@ -220,7 +222,7 @@ test('order detail exposes real Friendly-style quick actions without pretending 
 
 test('tenant brand behaves like Friendly admin by opening the public business website',()=>{
   const nav=read('app/dashboard/DashboardNav.tsx');
-  assert.match(nav,/href="\/" target="_blank"/);
+  assert.match(nav,/href=\{storefrontHref\} target="_blank"/);
   assert.match(nav,/Open .+ website/);
 });
 

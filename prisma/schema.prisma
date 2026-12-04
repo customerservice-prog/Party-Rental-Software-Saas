@@ -97,6 +97,9 @@ model Organization {
   blockedBookingAttempts   BlockedBookingAttempt[]
   meetings                 Meeting[]
   website                  Website?
+  marketingCampaigns       MarketingCampaign[]
+  marketingConsents        MarketingConsent[]
+  trainingProgress         TenantTrainingProgress[]
 }
 
 // The tenant's own subscription to OUR platform (billing us, not their customers).
@@ -149,6 +152,7 @@ model User {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
+  trainingProgress TenantTrainingProgress[]
   @@unique([organizationId, username])
 }
 
@@ -765,4 +769,46 @@ model LoginThrottle {
   burstCount     Int      @default(0)
   burstExpiresAt DateTime?
   updatedAt      DateTime @updatedAt
+}
+
+model MarketingCampaign {
+  id String @id @default(cuid())
+  organizationId String
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  name String
+  subject String
+  body String @db.Text
+  leadSource String?
+  excludeUpcoming Boolean @default(true)
+  excludedEmails String[] @default([])
+  createdBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([organizationId, updatedAt])
+}
+
+model MarketingConsent {
+  id String @id @default(cuid())
+  organizationId String
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  email String
+  status String
+  evidence String @db.Text
+  recordedBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([organizationId, email])
+  @@index([organizationId, status])
+}
+
+model TenantTrainingProgress {
+  id String @id @default(cuid())
+  organizationId String
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topicId String
+  completedAt DateTime @default(now())
+  @@unique([organizationId, userId, topicId])
+  @@index([organizationId, userId])
 }
