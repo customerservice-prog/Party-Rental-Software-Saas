@@ -1,3 +1,5 @@
+import { storefrontHref } from "@/lib/storefrontPaths";
+import { getStorefrontBasePath } from "@/lib/storefrontScope";
 import Link from "next/link";
 import { requireCurrentOrganization } from "@/lib/tenant";
 import { prisma } from "@/lib/prisma";
@@ -8,6 +10,7 @@ const DAY_LABELS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Fri
 
 export default async function BookPage() {
   const organization = await requireCurrentOrganization();
+  const basePath = await getStorefrontBasePath(organization.slug);
 
   const [items, businessHours] = await Promise.all([
     prisma.item.findMany({
@@ -118,7 +121,7 @@ export default async function BookPage() {
                         ${item.cost.toFixed(2)}
                       </span>
                       <Link
-                        href={"/checkout?itemId=" + item.id}
+                        href={storefrontHref(basePath,"/checkout?itemId=" + encodeURIComponent(item.id))}
                         className="text-white text-sm px-3 py-1.5 rounded-md"
                         style={{ backgroundColor: accent }}
                       >

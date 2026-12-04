@@ -1,3 +1,4 @@
+import { storefrontHref } from "@/lib/storefrontPaths";
 import Link from "next/link";
 import type { FocusEvent, KeyboardEvent } from "react";
 import type {
@@ -50,6 +51,7 @@ export function WebsiteSectionRenderer({
   sections,
   categories,
   accentColor,
+  basePath = "",
   editable = false,
   selectedId,
   onSelect,
@@ -60,6 +62,7 @@ export function WebsiteSectionRenderer({
   sections: WebsiteSection[];
   categories: CategoryLite[];
   accentColor?: string;
+  basePath?: string;
   editable?: boolean;
 } & EditableHandlers) {
   const visible = editable ? sections : sections.filter((section) => section.visible);
@@ -73,6 +76,7 @@ export function WebsiteSectionRenderer({
             section={section}
             categories={categories}
             accentColor={accentColor}
+            basePath={basePath}
             editable={false}
           />
         ))}
@@ -108,6 +112,7 @@ export function WebsiteSectionRenderer({
             section={section}
             categories={categories}
             accentColor={accentColor}
+            basePath={basePath}
             editable
             onTextChange={onTextChange}
             onReplaceImage={onReplaceImage}
@@ -120,6 +125,7 @@ export function WebsiteSectionRenderer({
 }
 
 function SectionBlock({
+  basePath = "",
   section,
   categories,
   accentColor,
@@ -130,6 +136,7 @@ function SectionBlock({
 }: {
   section: WebsiteSection;
   categories: CategoryLite[];
+  basePath?: string;
   accentColor?: string;
   editable: boolean;
   onTextChange?: (id: string, field: keyof SectionConfig, value: string) => void;
@@ -139,6 +146,7 @@ function SectionBlock({
   if (section.type === "hero") {
     return (
       <HeroSection
+        basePath={basePath}
         section={section}
         accentColor={accentColor}
         editable={editable}
@@ -150,6 +158,7 @@ function SectionBlock({
   if (section.type === "categories") {
     return (
       <CategoriesSection
+        basePath={basePath}
         section={section}
         categories={categories}
         editable={editable}
@@ -168,7 +177,7 @@ function SectionBlock({
     );
   }
   if (section.type === "cta") {
-    return <CtaSection section={section} editable={editable} onTextChange={onTextChange} />;
+    return <CtaSection basePath={basePath} section={section} editable={editable} onTextChange={onTextChange} />;
   }
   if (section.type === "faq") {
     return (
@@ -254,12 +263,14 @@ function ImageOverlay({ hasImage, onClick }: { hasImage: boolean; onClick: () =>
 }
 
 function HeroSection({
+  basePath = "",
   section,
   accentColor,
   editable,
   onTextChange,
   onReplaceImage,
 }: {
+  basePath?: string;
   section: WebsiteSection;
   accentColor?: string;
   editable: boolean;
@@ -290,7 +301,7 @@ function HeroSection({
         )}
         {config.buttonLabel && config.buttonHref && (
           <Link
-            href={config.buttonHref}
+            href={storefrontHref(basePath,config.buttonHref)}
             className="inline-block text-white px-6 py-3 rounded font-medium"
             style={buttonStyle}
           >
@@ -337,11 +348,13 @@ function HeroSection({
 }
 
 function CategoriesSection({
+  basePath = "",
   section,
   categories,
   editable,
   onTextChange,
 }: {
+  basePath?: string;
   section: WebsiteSection;
   categories: CategoryLite[];
   editable: boolean;
@@ -401,7 +414,7 @@ function CategoriesSection({
             ) : (
               <Link
                 key={category.id}
-                href={"/rentals/" + category.slug}
+                href={storefrontHref(basePath,"/rentals/" + category.slug)}
                 className="border rounded p-4 hover:shadow-md transition"
               >
                 <div className="font-semibold">{category.name}</div>
@@ -485,10 +498,12 @@ function AboutSection({
 }
 
 function CtaSection({
+  basePath = "",
   section,
   editable,
   onTextChange,
 }: {
+  basePath?: string;
   section: WebsiteSection;
   editable: boolean;
   onTextChange?: (id: string, field: keyof SectionConfig, value: string) => void;
@@ -522,7 +537,7 @@ function CtaSection({
         config.buttonLabel &&
         config.buttonHref && (
           <Link
-            href={config.buttonHref}
+            href={storefrontHref(basePath,config.buttonHref)}
             className="inline-block bg-white text-gray-900 px-6 py-3 rounded font-medium"
           >
             {config.buttonLabel}
