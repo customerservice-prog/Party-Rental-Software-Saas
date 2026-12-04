@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import FeatureUsageTracker from "./FeatureUsageTracker";
+import TenantCoach from "./TenantCoach";
 import {usePathname} from "next/navigation";
 import {signOut} from "next-auth/react";
 import {useState,type ReactNode} from "react";
@@ -97,5 +98,6 @@ export default function DashboardNav({showSettings,orgName="Your rental business
   </div>
 
   <main id="tenant-main" tabIndex={-1} className={"tenant-content "+(pathname==="/dashboard"?"tenant-content-home":"tenant-friendly-surface")}>{children}</main>
+  <TenantCoach pathname={pathname} owner={showSettings}/>
  </div>;
 }

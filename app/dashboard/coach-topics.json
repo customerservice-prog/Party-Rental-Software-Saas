@@ -1,0 +1,744 @@
+[
+  {
+    "id": "home",
+    "title": "Home dashboard",
+    "group": "Getting started",
+    "href": "/dashboard",
+    "owner": false,
+    "summary": "Start each day by reviewing real booking activity, the calendar, payments and tasks.",
+    "steps": [
+      {
+        "title": "Orient yourself",
+        "body": "Confirm the company name in the header. Your dashboard belongs to this rental business, not the SaaS platform."
+      },
+      {
+        "title": "Review your day",
+        "body": "Open the calendar and select an event date. Check quotes, confirmed jobs and delivery or pickup details."
+      },
+      {
+        "title": "Find any department",
+        "body": "Open All tools on Home to locate orders, inventory, warehouse, dispatch and reports."
+      },
+      {
+        "title": "Follow up",
+        "body": "Review unpaid confirmed bookings and outstanding quotes. Open the individual order before making changes."
+      }
+    ]
+  },
+  {
+    "id": "setup",
+    "title": "Business setup",
+    "group": "Getting started",
+    "href": "/dashboard/settings/business",
+    "owner": true,
+    "summary": "Configure your own company before taking real bookings.",
+    "steps": [
+      {
+        "title": "Enter your company information",
+        "body": "Under Profile, enter your legal or trading name, contact details and business address. Use information belonging to this company only."
+      },
+      {
+        "title": "Set branding and terms",
+        "body": "Add your own logo, primary color and rental agreement. Review terms before using them with customers."
+      },
+      {
+        "title": "Set delivery, deposit and tax",
+        "body": "Review flat delivery fee, deposit type and applicable sales tax. Do not copy another company’s rates."
+      },
+      {
+        "title": "Set your hours",
+        "body": "Review business hours and closed dates before sharing your booking site."
+      },
+      {
+        "title": "Review payment readiness",
+        "body": "Only connect an account owned by this company. A saved setting is not proof that live payments work; test in an approved test environment first."
+      }
+    ]
+  },
+  {
+    "id": "categories",
+    "title": "Create rental categories",
+    "group": "Inventory",
+    "href": "/dashboard/categories",
+    "owner": false,
+    "summary": "Categories organize the equipment customers can browse.",
+    "steps": [
+      {
+        "title": "Choose groups",
+        "body": "Create categories such as tents, tables, chairs or inflatables based on what you actually rent."
+      },
+      {
+        "title": "Add category details",
+        "body": "Use recognizable names and authorized photos. Review the saved category before adding its products."
+      }
+    ]
+  },
+  {
+    "id": "item-new",
+    "title": "Add rental equipment",
+    "group": "Inventory",
+    "href": "/dashboard/inventory/new",
+    "owner": false,
+    "summary": "Create a bookable equipment record with your real inventory and rates.",
+    "steps": [
+      {
+        "title": "Choose a category",
+        "body": "If none exists, select Manage Categories and create one first."
+      },
+      {
+        "title": "Enter item details",
+        "body": "Enter a clear item name, description, rental price, actual quantity and optional acquisition cost."
+      },
+      {
+        "title": "Set visibility and condition",
+        "body": "Only show items customers can really book. Set availability to reflect the item’s condition."
+      },
+      {
+        "title": "Save and review",
+        "body": "Create the item, then open its item workspace and verify the saved price and quantity."
+      }
+    ]
+  },
+  {
+    "id": "inventory",
+    "title": "Manage inventory",
+    "group": "Inventory",
+    "href": "/dashboard/inventory",
+    "owner": false,
+    "summary": "Maintain accurate inventory; avoid double-booking and selling unavailable equipment.",
+    "steps": [
+      {
+        "title": "Review your items",
+        "body": "Search inventory and open an item to check quantity, price and customer visibility."
+      },
+      {
+        "title": "Import or add items",
+        "body": "Use the catalog library, CSV import or manual entry where available. Confirm every real quantity and price before saving."
+      },
+      {
+        "title": "Manage individual equipment",
+        "body": "Use the item workspace for individual units where applicable. Distinguish serialized assets from quantities of interchangeable items."
+      },
+      {
+        "title": "Handle a stock conflict",
+        "body": "Check the event dates and existing bookings before increasing quantity. Never add fictional units to make an order fit."
+      }
+    ]
+  },
+  {
+    "id": "packages",
+    "title": "Build rental packages",
+    "group": "Inventory",
+    "href": "/dashboard/inventory/packages",
+    "owner": false,
+    "summary": "Group rentals into packages that match equipment you can fulfill.",
+    "steps": [
+      {
+        "title": "Plan the package",
+        "body": "Choose the actual items and quantities needed for the event."
+      },
+      {
+        "title": "Use the package builder",
+        "body": "Create or edit the package and verify the price, components and availability."
+      },
+      {
+        "title": "Review the offer",
+        "body": "Confirm that the package can be fulfilled on the requested event dates before confirming a booking."
+      }
+    ]
+  },
+  {
+    "id": "new-order",
+    "title": "Create a quote or booking",
+    "group": "Orders",
+    "href": "/dashboard/orders/new",
+    "owner": false,
+    "summary": "Follow the complete booking form instead of guessing where to start.",
+    "steps": [
+      {
+        "title": "Choose the customer",
+        "body": "Search by name, email or phone; select the existing customer or choose New and enter contact details."
+      },
+      {
+        "title": "Set the event",
+        "body": "Enter start and end dates. Select Delivery or Customer pickup and enter a complete delivery address when needed."
+      },
+      {
+        "title": "Add the rentals",
+        "body": "Select the products and quantities; wait for the availability check. Resolve unavailable stock before proceeding."
+      },
+      {
+        "title": "Review the order summary",
+        "body": "Verify prices, delivery fee, estimated tax and total. A quote is not collected revenue."
+      },
+      {
+        "title": "Choose the correct status",
+        "body": "Select Quote, Pending or Confirmed based on the actual agreement. Save, open the resulting order and verify its details."
+      }
+    ]
+  },
+  {
+    "id": "orders",
+    "title": "Manage orders and changes",
+    "group": "Orders",
+    "href": "/dashboard/orders",
+    "owner": false,
+    "summary": "Review existing orders and keep bookings, payments and fulfillment accurate.",
+    "steps": [
+      {
+        "title": "Find the right order",
+        "body": "Use the order list to find the customer and correct event date. Open the order number."
+      },
+      {
+        "title": "Review the details",
+        "body": "Check items, schedule, address, customer, status and payment history before editing."
+      },
+      {
+        "title": "Make a legitimate change",
+        "body": "Use Edit Schedule or Edit Items where available. If fulfillment has started or stock is unavailable, resolve the issue rather than overriding the restriction."
+      },
+      {
+        "title": "Record cancellation carefully",
+        "body": "Review the rental agreement and cancellation terms, use Cancel when appropriate, and document the reason. Cancellation does not itself refund a card."
+      }
+    ]
+  },
+  {
+    "id": "payments",
+    "title": "Record payments, credits and refunds",
+    "group": "Orders",
+    "href": "/dashboard/orders",
+    "owner": false,
+    "summary": "Understand the difference between recording a payment and moving real money.",
+    "steps": [
+      {
+        "title": "Open the order",
+        "body": "Verify the customer, total, payment history and outstanding balance."
+      },
+      {
+        "title": "Use the payment action",
+        "body": "For money actually received, record the amount and correct payment method. Do not record unreceived money."
+      },
+      {
+        "title": "Handle refunds",
+        "body": "A manual refund or credit entry changes CRM accounting only; it does not automatically send money through a card processor."
+      },
+      {
+        "title": "Reconcile",
+        "body": "Check the processor separately if applicable and avoid recording the same payment or refund twice. Keep an internal note about the resolution."
+      }
+    ]
+  },
+  {
+    "id": "customers",
+    "title": "Customer records",
+    "group": "Customers",
+    "href": "/dashboard/customers",
+    "owner": false,
+    "summary": "Keep customer records accurate and avoid duplicates.",
+    "steps": [
+      {
+        "title": "Search first",
+        "body": "Look for an existing customer by name, email or phone before creating another record."
+      },
+      {
+        "title": "Open the profile",
+        "body": "Review contact information, address, notes, history and contacts or credits where available."
+      },
+      {
+        "title": "Update and verify",
+        "body": "Correct outdated information using Edit Customer. Keep notes factual and business-related."
+      },
+      {
+        "title": "Create the next booking",
+        "body": "Use the customer’s existing record when starting their new order."
+      }
+    ]
+  },
+  {
+    "id": "restrictions",
+    "title": "Do Not Rent",
+    "group": "Customers",
+    "href": "/dashboard/do-not-rent",
+    "owner": false,
+    "summary": "Manage documented rental restrictions fairly and accurately.",
+    "steps": [
+      {
+        "title": "Check the existing record",
+        "body": "Search for the customer and review any active restriction before creating a new one."
+      },
+      {
+        "title": "Document the reason",
+        "body": "Choose a factual reason and the relevant identifiers. Do not add unrelated people or protected characteristics."
+      },
+      {
+        "title": "Review and resolve",
+        "body": "Inspect active restrictions and blocked attempts. Use the appropriate existing record when changing or removing a restriction."
+      }
+    ]
+  },
+  {
+    "id": "rainchecks",
+    "title": "Rainchecks and credits",
+    "group": "Customers",
+    "href": "/dashboard/rainchecks",
+    "owner": false,
+    "summary": "Track approved credits separately from refunded money.",
+    "steps": [
+      {
+        "title": "Review the customer’s credit",
+        "body": "Locate the raincheck and confirm its amount and status."
+      },
+      {
+        "title": "Apply or manage",
+        "body": "Use the available credit management action and verify the correct order and amount."
+      },
+      {
+        "title": "Reconcile the balance",
+        "body": "Check the remaining credit after applying it. A raincheck is not a processor refund."
+      }
+    ]
+  },
+  {
+    "id": "scheduling",
+    "title": "Scheduling calendar",
+    "group": "Operations",
+    "href": "/dashboard/scheduling",
+    "owner": false,
+    "summary": "See when rentals are booked, delivered and picked up.",
+    "steps": [
+      {
+        "title": "Select a day or month",
+        "body": "Open the calendar and use its event and job-type filters."
+      },
+      {
+        "title": "Check multi-day rentals",
+        "body": "Review the full rental date range and confirm delivery or customer pickup."
+      },
+      {
+        "title": "Open a booking",
+        "body": "Inspect items, customer address and internal notes before scheduling crew."
+      },
+      {
+        "title": "Start a new booking",
+        "body": "Use the selected date when the calendar offers a new-order action; verify the dates in the form."
+      }
+    ]
+  },
+  {
+    "id": "delivery",
+    "title": "Delivery day",
+    "group": "Operations",
+    "href": "/dashboard/deliveries",
+    "owner": false,
+    "summary": "Prepare the crew and paperwork for actual scheduled jobs.",
+    "steps": [
+      {
+        "title": "Choose the date",
+        "body": "Verify the date and review delivery and pickup jobs."
+      },
+      {
+        "title": "Assign the crew",
+        "body": "Open Dispatch for driver assignments and route status."
+      },
+      {
+        "title": "Print job paperwork",
+        "body": "Use packing lists, contracts and invoices as appropriate. Check quantities and addresses before loading."
+      },
+      {
+        "title": "Monitor progress",
+        "body": "Review product status, attention reports and Truck / Route Tracker. Use recorded status rather than assuming a driver’s exact position."
+      }
+    ]
+  },
+  {
+    "id": "dispatch",
+    "title": "Dispatch and routes",
+    "group": "Operations",
+    "href": "/dashboard/dispatch",
+    "owner": false,
+    "summary": "Assign real jobs to available drivers.",
+    "steps": [
+      {
+        "title": "Select the delivery date",
+        "body": "Review unassigned jobs and verify addresses and time windows."
+      },
+      {
+        "title": "Assign drivers",
+        "body": "Choose a driver or crew authorized for the job. Review the run and stop order."
+      },
+      {
+        "title": "Check status",
+        "body": "Review the route before departure and monitor completed or exception stops. Do not mark a stop complete until it happened."
+      }
+    ]
+  },
+  {
+    "id": "drivers",
+    "title": "Driver accounts",
+    "group": "Operations",
+    "href": "/dashboard/drivers",
+    "owner": true,
+    "summary": "Give drivers their own access rather than sharing an owner password.",
+    "steps": [
+      {
+        "title": "Create or edit a driver",
+        "body": "Enter the actual staff details and set a secure PIN where supported."
+      },
+      {
+        "title": "Open the driver app",
+        "body": "Use the driver app link and have the driver sign in with their own credentials."
+      },
+      {
+        "title": "Assign and verify",
+        "body": "Assign a job through Dispatch and confirm that the correct driver sees it. Replace forgotten PINs without exposing stored secrets."
+      }
+    ]
+  },
+  {
+    "id": "warehouse",
+    "title": "Warehouse loading and scanning",
+    "group": "Operations",
+    "href": "/dashboard/warehouse",
+    "owner": false,
+    "summary": "Track equipment movement from loading through return.",
+    "steps": [
+      {
+        "title": "Prepare the packing list",
+        "body": "Open the order and verify item quantities."
+      },
+      {
+        "title": "Scan or look up assets",
+        "body": "Use the warehouse scanner for serialized units where available. Check the item and unit identifier before moving it."
+      },
+      {
+        "title": "Record actual movements",
+        "body": "Mark items out or returned only after the physical action. Report missing or damaged equipment rather than marking it available."
+      }
+    ]
+  },
+  {
+    "id": "returns",
+    "title": "Returns and damaged equipment",
+    "group": "Operations",
+    "href": "/dashboard/returns",
+    "owner": false,
+    "summary": "Reconcile each return and remove unsafe inventory from availability.",
+    "steps": [
+      {
+        "title": "Find the return",
+        "body": "Open the relevant rental and choose Reconcile."
+      },
+      {
+        "title": "Count and inspect",
+        "body": "Check physical quantities and conditions against the order. Record damaged, missing or repair exceptions."
+      },
+      {
+        "title": "Review availability",
+        "body": "Confirm that affected equipment is not offered for a new rental until it is safe and available."
+      }
+    ]
+  },
+  {
+    "id": "tasks",
+    "title": "Tasks and daily work",
+    "group": "Operations",
+    "href": "/dashboard/tasks",
+    "owner": false,
+    "summary": "Keep assigned work visible and document what actually happened.",
+    "steps": [
+      {
+        "title": "Review open tasks",
+        "body": "Check due dates and the related order or business activity."
+      },
+      {
+        "title": "Update the task",
+        "body": "Use the available task controls to record progress; mark completed only when the work is done."
+      },
+      {
+        "title": "Escalate exceptions",
+        "body": "If a delivery, payment or inventory problem blocks the task, document the issue and contact the responsible person."
+      }
+    ]
+  },
+  {
+    "id": "reports",
+    "title": "Reports and financial review",
+    "group": "Business",
+    "href": "/dashboard/reports",
+    "owner": false,
+    "summary": "Use real business records for accounting and operational decisions.",
+    "steps": [
+      {
+        "title": "Choose the report",
+        "body": "Open the appropriate sales, payment, customer or inventory report from the report library."
+      },
+      {
+        "title": "Set the period",
+        "body": "Verify the date range and any filters."
+      },
+      {
+        "title": "Reconcile results",
+        "body": "Distinguish booked amounts, actual payments, refunds, credits and outstanding balances. Confirm tax treatment with your accountant where needed."
+      },
+      {
+        "title": "Export if available",
+        "body": "Store exports securely and share them only with authorized people."
+      }
+    ]
+  },
+  {
+    "id": "analytics",
+    "title": "Business analytics",
+    "group": "Business",
+    "href": "/dashboard/analytics",
+    "owner": false,
+    "summary": "Understand the actual performance of this rental company.",
+    "steps": [
+      {
+        "title": "Review the time period",
+        "body": "Make sure you are comparing equivalent dates."
+      },
+      {
+        "title": "Interpret the numbers",
+        "body": "Review the available revenue, order or inventory indicators. A booking is not automatically a payment."
+      },
+      {
+        "title": "Investigate differences",
+        "body": "Open the underlying reports or orders to explain unusual totals instead of inventing missing results."
+      }
+    ]
+  },
+  {
+    "id": "marketing",
+    "title": "Marketing and messaging",
+    "group": "Business",
+    "href": "/dashboard/marketing",
+    "owner": false,
+    "summary": "Use currently supported messaging tools and respect customer choices.",
+    "steps": [
+      {
+        "title": "Review the available modules",
+        "body": "Open Marketing and select the relevant messaging, automation or analytics destination."
+      },
+      {
+        "title": "Prepare a message",
+        "body": "Use existing message templates and verify the recipients and eligibility before sending anything."
+      },
+      {
+        "title": "Know the current limit",
+        "body": "A dedicated multi-step campaign builder and gallery are not implemented in this version. Do not assume a template is a scheduled campaign."
+      },
+      {
+        "title": "Review results",
+        "body": "Use message history and existing analytics for recorded activity. Respect opt-outs and exclusions."
+      }
+    ]
+  },
+  {
+    "id": "automations",
+    "title": "Booking automations",
+    "group": "Business",
+    "href": "/dashboard/automations",
+    "owner": false,
+    "summary": "Set up actual booking confirmations, reminders and balance reminders.",
+    "steps": [
+      {
+        "title": "Review rules",
+        "body": "Open Marketing Automations and review the booking confirmation, event reminder and balance reminder options."
+      },
+      {
+        "title": "Check timing and content",
+        "body": "Verify the lead time and message text. Make sure the company’s sending provider is properly configured."
+      },
+      {
+        "title": "Validate delivery",
+        "body": "Use approved test recipients and check recorded activity before relying on automation. Configuration alone does not prove messages are delivered."
+      }
+    ]
+  },
+  {
+    "id": "templates",
+    "title": "Message templates",
+    "group": "Business",
+    "href": "/dashboard/message-templates",
+    "owner": true,
+    "summary": "Prepare reusable customer messages without sending accidental campaigns.",
+    "steps": [
+      {
+        "title": "Choose a purpose",
+        "body": "Open Message templates and select or create the appropriate template."
+      },
+      {
+        "title": "Review the wording",
+        "body": "Use company-specific contact details and supported placeholders. Check customer consent and sending eligibility."
+      },
+      {
+        "title": "Preview before sending",
+        "body": "Review the actual message and recipient in the supported sending workflow. Saving a template does not send it."
+      }
+    ]
+  },
+  {
+    "id": "coupons",
+    "title": "Coupons and discounts",
+    "group": "Business",
+    "href": "/dashboard/coupons",
+    "owner": false,
+    "summary": "Apply deliberate discounts without changing the underlying inventory price.",
+    "steps": [
+      {
+        "title": "Set the offer",
+        "body": "Choose the valid discount and rules, including expiry where supported."
+      },
+      {
+        "title": "Test the calculation",
+        "body": "Review the coupon on an appropriate test quote or checkout and verify the resulting total."
+      },
+      {
+        "title": "Check expiration",
+        "body": "Disable expired or incorrect coupons rather than leaving unintended discounts active."
+      }
+    ]
+  },
+  {
+    "id": "website",
+    "title": "Customize the booking website",
+    "group": "Website",
+    "href": "/dashboard/website",
+    "owner": true,
+    "summary": "Build a branded storefront using your own company’s catalog.",
+    "steps": [
+      {
+        "title": "Open Website Builder",
+        "body": "Review the current layout and available website tools."
+      },
+      {
+        "title": "Customize sections",
+        "body": "Update text, images and layout using authorized company assets. Use Images & Branding for business identity."
+      },
+      {
+        "title": "Verify the catalog",
+        "body": "Open Inventory, Categories and Packages to confirm only real, customer-visible products are listed."
+      },
+      {
+        "title": "Preview and review",
+        "body": "Check desktop and mobile layouts, booking links and contact information before presenting the site to customers."
+      }
+    ]
+  },
+  {
+    "id": "pages",
+    "title": "Website pages",
+    "group": "Website",
+    "href": "/dashboard/pages",
+    "owner": true,
+    "summary": "Maintain the pages your customers can find on your storefront.",
+    "steps": [
+      {
+        "title": "Review existing pages",
+        "body": "Open Website Pages and inspect their names, content and visibility."
+      },
+      {
+        "title": "Edit or add a page",
+        "body": "Use accurate business information and authorized images."
+      },
+      {
+        "title": "Verify navigation",
+        "body": "Preview the public storefront and check that the intended page appears and its links work."
+      }
+    ]
+  },
+  {
+    "id": "staff",
+    "title": "Staff accounts and permissions",
+    "group": "Account",
+    "href": "/dashboard/staff",
+    "owner": true,
+    "summary": "Create individual company logins with minimum required access.",
+    "steps": [
+      {
+        "title": "Review roles first",
+        "body": "Open Roles & permissions and define what the employee actually needs."
+      },
+      {
+        "title": "Create the staff account",
+        "body": "Enter their name and username, assign the appropriate role and set a temporary password securely."
+      },
+      {
+        "title": "Verify access",
+        "body": "Have the employee change the temporary password and confirm they can open their assigned tools."
+      },
+      {
+        "title": "Remove unnecessary access",
+        "body": "Disable accounts or adjust roles when staff duties change. Never share the platform owner login."
+      }
+    ]
+  },
+  {
+    "id": "roles",
+    "title": "Roles and permissions",
+    "group": "Account",
+    "href": "/dashboard/roles",
+    "owner": true,
+    "summary": "Limit access based on real job responsibilities.",
+    "steps": [
+      {
+        "title": "Define the role",
+        "body": "Name the role for its purpose, such as Office or Dispatch."
+      },
+      {
+        "title": "Select permissions",
+        "body": "Grant only the operations required for the job; avoid unnecessary financial or account permissions."
+      },
+      {
+        "title": "Verify independently",
+        "body": "Use an authorized test staff account to verify the permissions. Hiding a button alone is not access control."
+      }
+    ]
+  },
+  {
+    "id": "billing",
+    "title": "Plan and billing",
+    "group": "Account",
+    "href": "/dashboard/settings/billing",
+    "owner": true,
+    "summary": "Review your company’s SaaS subscription separately from customer rental payments.",
+    "steps": [
+      {
+        "title": "Review your plan",
+        "body": "Check the current plan, trial status and available limits."
+      },
+      {
+        "title": "Understand billing",
+        "body": "This subscription is for the software itself, not a customer’s rental invoice."
+      },
+      {
+        "title": "Confirm activation",
+        "body": "Follow the actual supported activation process. Do not assume a paid plan or card charge was completed until confirmed."
+      }
+    ]
+  },
+  {
+    "id": "sessions",
+    "title": "Sign-in sessions",
+    "group": "Account",
+    "href": "/dashboard/sessions",
+    "owner": false,
+    "summary": "Protect access to your account.",
+    "steps": [
+      {
+        "title": "Review sessions",
+        "body": "Check active sign-ins available to your own account."
+      },
+      {
+        "title": "Remove unknown access",
+        "body": "Revoke unfamiliar sessions where supported and change your password if concerned."
+      },
+      {
+        "title": "Report issues",
+        "body": "Tell the company owner if you suspect unauthorized access. Never share passwords or PINs in a support message."
+      }
+    ]
+  }
+]
