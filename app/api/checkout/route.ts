@@ -1,3 +1,4 @@
+import {quoteDelivery} from "@/lib/deliveryZones";
 import { pathTenantBase } from "@/lib/storefrontPaths";
 import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
@@ -60,7 +61,8 @@ export async function POST(request:NextRequest){
 
   const selectedAddons:AddonRow[]=[];
   for(const line of lines){for(const addon of allAddons.filter(a=>a.itemId===line.itemId)){if(addon.isRequired||line.addonIds.includes(addon.id))selectedAddons.push(addon);}}
-  const subtotal=lines.reduce((sum,line)=>sum+(itemMap.get(line.itemId)?.cost||0)*line.quantity,0),addonsTotal=selectedAddons.reduce((s,a)=>s+a.price,0),deliveryFee=deliveryType==="delivery"?(organization.flatDeliveryFee||0):0;
+  const subtotal=lines.reduce((sum,line)=>sum+(itemMap.get(line.itemId)?.cost||0)*line.quantity,0),addonsTotal=selectedAddons.reduce((s,a)=>s+a.price,0),deliveryQuote=quoteDelivery(organization.deliveryPolicy,organization.flatDeliveryFee,deliveryType,deliveryAddress),deliveryFee=deliveryQuote.fee;
+  if(!deliveryQuote.allowed)return NextResponse.json({error:deliveryQuote.reason},{status:400});
   let couponDiscount=0;const couponCode=text((body as any).couponCode,100).toUpperCase();if(couponCode){const coupon=await prisma.coupon.findFirst({where:{organizationId:organization.id,code:couponCode}});if(!coupon||!coupon.isActive||(coupon.expiresAt&&coupon.expiresAt<new Date()))return NextResponse.json({error:"That coupon code is invalid or has expired"},{status:400});const pre=subtotal+deliveryFee+addonsTotal;couponDiscount=coupon.discountType==="fixed"?Math.min(coupon.discountAmount,pre):Math.round(pre*coupon.discountAmount)/100;}
   const taxable=Math.max(0,subtotal+addonsTotal-couponDiscount),taxAmount=Math.round(taxable*(organization.taxRate||0))/100,totalAmount=Math.max(0,subtotal+deliveryFee+addonsTotal-couponDiscount+taxAmount),depositAmount=depositRule?(depositRule.type==="flat"?Math.min(depositRule.amount,totalAmount):Math.round(totalAmount*depositRule.amount)/100):totalAmount;
 
