@@ -11,6 +11,7 @@ import InventoryTableLayout from "./InventoryTableLayout";
 import PlatformSupportBanner from "./PlatformSupportBanner";
 import { getActivePlatformAnnouncements, getPlatformSetting } from "@/lib/platformControl";
 import { resolveTenantViewer } from "@/lib/tenantViewer";
+import { normalizeRolePermissions } from "@/lib/permissions";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await getServerSession(authOptions);
@@ -32,7 +33,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     });
     if (!currentUser?.isActive) redirect("/login");
     if (currentUser.forcePasswordReset) redirect("/change-password");
-    staffPermissions=currentUser.tenantRole?.permissions||[];
+    staffPermissions=normalizeRolePermissions(currentUser.tenantRole?.permissions);
   }
   if (!organization || (!isPlatformSupport && (session.user as any).organizationId !== organization.id)) {
     redirect(isPlatformSupport ? "/admin" : "/login");
@@ -76,7 +77,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         storefrontHref={(process.env.PUBLIC_BASE_URL || "").replace(/\/$/, "") + "/t/" + encodeURIComponent(organization.slug)}
         userName={userName}
         role={role}
-        permissions={viewer?.tenantRole?.permissions||staffPermissions}
+        permissions={viewer?normalizeRolePermissions(viewer.tenantRole?.permissions):staffPermissions}
         supportBanner={supportBanner}
       >
       <InventoryTableLayout/>
