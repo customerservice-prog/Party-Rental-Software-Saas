@@ -4,6 +4,7 @@ import { z } from "zod";
 import { requirePlatformAdmin } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
 import { TRIAL_DAYS } from "@/lib/plans";
+import { buildDefaultSections } from "@/lib/websiteSections";
 
 const schema=z.object({
   businessName:z.string().min(2),
@@ -43,6 +44,7 @@ export async function POST(req:NextRequest){
       status:data.trialDays>0?"trial":"active",
       trialEndsAt:data.trialDays>0?trialEndsAt:null,
       users:{create:{name:data.ownerName,username:data.username,password:passwordHash,role:"owner",isActive:true,forcePasswordReset:true}},
+      website:{create:{draftSections:JSON.stringify(buildDefaultSections({name:data.businessName}))}},
       subscription:{create:{planTier:data.planTier,status:data.trialDays>0?"trialing":"active"}},
       tenantRoles:{create:DEFAULT_ROLES.map(r=>({...r,isSystem:true}))},
     },

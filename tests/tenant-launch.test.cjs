@@ -17,3 +17,5 @@ test('setup center scopes all operational checks to the authenticated owner and 
  assert.match(entry,/viewer.organizationId!==organizationId/);
  assert.match(entry,/viewer.support/);
 });
+
+test('platform-created tenants also receive their own unpublished draft',()=>{const route=read('app/api/admin/organizations/route.ts');assert.match(route,/website:\{create:\{draftSections:JSON.stringify\(buildDefaultSections\(\{name:data.businessName\}\)\)\}\}/);assert.doesNotMatch(route,/publishedAt:|publishedSections:/)});

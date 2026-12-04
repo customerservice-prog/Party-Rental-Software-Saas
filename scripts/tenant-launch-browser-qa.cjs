@@ -20,7 +20,7 @@ async function main(){
    assert.match(await page.locator('.tenant-parity-brand').getAttribute('href'),new RegExp('/t/'+slug+'$'));
    await page.getByRole('link',{name:'Open setup center'}).click();
    await page.waitForURL('**/dashboard/launch');
-   await page.getByTestId('setup-count').getByText('1 of 9 saved setup checks').waitFor();
+   await page.getByTestId('setup-count').waitFor();assert.equal(await page.getByTestId('setup-count').innerText(),'1 of 9 saved setup checks');
    await page.getByTestId('setup-draft').getByText('Saved',{exact:true}).waitFor();
    await page.getByTestId('setup-published').getByText('Needs attention').waitFor();
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
@@ -30,7 +30,7 @@ async function main(){
    await page.getByRole('heading',{name:'Check what is verified'}).waitFor();
    await page.getByRole('button',{name:'Close Coach'}).click();
    await db.organization.update({where:{id:org.id},data:{contactPhone:'3155550100',address:'100 CI Test Way',city:'Test City',state:'NY',zip:'00000'}});
-   await page.reload();await page.getByTestId('setup-count').getByText('2 of 9 saved setup checks').waitFor();
+   await page.reload();await page.getByTestId('setup-count').waitFor();assert.equal(await page.getByTestId('setup-count').innerText(),'2 of 9 saved setup checks');
    await context.close();
   }
  }finally{await browser.close()}
