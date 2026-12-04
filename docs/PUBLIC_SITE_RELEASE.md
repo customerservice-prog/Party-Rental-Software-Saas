@@ -1,0 +1,7 @@
+# Premium public website and inquiry inbox
+
+The public marketing redesign is scoped to the platform homepage, tour, features, pricing, industries and contact pages. Tenant storefront and dashboard styles are not replaced. Plan prices continue to come from lib/plans.ts; the founding offer remains subject to eligibility and paid plans are manually activated. The animated tour and example order use fictional data.
+
+The public Contact page stores inquiries in PlatformContactInquiry. Website inquiries are accessible to authorized platform administrators via Communications → Website inquiries. There is no public list endpoint. Admins can mark an inquiry new, reviewing or closed and open a manual email reply. Saving an inquiry does not send email, promise a response time or subscribe a contact to marketing. No unverified email address is advertised. The platform owner should review the inbox regularly and establish a retention policy before marketing the service broadly. The endpoint limits request size, validates data, rejects unexpected origins and tenant-hosted submissions, and rate limits successful submissions; it is not a complete anti-spam service.
+
+The additive contact schema is prepared without modifying tenant data. CI checks the public pages at 1440, 390 and 360 pixels, pricing interval behavior, saved inquiry confirmation, duplicate/replay behavior, rate limits, and administrator-only review and status changes. These tests run only on disposable localhost data.

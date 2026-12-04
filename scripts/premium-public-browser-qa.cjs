@@ -1,0 +1,55 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),{randomUUID}=require('node:crypto'),{PrismaClient}=require('@prisma/client'),{chromium}=require('playwright');
+if(process.env.CI!=='true'||process.env.DATABASE_URL!=='postgresql://test:test@localhost:5432/test'||process.env.NEXTAUTH_URL!=='http://localhost:3000')throw Error('Refusing public form QA outside disposable localhost CI.');
+const db=new PrismaClient(),base='http://localhost:3000',out='test-results/premium-public';
+const pages=[['/','home'],['/features','features'],['/pricing','pricing'],['/solutions','industries'],['/solutions/bounce-house-rental','inflatables'],['/solutions/tent-event-rental','tents'],['/solutions/party-supply-rental','furniture'],['/demo','tour'],['/contact','contact'],['/about','about'],['/security','security'],['/resources','resources']];
+const errors=[];
+async function main(){
+ fs.mkdirSync(out,{recursive:true});const browser=await chromium.launch({headless:true});
+ try{
+  for(const width of [1440,390,360]){
+   const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce'}),page=await context.newPage();
+   page.on('pageerror',e=>errors.push(width+'px '+e.message));
+   page.on('response',r=>{if(r.url().startsWith(base)&&r.status()>=500)errors.push(width+'px HTTP '+r.status()+' '+r.url())});
+   for(const [route,label] of pages){
+    const response=await page.goto(base+route,{waitUntil:'networkidle'});assert.equal(response.status(),200,route);
+    await page.locator('.premium-public h1').waitFor();
+    assert.equal(await page.locator('h1').count(),1,route+' h1 count');
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+'px overflow on '+route);
+    if(width!==360)await page.screenshot({path:out+'/'+width+'-'+label+'.png',fullPage:true,animations:'disabled'});
+   }
+   await page.goto(base+'/pricing');await page.getByRole('button',{name:/Yearly/}).click();await page.waitForFunction(()=>document.querySelector('.pp-pricing-cards .pp-price strong')?.textContent==='$39');
+   assert.deepEqual(await page.locator('.pp-pricing-cards .pp-price strong').allTextContents(),['$39','$79','$159']);
+   await page.getByRole('button',{name:'Monthly',exact:true}).click();assert.deepEqual(await page.locator('.pp-pricing-cards .pp-price strong').allTextContents(),['$49','$99','$199']);
+   await page.goto(base+'/contact?topic=enterprise');assert.equal(await page.locator('select[name=topic]').inputValue(),'enterprise');
+   if(width<1024){await page.getByRole('button',{name:'Open menu',exact:true}).click();await page.getByRole('navigation',{name:'Mobile navigation',exact:true}).getByRole('link',{name:'Contact',exact:true}).click();await page.waitForURL('**/contact');assert.equal(await page.getByRole('button',{name:'Open menu',exact:true}).getAttribute('aria-expanded'),'false')}
+   await context.close();
+  }
+  const ctx=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'}),page=await ctx.newPage();
+  await page.goto(base+'/contact?topic=migration');await page.locator('input[name=name]').fill('CI Inquiry Fixture');await page.locator('input[name=business]').fill('CI Example Rentals');await page.locator('input[name=email]').fill('contact-fixture@example.invalid');await page.locator('textarea[name=message]').fill('Isolated test inquiry about moving inventory to the rental CRM.');
+  await page.getByRole('button',{name:'Send inquiry',exact:true}).click();await page.getByRole('heading',{name:"We've received your inquiry."}).waitFor();
+  const row=await db.platformContactInquiry.findFirst({where:{email:'contact-fixture@example.invalid'}});
+  assert.ok(row);assert.equal(row.topic,'migration');assert.equal(row.status,'new');
+  assert.equal(await db.platformContactInquiry.count({where:{email:row.email}}),1);
+  const original={requestId:row.id,name:row.name,business:row.business||'',email:row.email,topic:row.topic,message:row.message,website:''};
+  const send=data=>ctx.request.post(base+'/api/contact',{data});
+  const retry=await send(original);assert.equal(retry.status(),201);assert.equal(await db.platformContactInquiry.count({where:{email:row.email}}),1);
+  assert.equal((await send({...original,message:'Changed message after submission.'})).status(),409);
+  assert.equal((await send({...original,requestId:randomUUID(),website:'bot'})).status(),400);
+  assert.equal((await send({...original,requestId:randomUUID(),email:'not-an-email'})).status(),400);
+  assert.equal((await ctx.request.post(base+'/t/ci-demo-1/api/contact',{data:{...original,requestId:randomUUID()}})).status(),403);
+  assert.equal((await ctx.request.post(base+'/api/contact',{headers:{Origin:'https://untrusted.example'},data:{...original,requestId:randomUUID()}})).status(),403);
+  for(let i=0;i<2;i++)assert.equal((await send({...original,requestId:randomUUID(),message:'Additional fixture inquiry '+i})).status(),201);
+  assert.equal((await send({...original,requestId:randomUUID()})).status(),429);
+  const privateResponse=await ctx.request.get(base+'/api/admin/contact-inquiries',{maxRedirects:0});assert.ok([302,303,307,308,401,403].includes(privateResponse.status()));assert.ok(!(await privateResponse.text()).includes(row.email));
+  await page.goto(base+'/platform-login');await page.getByPlaceholder('Platform admin username').fill(process.env.PLATFORM_ADMIN_USERNAME);await page.locator('input[type=password]').fill(process.env.PLATFORM_ADMIN_PASSWORD);await page.getByRole('button',{name:'Enter Platform Control Center'}).click();await page.waitForURL('**/admin',{timeout:30000});
+  const inbox=await ctx.request.get(base+'/api/admin/contact-inquiries');assert.equal(inbox.status(),200);assert.ok((await inbox.json()).rows.some(r=>r.id===row.id));
+  const update=await ctx.request.patch(base+'/api/admin/contact-inquiries',{data:{id:row.id,status:'reviewing',revision:row.updatedAt.toISOString()}});assert.equal(update.status(),200,await update.text());
+  assert.equal((await db.platformContactInquiry.findUnique({where:{id:row.id}})).status,'reviewing');
+  await page.goto(base+'/admin/communications/inquiries');await page.getByRole('heading',{name:'Website inquiries'}).waitFor();await page.getByText('contact-fixture@example.invalid',{exact:true}).first().waitFor();
+  await page.screenshot({path:out+'/390-inquiry-inbox.png',fullPage:true,animations:'disabled'});
+  await ctx.close();
+  assert.deepEqual(errors,[]);
+  console.log('Premium public website: 12 pages at 3 widths; plan toggle, contact form, duplicate protection, rate limits, tenant scope and private administrator inbox verified.');
+ }finally{await browser.close()}
+}
+main().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>db.$disconnect());

@@ -4,7 +4,8 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {chromium}=require('playwright');
 if(process.env.CI!=='true'||process.env.GITHUB_REF!=='refs/heads/main')throw Error('Public release checks run only from main in CI.');
-const origin='https://partyrentalcrm.com',out='test-results/public-release';
+// Keep production smoke checks on the approved temporary Railway hostname until cutover.
+const origin='https://party-rental-saas-production.up.railway.app',out='test-results/public-release';
 const report={site:origin,commit:process.env.GITHUB_SHA,startedAt:new Date().toISOString(),scope:'Anonymous public pages only; deployment commit is verified separately in Railway',checks:[],errors:[]};
 fs.mkdirSync(out,{recursive:true});
 async function main(){
@@ -12,10 +13,10 @@ async function main(){
  try{
   const probe=await browser.newContext();let ready=false;
   for(let n=0;n<36;n++){
-   try{const r=await probe.request.get(origin+'/',{timeout:15000,headers:{'Cache-Control':'no-cache'}});if(r.status()===200&&(await r.text()).includes('crm-public-header')){ready=true;break;}}catch{}
+   try{const r=await probe.request.get(origin+'/',{timeout:15000,headers:{'Cache-Control':'no-cache'}});if(r.status()===200&&(await r.text()).includes('pp-home-hero')){ready=true;break;}}catch{}
    await new Promise(resolve=>setTimeout(resolve,10000));
   }
-  assert.ok(ready,'The new public-header marker did not appear before the deployment wait expired.');
+  assert.ok(ready,'The premium homepage marker did not appear before the deployment wait expired.');
   const protectedPage=await probe.request.get(origin+'/admin',{maxRedirects:0,timeout:15000});
   assert.ok([302,303,307,308].includes(protectedPage.status()),'Anonymous admin request was not redirected.');
   assert.equal(new URL(protectedPage.headers().location,origin).pathname,'/platform-login');
@@ -24,7 +25,7 @@ async function main(){
    const context=await browser.newContext({viewport,reducedMotion:'reduce'}),page=await context.newPage();
    page.on('pageerror',error=>report.errors.push(`${viewport.width}px: ${error.message}`));
    page.on('response',response=>{if(new URL(response.url()).origin===origin&&response.status()>=500)report.errors.push(`${viewport.width}px: HTTP ${response.status()} ${response.url()}`);});
-   for(const [route,label] of [['/','homepage'],['/pricing','pricing'],['/features','features'],['/signup','signup'],['/login','tenant-login'],['/platform-login','platform-login']]){
+   for(const [route,label] of [['/','homepage'],['/pricing','pricing'],['/features','features'],['/solutions','solutions'],['/demo','tour'],['/contact','contact'],['/about','about'],['/security','security'],['/resources','resources'],['/signup','signup'],['/login','tenant-login'],['/platform-login','platform-login']]){
     const response=await page.goto(origin+route,{waitUntil:'domcontentloaded',timeout:30000});assert.ok(response&&response.status()<400,`${route}: HTTP ${response?.status()}`);
     await page.waitForTimeout(700);
     const dimensions=await page.evaluate(()=>({width:innerWidth,document:document.documentElement.scrollWidth}));assert.ok(dimensions.document<=dimensions.width+1,`${viewport.width}px overflow on ${route}`);
