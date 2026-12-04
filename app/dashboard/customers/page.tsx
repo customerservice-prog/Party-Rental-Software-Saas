@@ -93,7 +93,7 @@ export default async function CustomersPage({searchParams:searchParamsPromise}:{
     <CustomerAutoRefresh/>
     <div className="friendly-admin-head">
       <div><h1>Customers</h1><p>{total} customer{total===1?"":"s"} · Latest payment, quote or incomplete checkout first</p><p className="!mt-1 text-[10px]">Refreshes automatically every 15 seconds. Customers without booking activity appear last.</p></div>
-      <div className="friendly-admin-actions"><a href={"/api/customers/export?"+filters} className="friendly-admin-secondary">Export CSV</a><Link href="/dashboard/customers/new" className="friendly-admin-primary"><Icon name="plus" className="h-4 w-4"/>Add Customer</Link></div>
+      <div className="friendly-admin-actions"><Link href="/dashboard/customers/import" className="friendly-admin-secondary">Import Customers</Link><a href={"/api/customers/export?"+filters} className="friendly-admin-secondary">Export CSV</a><Link href="/dashboard/customers/new" className="friendly-admin-primary"><Icon name="plus" className="h-4 w-4"/>Add Customer</Link></div>
     </div>
 
     <section className="friendly-admin-card accent-blue">
