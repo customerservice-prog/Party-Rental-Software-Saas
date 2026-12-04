@@ -26,6 +26,28 @@
     ]
   },
   {
+    "id": "launch",
+    "title": "Business Setup Center",
+    "group": "Getting started",
+    "href": "/dashboard/launch",
+    "owner": true,
+    "summary": "Use the live setup checklist to see what your own company has saved and what still needs review.",
+    "steps": [
+      {
+        "title": "Start with the next missing record",
+        "body": "Select the first incomplete setup step and open its tool. Save the actual information for your own company."
+      },
+      {
+        "title": "Check what is verified",
+        "body": "A stored draft, inventory item or published section is real evidence of that record only. This does not establish that your whole business is ready to take payments or fulfill orders."
+      },
+      {
+        "title": "Return after each change",
+        "body": "Open the Business Setup Center again to refresh progress. Review the separate manual launch checks, including testing customer checkout and your rental policies."
+      }
+    ]
+  },
+  {
     "id": "setup",
     "title": "Business setup",
     "group": "Getting started",

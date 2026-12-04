@@ -71,6 +71,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         showSettings={role === "owner"}
         orgName={organization.name}
         logoUrl={organization.logoUrl}
+        storefrontHref={(process.env.PUBLIC_BASE_URL || "").replace(/\/$/, "") + "/t/" + encodeURIComponent(organization.slug)}
         userName={userName}
         role={role}
         supportBanner={supportBanner}

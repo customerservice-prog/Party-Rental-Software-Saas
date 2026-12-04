@@ -220,7 +220,7 @@ test('order detail exposes real Friendly-style quick actions without pretending 
 
 test('tenant brand behaves like Friendly admin by opening the public business website',()=>{
   const nav=read('app/dashboard/DashboardNav.tsx');
-  assert.match(nav,/href="\/" target="_blank"/);
+  assert.match(nav,/href=\{storefrontHref\} target="_blank"/);
   assert.match(nav,/Open .+ website/);
 });
 

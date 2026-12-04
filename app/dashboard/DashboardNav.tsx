@@ -55,7 +55,7 @@ const moreGroups:{label:string;items:Item[]}[]=[
  ]},
 ];
 
-export default function DashboardNav({showSettings,orgName="Your rental business",logoUrl,userName="Account",role="User",children,supportBanner}:{showSettings:boolean;orgName?:string;logoUrl?:string|null;userName?:string;role?:string;children?:ReactNode;supportBanner?:ReactNode}){
+export default function DashboardNav({showSettings,orgName="Your rental business",logoUrl,storefrontHref="/",userName="Account",role="User",children,supportBanner}:{showSettings:boolean;orgName?:string;logoUrl?:string|null;storefrontHref?:string;userName?:string;role?:string;children?:ReactNode;supportBanner?:ReactNode}){
  const pathname=usePathname();
  const[mobileOpen,setMobileOpen]=useState(false);
  const visiblePrimary=primary.filter(i=>!i.owner||showSettings);
@@ -70,7 +70,7 @@ export default function DashboardNav({showSettings,orgName="Your rental business
   <div className="sticky top-0 z-50">
    {supportBanner}
    <header className="tenant-parity-nav">
-    <Link href="/" target="_blank" rel="noopener noreferrer" className="tenant-parity-brand" aria-label={"Open "+orgName+" website"}>
+    <Link href={storefrontHref} target="_blank" rel="noopener noreferrer" className="tenant-parity-brand" aria-label={"Open "+orgName+" website"}>
      {logoUrl?<span className="tenant-parity-logo"><img src={logoUrl} alt={orgName}/></span>:<><span className="tenant-parity-mark"><Icon name="box" className="h-5 w-5"/></span><span className="tenant-parity-name">{orgName}</span></>}
     </Link>
 

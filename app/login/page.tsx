@@ -32,7 +32,7 @@ export default function TenantLoginPage(){
     setLoading(true);setError("");
     if(!tenantSlug.trim()){
       setLoading(false);
-      setError("Enter your rental company's business subdomain.");
+      setError("Enter your rental company's website name.");
       return;
     }
     try {
@@ -81,10 +81,10 @@ export default function TenantLoginPage(){
 
           <form onSubmit={submit} className="mt-6 space-y-4">
             <label className="block">
-              <span className="mb-1.5 block text-xs font-black uppercase tracking-wide text-slate-500">Business subdomain</span>
+              <span className="mb-1.5 block text-xs font-black uppercase tracking-wide text-slate-500">Business website name</span>
               <div className="flex overflow-hidden rounded-xl border border-slate-300 bg-white focus-within:border-blue-500 focus-within:ring-4 focus-within:ring-blue-50">
                 <input autoFocus value={tenantSlug} onChange={e=>setTenantSlug(e.target.value)} required className="min-w-0 flex-1 px-4 py-3 text-base outline-none" placeholder="yourbusiness"/>
-                <span className="flex items-center border-l border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-400">.partyrentalcrm.com</span>
+                <span className="flex items-center border-l border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-400">Company ID</span>
               </div>
             </label>
             <label className="block">
