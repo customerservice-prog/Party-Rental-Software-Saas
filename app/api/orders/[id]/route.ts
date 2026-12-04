@@ -1,3 +1,4 @@
+import {quoteDelivery} from "@/lib/deliveryZones";
 import {NextRequest,NextResponse} from "next/server";
 import {Prisma} from "@prisma/client";
 import {requireCurrentOrganization} from "@/lib/tenant";
@@ -50,6 +51,17 @@ export async function PATCH(request:NextRequest,{params:paramsPromise}:{params:P
     if(body.deliveryType!==undefined&&!["delivery","pickup"].includes(body.deliveryType))return NextResponse.json({error:"Fulfillment must be delivery or customer pickup"},{status:400});
   }
 
+  const nextDeliveryType=body.deliveryType??order.deliveryType;
+  const nextAddress=body.deliveryAddress!==undefined?String(body.deliveryAddress).trim().slice(0,500):order.deliveryAddress;
+  const deliveryChanged=nextDeliveryType!==order.deliveryType||nextDeliveryType==="delivery"&&nextAddress!==order.deliveryAddress;
+  // Keep historical fees for unrelated edits; quote a changed address/type using the current policy.
+  if(deliveryChanged){
+    const quote=quoteDelivery(organization.deliveryPolicy,organization.flatDeliveryFee,nextDeliveryType,nextAddress);
+    if(!quote.allowed)return NextResponse.json({error:quote.reason},{status:400});
+    const total=Math.max(0,order.totalAmount-order.deliveryFee+quote.fee);
+    if(total+0.009<order.amountPaid)return NextResponse.json({error:"The new total would be below recorded payments. Resolve the excess payment first."},{status:409});
+    data.deliveryType=nextDeliveryType;data.deliveryFee=quote.fee;data.totalAmount=total;
+  }
   try{
     const updated=await prisma.$transaction(async(tx:Prisma.TransactionClient)=>{
       if(scheduleRequested&&order.items.length){
@@ -70,12 +82,7 @@ export async function PATCH(request:NextRequest,{params:paramsPromise}:{params:P
         }
         data.eventDate=rangeStart;
         data.eventEndDate=rangeEnd;
-        if(body.deliveryType!==undefined&&body.deliveryType!==order.deliveryType){
-          const newDeliveryFee=body.deliveryType==="delivery"?(organization.flatDeliveryFee||0):0;
-          data.deliveryType=body.deliveryType;
-          data.deliveryFee=newDeliveryFee;
-          data.totalAmount=Math.max(0,order.totalAmount-order.deliveryFee+newDeliveryFee);
-        }
+
       }
       if(!Object.keys(data).length)return order;
       const result=await tx.order.update({where:{id:order.id},data});
