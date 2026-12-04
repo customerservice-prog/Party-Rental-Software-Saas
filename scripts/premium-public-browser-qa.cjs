@@ -22,6 +22,8 @@ async function main(){
    const box=await primary.boundingBox();assert.ok(box&&box.y+box.height<=900,'Homepage primary action is below the first screen');
    const tour=page.getByRole('navigation',{name:'Explore product chapters'});await tour.getByRole('button',{name:'Inventory',exact:true}).click();await page.getByRole('heading',{name:'Organize what you rent'}).waitFor();
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Tour chapter causes overflow');
+   const widget=page.getByRole('button',{name:'Contact Party Rental CRM',exact:true});await widget.click();const dialog=page.getByRole('dialog',{name:'How can we help?'});await dialog.waitFor();assert.equal(await dialog.locator('a[href="tel:+13158841498"]').count(),1);assert.equal(await dialog.locator('a[href="mailto:hello@rentsketch.com"]').count(),1);await dialog.getByRole('button',{name:'Close contact widget'}).click();assert.equal(await dialog.isVisible(),false);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Contact controls overflow');
    await page.goto(base+'/pricing');await page.getByRole('button',{name:/Yearly/}).click();await page.waitForFunction(()=>document.querySelector('.pp-pricing-cards .pp-price strong')?.textContent==='$39');
    assert.deepEqual(await page.locator('.pp-pricing-cards .pp-price strong').allTextContents(),['$39','$79','$159']);
    await page.getByRole('button',{name:'Monthly',exact:true}).click();assert.deepEqual(await page.locator('.pp-pricing-cards .pp-price strong').allTextContents(),['$49','$99','$199']);
@@ -30,6 +32,8 @@ async function main(){
    await context.close();
   }
   const ctx=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'}),page=await ctx.newPage();
+  const favicon=await ctx.request.get(base+'/icon.svg');assert.equal(favicon.status(),200);assert.match(await favicon.text(),/<svg/);
+  await page.goto(base+'/');await page.getByRole('button',{name:'Contact Party Rental CRM',exact:true}).click();const contactDialog=page.getByRole('dialog',{name:'How can we help?'});await contactDialog.locator('input[name=name]').fill('CI Widget Inquiry');await contactDialog.locator('input[name=email]').fill('widget-fixture@example.invalid');await contactDialog.locator('textarea[name=message]').fill('Isolated CI test from the contact widget.');await contactDialog.getByRole('button',{name:'Send inquiry',exact:true}).click();await contactDialog.getByRole('heading',{name:"We've received your inquiry."}).waitFor();assert.equal(await db.platformContactInquiry.count({where:{email:'widget-fixture@example.invalid'}}),1);await contactDialog.getByRole('button',{name:'Close contact widget'}).click();
   await page.goto(base+'/contact?topic=migration');await page.locator('input[name=name]').fill('CI Inquiry Fixture');await page.locator('input[name=business]').fill('CI Example Rentals');await page.locator('input[name=email]').fill('contact-fixture@example.invalid');await page.locator('textarea[name=message]').fill('Isolated test inquiry about moving inventory to the rental CRM.');
   await page.getByRole('button',{name:'Send inquiry',exact:true}).click();await page.getByRole('heading',{name:"We've received your inquiry."}).waitFor();
   const row=await db.platformContactInquiry.findFirst({where:{email:'contact-fixture@example.invalid'}});
