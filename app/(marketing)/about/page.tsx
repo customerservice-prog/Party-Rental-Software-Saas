@@ -9,51 +9,5 @@ export const metadata: Metadata = pageMetadata({
   path: "/about",
 });
 
-export default function AboutPage() {
-  return (
-    <div className="max-w-3xl mx-auto px-4 py-20">
-      <h1 className="text-4xl font-bold text-gray-900">About {SITE_NAME}</h1>
-
-      <div className="mt-8 space-y-6 text-gray-600">
-        <p>
-          Rental businesses — bounce houses, tents, tables and chairs,
-          linens, and everything else that shows up at a party or event —
-          run on operations, not just bookings. A booking is the easy part.
-          Knowing what’s actually in the warehouse, who’s driving what
-          today, what’s been paid, and what still needs to happen before
-          Saturday is the hard part.
-        </p>
-        <p>
-          Most of the software built for this industry treats it like a
-          generic scheduling or CRM problem. {SITE_NAME} is built around the
-          actual operational chain a rental order goes through: booking,
-          inventory, scheduling, delivery, driver dispatch, payment, and
-          return — as one connected system instead of a booking widget
-          bolted on top of whatever you were already using.
-          </p>
-        <p>
-          We are early in building this out in the open. The{" "}
-          <Link href="/features" className="text-brand-600 hover:underline">
-            features
-          </Link>{" "}
-          page reflects exactly what’s built today, not a roadmap dressed
-          up as a product. As we add capability, that page — and this
-          one — will keep reflecting reality rather than getting ahead of
-          it.
-        </p>
-        <p>
-          If you run a rental business and want to see whether this fits
-          how you actually work, the fastest way is to{" "}
-          <Link href="/demo" className="text-brand-600 hover:underline">
-            look at the product tour
-          </Link>{" "}
-          or{" "}
-          <Link href="/signup" className="text-brand-600 hover:underline">
-            create an account
-          </Link>{" "}
-          and try it directly.
-        </p>
-      </div>
-    </div>
-  );
-}
+import {PublicHero,SectionHeading,FeatureIcon,CheckList,PublicActions,FinalCall} from "../_components/PremiumPublic";
+export default function AboutPage(){return <div className="premium-public"><PublicHero eyebrow="THE BUSINESS BEHIND EVERY CELEBRATION" title={<>Built for the people<br/>who <em>make events happen.</em></>} description="A rental business is more than a booking calendar. It is the equipment, the customers, the warehouse, the paperwork and the crew that bring an event together." center><PublicActions secondary="/contact" secondaryLabel="Meet the product team"/></PublicHero><section className="pp-section"><div className="pp-wrap pp-coach-layout"><div><SectionHeading eyebrow="WHY WE BUILD" title="A booking is only the beginning." body="From the first quote to the final pickup, rental businesses need a dependable way to organize the work that happens between events."/><p className="pp-muted">Party Rental CRM connects the operational details: rental orders, inventory, schedules, customer records, delivery work and recorded payments. Each company can configure its own business workspace and storefront.</p><PublicActions primary="/features" primaryLabel="Explore features" secondary="/demo" secondaryLabel="Watch the walkthrough"/></div><div className="pp-coach-card"><FeatureIcon name="orders"/><h3 className="mt-4">One connected rental workflow</h3><CheckList items={["Know what equipment you actually have","Keep quotes and confirmed orders organized","Give each team member a clear role","Publish your own branded rental website","Learn the system with Coach and the Training Academy"]}/></div></div></section><section className="pp-section pp-soft"><div className="pp-wrap"><SectionHeading eyebrow="WHAT WE CARE ABOUT" title="Practical software. Honest capability."/><div className="pp-feature-grid">{[{icon:"box" as const,title:"Rental-first tools",body:"Organize your company around equipment, availability and the work of delivering a real event."},{icon:"users" as const,title:"Clarity for every role",body:"Give business owners, office staff and operational teams tools that reflect their responsibilities."},{icon:"shield" as const,title:"Clear expectations",body:"We describe what is available, distinguish sample demonstrations from live records, and identify features that require additional setup."}].map(item=><article className="pp-feature-card" key={item.title}><FeatureIcon name={item.icon}/><h3 className="mt-4">{item.title}</h3><p>{item.body}</p></article>)}</div></div></section><FinalCall/></div>;}

@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),{randomUUID}=require('node:crypto'),{PrismaClient}=require('@prisma/client'),{chromium}=require('playwright');
 if(process.env.CI!=='true'||process.env.DATABASE_URL!=='postgresql://test:test@localhost:5432/test'||process.env.NEXTAUTH_URL!=='http://localhost:3000')throw Error('Refusing public form QA outside disposable localhost CI.');
 const db=new PrismaClient(),base='http://localhost:3000',out='test-results/premium-public';
-const pages=[['/','home'],['/features','features'],['/pricing','pricing'],['/solutions','industries'],['/solutions/bounce-house-rental','inflatables'],['/solutions/tent-event-rental','tents'],['/solutions/party-supply-rental','furniture'],['/demo','tour'],['/contact','contact']];
+const pages=[['/','home'],['/features','features'],['/pricing','pricing'],['/solutions','industries'],['/solutions/bounce-house-rental','inflatables'],['/solutions/tent-event-rental','tents'],['/solutions/party-supply-rental','furniture'],['/demo','tour'],['/contact','contact'],['/about','about'],['/security','security'],['/resources','resources']];
 const errors=[];
 async function main(){
  fs.mkdirSync(out,{recursive:true});const browser=await chromium.launch({headless:true});
@@ -49,7 +49,7 @@ async function main(){
   await page.screenshot({path:out+'/390-inquiry-inbox.png',fullPage:true,animations:'disabled'});
   await ctx.close();
   assert.deepEqual(errors,[]);
-  console.log('Premium public website: 9 pages at 3 widths; plan toggle, contact form, duplicate protection, rate limits, tenant scope and private administrator inbox verified.');
+  console.log('Premium public website: 12 pages at 3 widths; plan toggle, contact form, duplicate protection, rate limits, tenant scope and private administrator inbox verified.');
  }finally{await browser.close()}
 }
 main().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>db.$disconnect());
