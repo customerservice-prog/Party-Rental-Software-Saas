@@ -50,10 +50,10 @@ export default async function BusinessLaunchPage(){
    <p className="mt-2 break-words text-sm text-slate-700">Set up {organization.name} one step at a time. Your progress updates from actual saved records, not a manually checked box.</p>
    <div className="mt-6 flex flex-wrap items-center justify-between gap-2"><strong data-testid="setup-count">{completed} of {steps.length} saved setup checks</strong><span className="text-sm text-slate-600">{Math.round(completed/steps.length*100)}%</span></div>
    <progress aria-label="Saved setup checks" value={completed} max={steps.length} className="mt-2 h-3 w-full accent-green-700"/>
-   {next?<Link href={next.href} className="mt-4 inline-block rounded-lg bg-green-800 px-4 py-3 text-sm font-bold text-white">Next: {next.action} →</Link>:<p className="mt-4 text-sm font-semibold">All saved-record checks are satisfied. Complete the manual launch checks below before taking live bookings.</p>}
+   {next?<Link data-coach="launch-next" href={next.href} className="mt-4 inline-block rounded-lg bg-green-800 px-4 py-3 text-sm font-bold text-white">Next: {next.action} →</Link>:<p className="mt-4 text-sm font-semibold">All saved-record checks are satisfied. Complete the manual launch checks below before taking live bookings.</p>}
   </header>
   <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
-   <section className="overflow-hidden rounded-xl border bg-white">
+   <section data-coach="launch-checklist" className="overflow-hidden rounded-xl border bg-white">
     <h2 className="border-b p-5 text-lg font-bold">Your setup checklist</h2>
     {steps.map((step,index)=><article key={step.id} data-testid={"setup-"+step.id} className="border-b p-4 last:border-b-0">
      <div className="flex flex-wrap items-start justify-between gap-2"><h3 className="font-bold">{index+1}. {step.title}</h3><span className={"rounded-full px-2 py-1 text-xs font-semibold "+(step.done?"bg-green-100 text-green-900":"bg-amber-50 text-amber-900")}>{step.done?"Saved":"Needs attention"}</span></div>

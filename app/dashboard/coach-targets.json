@@ -1,0 +1,57 @@
+{
+  "home": [
+    "home-brand",
+    "home-calendar",
+    "home-all-tools",
+    "home-followups"
+  ],
+  "launch": [
+    "launch-next",
+    "launch-checklist",
+    "launch-checklist"
+  ],
+  "setup": [
+    "#company-info",
+    "#company-info",
+    "#order-pricing",
+    "#business-hours",
+    "#payments"
+  ],
+  "item-new": [
+    "item-category",
+    "item-details",
+    "item-condition",
+    "item-submit"
+  ],
+  "new-order": [
+    "order-customer",
+    "order-event",
+    "order-rentals",
+    "order-summary",
+    "order-status"
+  ],
+  "scheduling": [
+    "calendar-filter"
+  ],
+  "website": [
+    "website-style",
+    "website-style",
+    "website-tools",
+    "website-publish"
+  ],
+  "bulk-prices": [
+    "bulk-selection",
+    "bulk-adjust",
+    "bulk-apply"
+  ],
+  "marketing-campaigns": [
+    "campaign-compose",
+    "campaign-audience",
+    "campaign-save"
+  ],
+  "marketing-consent": [
+    "consent-email",
+    "consent-form",
+    "consent-list"
+  ]
+}

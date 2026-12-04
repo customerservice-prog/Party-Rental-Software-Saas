@@ -714,3 +714,6 @@
 .marketing-hero-facts p{font-size:12px;color:#d1fae5}
 .marketing-hero-facts strong{display:block;margin-top:4px;font-size:14px}
 @media(max-width:640px){.marketing-hero-facts{grid-template-columns:1fr}.marketing-parity-hero{border-radius:12px;padding:18px}}
+
+/* Coach only highlights a known, visible element; it never clicks or submits it. */
+.tenant-app [data-coach-highlight="true"]{outline:4px solid #eab308!important;outline-offset:5px!important;box-shadow:0 0 0 9px rgba(234,179,8,.17)!important;scroll-margin:150px;border-radius:6px}

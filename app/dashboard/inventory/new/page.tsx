@@ -71,20 +71,20 @@ export default function NewInventoryItemPage(){
     {message&&<div role="alert" className="friendly-admin-note mb-4">{message}</div>}
 
     <form onSubmit={submit} className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
-      <section className="friendly-admin-card !mb-0">
+      <section data-coach="item-details" className="friendly-admin-card !mb-0">
         <h2 className="friendly-admin-card-title">Item details</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="text-xs font-semibold text-slate-600 sm:col-span-2">Item name
             <input className="friendly-admin-field mt-1 w-full" value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="20x20 Pole Tent" autoFocus/>
           </label>
           <label className="text-xs font-semibold text-slate-600">Category
-            <select className="friendly-admin-field mt-1 w-full" value={form.categoryId} onChange={e=>setForm({...form,categoryId:e.target.value})} disabled={loading}>
+            <select data-coach="item-category" className="friendly-admin-field mt-1 w-full" value={form.categoryId} onChange={e=>setForm({...form,categoryId:e.target.value})} disabled={loading}>
               {!categories.length&&<option value="">No categories yet</option>}
               {categories.map(category=><option key={category.id} value={category.id}>{category.name}</option>)}
             </select>
           </label>
           <label className="text-xs font-semibold text-slate-600">Starting condition
-            <select className="friendly-admin-field mt-1 w-full" value={form.status} onChange={e=>setForm({...form,status:e.target.value})}>
+            <select data-coach="item-condition" className="friendly-admin-field mt-1 w-full" value={form.status} onChange={e=>setForm({...form,status:e.target.value})}>
               <option value="available">Available</option><option value="damaged">Damaged</option><option value="needs_repair">Needs Repair</option><option value="missing">Missing</option><option value="out_of_service">Out of Service</option><option value="retired">Retired</option>
             </select>
           </label>
@@ -120,7 +120,7 @@ export default function NewInventoryItemPage(){
           </label>
         </section>
         {!categories.length&&!loading&&<section className="friendly-admin-info">Create at least one category before adding an item. <Link href="/dashboard/categories" className="font-semibold underline">Open Category Manager</Link>.</section>}
-        <button type="submit" disabled={saving||loading||!categories.length} className="friendly-admin-primary w-full disabled:cursor-not-allowed disabled:opacity-50"><Icon name="plus" className="h-4 w-4"/>{saving?"Creating…":"Create Item"}</button>
+        <button data-coach="item-submit" type="submit" disabled={saving||loading||!categories.length} className="friendly-admin-primary w-full disabled:cursor-not-allowed disabled:opacity-50"><Icon name="plus" className="h-4 w-4"/>{saving?"Creating…":"Create Item"}</button>
       </aside>
     </form>
   </div>;

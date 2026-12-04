@@ -433,6 +433,7 @@ export default function WebsiteEditorPage() {
             Discard changes
           </button>
           <button
+            data-coach="website-publish"
             type="button"
             onClick={handlePublish}
             disabled={publishing || !hasUnpublishedChanges}
@@ -443,9 +444,9 @@ export default function WebsiteEditorPage() {
         </div>
       </div>
 
-      <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 border-b bg-slate-50 px-4 py-2 text-xs">
+      <div data-coach="website-tools" className="flex min-w-0 max-w-full flex-wrap items-center gap-2 border-b bg-slate-50 px-4 py-2 text-xs">
         <span className="mr-1 font-semibold text-slate-600">Website tools</span>
-        <label className="flex items-center gap-2 font-semibold">Design style <select aria-label="Website design style" value={currentTheme} disabled={publishing} onChange={e=>chooseTheme(normalizeWebsiteTheme(e.target.value))} className="rounded-lg border bg-white px-3 py-2">{WEBSITE_THEMES.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
+        <label className="flex items-center gap-2 font-semibold">Design style <select data-coach="website-style" aria-label="Website design style" value={currentTheme} disabled={publishing} onChange={e=>chooseTheme(normalizeWebsiteTheme(e.target.value))} className="rounded-lg border bg-white px-3 py-2">{WEBSITE_THEMES.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
         <a href="/dashboard/pages" className="friendly-admin-secondary !min-h-0 !px-3 !py-1">Website Pages</a>
         <a href="/dashboard/settings/business#website" className="friendly-admin-secondary !min-h-0 !px-3 !py-1">Images & Branding</a>
         <a href="/dashboard/inventory" className="friendly-admin-secondary !min-h-0 !px-3 !py-1">Inventory</a>
