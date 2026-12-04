@@ -56,6 +56,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Cost is required" }, { status: 400 });
   }
 
+  const ownedCategory = await prisma.category.findFirst({ where: { id: body.categoryId, organizationId: organization.id }, select: { id: true } });
+  if (!ownedCategory) return NextResponse.json({ error: "Category not found in your company" }, { status: 404 });
+  if (!Number.isFinite(body.cost) || body.cost < 0 || body.cost > 1000000) return NextResponse.json({ error: "Enter a valid rental price" }, { status: 400 });
   const slug = slugify(body.name);
 
   const item = await prisma.item.create({
@@ -109,7 +112,10 @@ export async function PATCH(req: NextRequest) {
   if (typeof body.description === "string") {
     data.description = body.description.length > 0 ? body.description : null;
   }
-  if (typeof body.cost === "number" && !Number.isNaN(body.cost)) data.cost = body.cost;
+  if (body.cost !== undefined) {
+    if (typeof body.cost !== "number" || !Number.isFinite(body.cost) || body.cost < 0 || body.cost > 1000000) return NextResponse.json({ error: "Enter a valid rental price" }, { status: 400 });
+    data.cost = body.cost;
+  }
   if (body.acquisitionCost !== undefined) {
     data.acquisitionCost =
       typeof body.acquisitionCost === "number" && !Number.isNaN(body.acquisitionCost)
@@ -121,7 +127,11 @@ export async function PATCH(req: NextRequest) {
     data.picture = body.picture.length > 0 ? body.picture : null;
   }
   if (typeof body.displayToCustomer === "boolean") data.displayToCustomer = body.displayToCustomer;
-  if (typeof body.categoryId === "string" && body.categoryId.length > 0) data.categoryId = body.categoryId;
+  if (typeof body.categoryId === "string" && body.categoryId.length > 0) {
+    const ownedCategory = await prisma.category.findFirst({ where: { id: body.categoryId, organizationId: organization.id }, select: { id: true } });
+    if (!ownedCategory) return NextResponse.json({ error: "Category not found in your company" }, { status: 404 });
+    data.categoryId = body.categoryId;
+  }
   if (typeof body.status === "string" && ITEM_STATUSES.includes(body.status)) data.status = body.status;
   if (body.lastInspectedAt !== undefined) {
     data.lastInspectedAt = body.lastInspectedAt ? new Date(body.lastInspectedAt) : null;

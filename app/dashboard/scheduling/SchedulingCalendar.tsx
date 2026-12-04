@@ -196,7 +196,7 @@ export default function SchedulingCalendar({
       <div className="flex items-start justify-between mb-4 gap-3">
         <div>
           <label className="mb-2 block text-xs font-semibold text-gray-600">Job type
-            <select value={jobFilter} onChange={e=>setJobFilter(e.target.value as JobFilter)} className="ml-2 rounded border bg-white px-3 py-2 text-sm">
+            <select data-coach="calendar-filter" value={jobFilter} onChange={e=>setJobFilter(e.target.value as JobFilter)} className="ml-2 rounded border bg-white px-3 py-2 text-sm">
               <option value="all">All jobs</option>
               <option value="delivery">Delivery / drop-off</option>
               <option value="pickup">Customer pickup</option>

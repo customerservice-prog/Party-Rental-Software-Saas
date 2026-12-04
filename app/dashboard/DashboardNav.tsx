@@ -2,6 +2,7 @@
 import Link from "next/link";
 import FeatureUsageTracker from "./FeatureUsageTracker";
 import TenantCoach from "./TenantCoach";
+import TenantQuickTools from "./TenantQuickTools";
 import {usePathname} from "next/navigation";
 import {signOut} from "next-auth/react";
 import {useState,type ReactNode} from "react";
@@ -32,12 +33,16 @@ const moreGroups:{label:string;items:Item[]}[]=[
   item("/warehouse","Warehouse","box"),
   item("/returns","Returns & damage","shield"),
   item("/inventory","Inventory","box"),
+  item("/inventory/packages","Rental packages","box"),
+  item("/inventory/bulk-pricing","Bulk pricing","wallet"),
   item("/categories","Categories","box"),
   item("/tasks","Tasks","check"),
   item("/workforce","Workforce","users"),
   item("/drivers","Drivers","truck",true),
  ]},
  {label:"Business",items:[
+  item("/marketing/campaigns","Email campaigns","mail"),
+  item("/marketing/audiences","Audience consent & exclusions","shield"),
   item("/automations","Automations","clock"),
   item("/automations/schedule","Scheduled delivery","clock",true),
   item("/messages","Messages","mail",true),
@@ -46,6 +51,8 @@ const moreGroups:{label:string;items:Item[]}[]=[
   item("/pages","Website pages","orders"),
  ]},
  {label:"Account",items:[
+  item("/launch","Business Setup Center","check",true),
+  item("/training","Training Academy","sparkle"),
   item("/staff","Staff accounts","users",true),
   item("/roles","Roles & permissions","shield",true),
   item("/message-templates","Message templates","mail",true),
@@ -55,7 +62,7 @@ const moreGroups:{label:string;items:Item[]}[]=[
  ]},
 ];
 
-export default function DashboardNav({showSettings,orgName="Your rental business",logoUrl,userName="Account",role="User",children,supportBanner}:{showSettings:boolean;orgName?:string;logoUrl?:string|null;userName?:string;role?:string;children?:ReactNode;supportBanner?:ReactNode}){
+export default function DashboardNav({showSettings,orgName="Your rental business",logoUrl,storefrontHref="/",userName="Account",role="User",permissions=[],children,supportBanner}:{showSettings:boolean;orgName?:string;logoUrl?:string|null;storefrontHref?:string;userName?:string;role?:string;permissions?:string[];children?:ReactNode;supportBanner?:ReactNode}){
  const pathname=usePathname();
  const[mobileOpen,setMobileOpen]=useState(false);
  const visiblePrimary=primary.filter(i=>!i.owner||showSettings);
@@ -70,7 +77,7 @@ export default function DashboardNav({showSettings,orgName="Your rental business
   <div className="sticky top-0 z-50">
    {supportBanner}
    <header className="tenant-parity-nav">
-    <Link href="/" target="_blank" rel="noopener noreferrer" className="tenant-parity-brand" aria-label={"Open "+orgName+" website"}>
+    <Link href={storefrontHref} target="_blank" rel="noopener noreferrer" className="tenant-parity-brand" data-coach="home-brand" aria-label={"Open "+orgName+" website"}>
      {logoUrl?<span className="tenant-parity-logo"><img src={logoUrl} alt={orgName}/></span>:<><span className="tenant-parity-mark"><Icon name="box" className="h-5 w-5"/></span><span className="tenant-parity-name">{orgName}</span></>}
     </Link>
 
@@ -95,6 +102,7 @@ export default function DashboardNav({showSettings,orgName="Your rental business
       <button type="button" onClick={logout} className="tenant-parity-mobile-logout">Logout</button>
     </div>}
    </header>
+   <TenantQuickTools primary={visiblePrimary} groups={moreGroups} owner={showSettings} permissions={permissions}/>
   </div>
 
   <main id="tenant-main" tabIndex={-1} className={"tenant-content "+(pathname==="/dashboard"?"tenant-content-home":"tenant-friendly-surface")}>{children}</main>

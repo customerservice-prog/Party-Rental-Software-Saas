@@ -3,6 +3,7 @@ import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { TRIAL_DAYS } from "@/lib/plans";
+import { buildDefaultSections } from "@/lib/websiteSections";
 
 const signupSchema = z.object({
   businessName: z.string().min(2),
@@ -102,6 +103,7 @@ export async function POST(req: Request) {
           role: "owner",
         },
       },
+      website: { create: { draftSections: JSON.stringify(buildDefaultSections({ name: businessName })) } },
       subscription: {
         create: {
           planTier: "starter",

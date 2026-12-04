@@ -75,7 +75,9 @@ export async function POST(req: NextRequest) {
   const website = await getOrCreateWebsite(organization.id, organization);
 
   if (body.action === "publish") {
-    const draft = parseSections(website.draftSections);
+    let draft: WebsiteSection[] | null;
+    try { draft = body.sections === undefined ? parseSections(website.draftSections) : validateSections(body.sections); }
+    catch (err) { return NextResponse.json({error:err instanceof Error?err.message:"Invalid sections"},{status:400}); }
     if (!draft) return NextResponse.json({ error: "The current draft is invalid. Save the page again before publishing." }, { status: 409 });
     const serialized = JSON.stringify(draft);
     const updated = await prisma.website.update({

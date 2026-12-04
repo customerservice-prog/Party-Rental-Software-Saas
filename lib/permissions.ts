@@ -41,3 +41,9 @@ export function roleHasPermission(
     if (!tenantRolePermissions) return false;
     return tenantRolePermissions.includes(code);
 }
+
+// Prisma stores custom role permissions as JSON. Only accept known permission codes.
+export function normalizeRolePermissions(value: unknown): PermissionCode[] {
+  if (!Array.isArray(value)) return [];
+  return Array.from(new Set(value.filter((code): code is PermissionCode => typeof code === "string" && isValidPermissionCode(code))));
+}
