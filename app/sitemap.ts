@@ -28,6 +28,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/resources/payments-and-balances", priority: 0.5 },
     { path: "/resources/deposit-calculator", priority: 0.5 },
     { path: "/demo", priority: 0.7 },
+    { path: "/buyer-guide", priority: 0.8 },
     { path: "/security", priority: 0.5 },
     { path: "/about", priority: 0.5 },
     { path: "/contact", priority: 0.5 },

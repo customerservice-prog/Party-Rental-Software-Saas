@@ -13,7 +13,7 @@ async function main(){
  try{
   const probe=await browser.newContext();let ready=false;
   for(let n=0;n<36;n++){
-   try{const r=await probe.request.get(origin+'/',{timeout:15000,headers:{'Cache-Control':'no-cache'}});if(r.status()===200&&(await r.text()).includes('studio-v3')){ready=true;break;}}catch{}
+   try{const r=await probe.request.get(origin+'/',{timeout:15000,headers:{'Cache-Control':'no-cache'}});if(r.status()===200&&(await r.text()).includes('data-buyer-experience="v1"')){ready=true;break;}}catch{}
    await new Promise(resolve=>setTimeout(resolve,10000));
   }
   assert.ok(ready,'The premium homepage marker did not appear before the deployment wait expired.');

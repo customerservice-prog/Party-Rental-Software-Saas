@@ -7,7 +7,7 @@ import "./marketing-polish.css";
 import "./premium-public.css";
 import ContactWidget from "./ContactWidget";
 import {PUBLIC_CONTACT as contact} from "@/lib/publicContact";
-const links=[{href:"/demo",label:"Product tour"},{href:"/features",label:"Features"},{href:"/solutions",label:"Who it's for"},{href:"/pricing",label:"Pricing"},{href:"/contact",label:"Contact"}];
+const links=[{href:"/demo",label:"Product tour"},{href:"/features",label:"Features"},{href:"/buyer-guide",label:"Try it"},{href:"/solutions",label:"Who it's for"},{href:"/pricing",label:"Pricing"},{href:"/contact",label:"Contact"}];
 export default function MarketingHeader(){
   const[open,setOpen]=useState(false);const path=usePathname();
   useEffect(()=>setOpen(false),[path]);
