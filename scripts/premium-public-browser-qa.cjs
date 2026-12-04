@@ -6,7 +6,7 @@ const errors=[];
 async function main(){
  fs.mkdirSync(out,{recursive:true});const browser=await chromium.launch({headless:true});
  try{
-  for(const width of [1440,1280,390,360]){
+  for(const width of [1440,1280,1024,768,390,360]){
    const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce'}),page=await context.newPage();
    page.on('pageerror',e=>errors.push(width+'px '+e.message));
    page.on('response',r=>{if(r.url().startsWith(base)&&r.status()>=500)errors.push(width+'px HTTP '+r.status()+' '+r.url())});
@@ -18,6 +18,7 @@ async function main(){
     if(width!==360&&width!==1280)await page.screenshot({path:out+'/'+width+'-'+label+'.png',fullPage:true,animations:'disabled'});
    }
    await page.goto(base+'/');await page.locator('[data-public-design="studio-v3"]').waitFor();
+   const logo=page.locator('.crm-public-logo[data-brand-size="large-v2"] img');await logo.waitFor();await page.waitForFunction(()=>{const img=document.querySelector('.crm-public-logo img');return img&&img.complete&&img.naturalWidth>0});const logoBox=await logo.boundingBox();assert.ok(logoBox&&logoBox.height>=(width>=1321?92:width>=1200?86:width>=640?83:69),'Header logo height too small');assert.ok(logoBox.width>=(width>=1321?340:width>=1200?300:width>=640?285:170),'Header logo width too small');
    const primary=page.locator('.pp-home-copy a[href="/signup"]');assert.ok(await primary.isVisible());
    const box=await primary.boundingBox();assert.ok(box&&box.y+box.height<=900,'Homepage primary action is below the first screen');
    const tour=page.getByRole('navigation',{name:'Explore product chapters'});await tour.getByRole('button',{name:'Inventory',exact:true}).click();await page.getByRole('heading',{name:'Organize what you rent'}).waitFor();
@@ -29,7 +30,7 @@ async function main(){
    assert.deepEqual(await page.locator('.pp-pricing-cards .pp-price strong').allTextContents(),['$39','$79','$159']);
    await page.getByRole('button',{name:'Monthly',exact:true}).click();assert.deepEqual(await page.locator('.pp-pricing-cards .pp-price strong').allTextContents(),['$49','$99','$199']);
    await page.goto(base+'/contact?topic=enterprise');assert.equal(await page.locator('select[name=topic]').inputValue(),'enterprise');
-   if(width<1024){await page.getByRole('button',{name:'Open menu',exact:true}).click();await page.getByRole('navigation',{name:'Mobile navigation',exact:true}).getByRole('link',{name:'Contact',exact:true}).click();await page.waitForURL('**/contact');assert.equal(await page.getByRole('button',{name:'Open menu',exact:true}).getAttribute('aria-expanded'),'false')}
+   if(width<1200){await page.getByRole('button',{name:'Open menu',exact:true}).click();await page.getByRole('navigation',{name:'Mobile navigation',exact:true}).getByRole('link',{name:'Contact',exact:true}).click();await page.waitForURL('**/contact');assert.equal(await page.getByRole('button',{name:'Open menu',exact:true}).getAttribute('aria-expanded'),'false')}
    await context.close();
   }
   const ctx=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'}),page=await ctx.newPage();

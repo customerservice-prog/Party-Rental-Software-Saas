@@ -13,7 +13,7 @@ async function main(){
  try{
   const probe=await browser.newContext();let ready=false;
   for(let n=0;n<36;n++){
-   try{const r=await probe.request.get(origin+'/',{timeout:15000,headers:{'Cache-Control':'no-cache'}});const html=await r.text();if(r.status()===200&&html.includes('data-buyer-experience="v1"')&&html.includes('mailto:hello@partyrentalcrm.com')&&!html.includes('mailto:hello@rentsketch.com')){ready=true;break;}}catch{}
+   try{const r=await probe.request.get(origin+'/',{timeout:15000,headers:{'Cache-Control':'no-cache'}});const html=await r.text();if(r.status()===200&&html.includes('data-buyer-experience="v1"')&&html.includes('data-brand-size="large-v2"')&&html.includes('mailto:hello@partyrentalcrm.com')&&!html.includes('mailto:hello@rentsketch.com')){ready=true;break;}}catch{}
    await new Promise(resolve=>setTimeout(resolve,10000));
   }
   assert.ok(ready,'The premium homepage marker did not appear before the deployment wait expired.');
@@ -29,6 +29,7 @@ async function main(){
     const response=await page.goto(origin+route,{waitUntil:'domcontentloaded',timeout:30000});assert.ok(response&&response.status()<400,`${route}: HTTP ${response?.status()}`);
     await page.waitForTimeout(700);
     const dimensions=await page.evaluate(()=>({width:innerWidth,document:document.documentElement.scrollWidth}));assert.ok(dimensions.document<=dimensions.width+1,`${viewport.width}px overflow on ${route}`);
+    if(route==='/'){const brand=page.locator('.crm-public-logo[data-brand-size="large-v2"] img');await brand.waitFor();const box=await brand.boundingBox();assert.ok(box&&box.height>=(viewport.width>=1200?86:69),'Live logo is not enlarged');assert.ok(box.width>=(viewport.width>=1200?300:170),'Live logo width is too small');report.checks.push('Enlarged public header logo verified');}
     await page.screenshot({path:`${out}/${viewport.width}-${label}.png`,fullPage:true,animations:'disabled'});
     report.checks.push(`${viewport.width}px: ${route} rendered without document overflow`);
    }

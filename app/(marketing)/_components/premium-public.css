@@ -137,3 +137,15 @@
 @media(min-width:1024px) and (max-width:1200px){.crm-public-links{gap:10px}.crm-public-logo img{width:185px;height:52px}.crm-public-nav{gap:12px}}
 @media(max-width:900px){.buyer-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.buyer-demo-layout,.buyer-plan-finder{grid-template-columns:minmax(0,1fr)}.buyer-quote{position:static}.buyer-plan-result{border-left:0;border-top:1px solid #dbe2eb}.buyer-paths{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:639px){.buyer-tool-form,.buyer-plan-result,.buyer-store-body,.buyer-quote{padding:17px}.buyer-demo-controls,.buyer-demo-next{align-items:flex-start;flex-direction:column}.buyer-theme-picker{grid-template-columns:repeat(2,minmax(0,1fr))}.buyer-theme-picker small{font-size:11px}.buyer-store-hero{grid-template-columns:minmax(0,1fr);padding:18px}.buyer-store-hero svg{max-height:135px;width:100%}.buyer-store-hero h4{font-size:24px}.buyer-products{gap:8px}.buyer-product>div:last-child{padding:9px}.buyer-product h5{font-size:12px}.buyer-qty{gap:4px}.buyer-qty button{width:29px;height:32px}.buyer-qty output{min-width:20px}.buyer-field-grid{grid-template-columns:minmax(0,1fr)}.buyer-steps{grid-template-columns:minmax(0,1fr)}.buyer-quote-lines>div,.buyer-totals>div{font-size:12px}}
+
+/* Prominent wordmark: height and width both increased to let the original
+   artwork fill the box without stretching. Public header only. */
+.crm-public-header .crm-public-nav{min-height:106px;padding-block:7px;gap:18px}
+.crm-public-header .crm-public-logo img{display:block;width:340px;height:92px;object-fit:contain;object-position:left center;max-width:none}
+.crm-public-header .crm-public-links{gap:clamp(12px,1.25vw,20px)}
+.crm-public-header .crm-public-links a,.crm-public-header .crm-public-signin{white-space:nowrap}
+.crm-public-header .crm-public-actions{flex-shrink:0}
+@media(min-width:1200px) and (max-width:1320px){.crm-public-header .crm-public-logo img{width:300px;height:86px}.crm-public-header .crm-public-nav{min-height:100px;padding-inline:18px;gap:14px}.crm-public-header .crm-public-links{gap:11px;font-size:12px}.crm-public-header .crm-public-actions{gap:12px}}
+@media(max-width:1199px){.crm-public-header .crm-public-links{display:none}.crm-public-header .crm-public-toggle{display:flex}.crm-public-header .crm-public-mobile{display:block;max-height:calc(100dvh - 128px)}.crm-public-header .crm-public-logo img{width:285px;height:83px}.crm-public-header .crm-public-nav{min-height:95px}}
+@media(max-width:639px){.crm-public-header .crm-public-nav{min-height:83px;gap:8px;padding:6px 12px}.crm-public-header .crm-public-logo{min-width:0;flex:1 1 auto}.crm-public-header .crm-public-logo img{width:100%;max-width:220px;height:69px;max-height:none}.crm-public-header .crm-public-actions{gap:7px}.crm-public-header .crm-public-trial{padding-inline:9px}.crm-public-header .crm-public-mobile{max-height:calc(100dvh - 109px)}}
+@media(max-width:359px){.crm-public-header .crm-public-nav{padding-inline:9px;gap:6px}.crm-public-header .crm-public-logo img{height:63px}.crm-public-header .crm-public-actions{gap:5px}.crm-public-header .crm-public-trial{padding-inline:7px}}
