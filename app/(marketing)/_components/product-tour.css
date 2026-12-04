@@ -3,3 +3,55 @@
 @media(max-width:767px){.tour-workspace{grid-template-columns:1fr;min-height:430px}.tour-sidebar{display:none}.tour-screen-top{padding:0 16px}.tour-scene{padding:20px 16px}.tour-scene-title h3{font-size:23px}.tour-tiles{gap:8px}.tour-tiles>div{padding:12px}.tour-tiles strong{font-size:22px}.tour-two-columns{gap:10px}.tour-panel{padding:12px}.tour-panel h4{font-size:11px}.tour-booking{flex-wrap:wrap;gap:7px}.tour-booking .tenant-badge{margin-left:37px}.tour-icon{width:28px;height:28px}.tour-controls{padding:15px}.tour-caption p{font-size:12px}.tour-caption{align-items:flex-start;min-height:65px}.tour-mobile-chapters{display:flex;gap:6px;overflow:auto;padding:14px 0 2px}.tour-mobile-chapters button{flex-shrink:0;border:1px solid #dce7df;padding:7px 9px;border-radius:6px;font-size:10px;color:#78917f}.tour-mobile-chapters button[aria-pressed=true]{background:#eaf5eb;color:#367954;border-color:#acd0b5}.tour-inventory-grid{gap:7px}.tour-inventory-card{padding:9px}.tour-equipment{height:85px}.tour-inventory-card>b{font-size:10px}.tour-inventory-card>small{font-size:9px}.tour-table-head,.tour-table-row{padding:12px 10px;gap:7px;grid-template-columns:minmax(0,1.4fr) .55fr .8fr}.tour-table-head>span:last-child,.tour-table-row>b:last-child{display:none}.tour-item-line{flex-wrap:wrap;font-size:9px}.tour-item-line>b{min-width:80px}.tour-sample-pill{display:none}.tour-store-hero>svg{opacity:.5;right:-15px;width:45%}.tour-store-items svg{width:30px}}
 @media(max-width:420px){.tour-two-columns{grid-template-columns:1fr}.tour-two-columns>.tour-panel:nth-child(2){display:none}.tour-detail-side{grid-template-columns:1fr 1fr}.tour-workspace{min-height:470px}.tour-equipment{height:72px}.product-tour .tenant-badge{font-size:8px;padding:4px 5px;gap:3px}.tour-filter-row{gap:12px}.tour-disclosure{font-size:8px}.tour-window-bar{padding:0 12px}.tour-inventory-card .tenant-badge{white-space:normal}}
 .tour-reduced .tour-scene{animation:none}.tour-reduced *{transition:none!important}@media(prefers-reduced-motion:reduce){.tour-scene{animation:none}.product-tour *{transition:none!important}}
+
+/* Public tour preview remains an actual interactive walkthrough, not a fake live account. */
+.premium-public .product-tour{color:#253852;border-color:#dbe2ec;background:#fff}
+.premium-public .tour-window-bar{color:#5e6e84;background:#fff;border-color:#e2e7ef}
+.premium-public .tour-demo-label{color:#65748c}
+.premium-public .tour-sidebar{background:#223750;color:#c2cee1}
+.premium-public .tour-brand>svg{background:#d9e5fb;color:#315998}
+.premium-public .tour-sidebar nav button.active{background:#365176;box-shadow:inset 3px 0 #adcaef}
+.premium-public .tour-screen{background:#f6f8fc}
+.premium-public .tour-screen-top{color:#61748e}
+.premium-public .tour-screen-top b,.premium-public .tour-scene-title h3{color:#263a58}
+.premium-public .tour-scene-title p,.premium-public .tour-caption-number{color:#62799c}
+.premium-public .tour-tiles>div,.premium-public .tour-panel,.premium-public .tour-order-table,.premium-public .tour-inventory-card{border-color:#dfe5ee}
+.premium-public .tour-tiles span,.premium-public .tour-booking small,.premium-public .tour-table-row small{color:#65768e}
+.premium-public .tour-tiles strong{color:#263b5b}
+.premium-public .tour-icon{background:#e9eff8;color:#5271a5}
+.premium-public .tour-controls{border-color:#dfe6ef}
+.premium-public .tour-caption p{color:#55667f}
+.premium-public .tour-playback button{background:#f4f7fd;border-color:#dbe5f3;color:#315e9c}
+.premium-public .tour-playback input{accent-color:#4169b0}
+.premium-public .tour-disclosure{color:#67768c}
+.tour-compact-chapters{display:flex;align-items:center;gap:3px;background:#fff;border-bottom:1px solid #e1e7ef;padding:7px;overflow-x:auto;overscroll-behavior-inline:contain}
+.tour-compact-chapters button{display:inline-flex;align-items:center;justify-content:center;gap:5px;flex:1 0 auto;padding:8px 9px;color:#566983;font-size:10px;font-weight:600;white-space:nowrap;border-radius:5px;min-height:34px}
+.tour-compact-chapters svg{width:13px;height:13px}
+.tour-compact-chapters button[aria-pressed=true]{background:#e8effb;color:#254f96}
+.tour-compact-chapters button:hover{background:#f0f4fa}
+.product-tour.tour-compact .tour-workspace{display:block;min-height:0}
+.product-tour.tour-compact .tour-sidebar{display:none}
+.product-tour.tour-compact .tour-window-bar{height:34px;padding:0 12px}
+.product-tour.tour-compact .tour-screen-top{display:none}
+.product-tour.tour-compact .tour-screen{min-height:290px}
+.product-tour.tour-compact .tour-scene{padding:15px 16px;min-height:290px}
+.product-tour.tour-compact .tour-scene-title{margin-bottom:12px}
+.product-tour.tour-compact .tour-scene-title h3{font-size:20px;font-weight:650;margin-top:4px;line-height:1.2}
+.product-tour.tour-compact .tour-scene-title p{font-size:8px}
+.product-tour.tour-compact .tour-tiles{gap:8px;margin-bottom:11px}
+.product-tour.tour-compact .tour-tiles>div{padding:10px;border-radius:7px}
+.product-tour.tour-compact .tour-tiles strong{font-size:21px;margin-top:5px}
+.product-tour.tour-compact .tour-tiles span{font-size:10px;line-height:1.4}
+.product-tour.tour-compact .tour-panel{padding:10px;border-radius:7px}
+.product-tour.tour-compact .tour-panel h4{margin-bottom:7px}
+.product-tour.tour-compact .tour-two-columns{gap:8px}
+.product-tour.tour-compact .tour-task,.product-tour.tour-compact .tour-booking{padding:8px 4px}
+.product-tour.tour-compact .tour-note{font-size:10px;margin-top:9px;padding-block:7px}
+.product-tour.tour-compact .tour-controls{padding:10px 15px 7px}
+.product-tour.tour-compact .tour-caption{gap:9px;min-height:34px;align-items:center}
+.product-tour.tour-compact .tour-caption-number{width:24px;height:24px;font-size:10px}
+.product-tour.tour-compact .tour-caption p{font-size:11px;line-height:1.5}
+.product-tour.tour-compact .tour-playback{margin-top:7px}
+.product-tour.tour-compact .tour-playback button{height:30px;width:30px}
+.product-tour.tour-compact .tour-disclosure{font-size:8px;padding-bottom:8px}
+@media(max-width:639px){.product-tour.tour-compact .tour-scene{min-height:280px;padding:12px}.product-tour.tour-compact .tour-screen{min-height:280px}.product-tour.tour-compact .tour-scene-title h3{font-size:18px}.product-tour.tour-compact .tour-tiles>div{padding:9px 7px}.product-tour.tour-compact .tour-tiles strong{font-size:18px}.product-tour.tour-compact .tour-tiles span{font-size:9px}.product-tour.tour-compact .tour-controls{padding:10px}.tour-compact-chapters button{font-size:10px;min-height:38px}.product-tour.tour-compact .tour-panel h4{font-size:11px}.product-tour.tour-compact .tour-booking .tenant-badge{margin-left:0}.product-tour.tour-compact .tour-booking{gap:5px}.product-tour.tour-compact .tour-window-bar{padding:0 10px}}
