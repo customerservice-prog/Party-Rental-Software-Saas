@@ -2,16 +2,17 @@ import Link from "next/link";
 import {redirect,notFound} from "next/navigation";
 
 const routes:Record<string,{title:string;target?:string;description:string}>={
-  audiences:{title:"Audiences",target:"/dashboard/customers",description:"Customer audiences and contact eligibility."},
-  campaigns:{title:"Campaigns",target:"/dashboard/message-templates",description:"Reusable campaign and customer-message templates."},
+  audiences:{title:"Audiences",target:"/dashboard/marketing/audiences",description:"Tenant consent records and exclusions."},
+  contacts:{title:"Customer directory",target:"/dashboard/customers",description:"Customer directory."},
+  campaigns:{title:"Campaigns",target:"/dashboard/marketing/campaigns",description:"Tenant campaign drafts."},
   automations:{title:"Automations",target:"/dashboard/automations",description:"Automated booking lifecycle messaging."},
   performance:{title:"Performance",target:"/dashboard/analytics",description:"Business and outreach performance signals currently collected by the CRM."},
   history:{title:"History",target:"/dashboard/messages",description:"Outbound and inbound customer message history."},
   scheduler:{title:"Scheduler",target:"/dashboard/automations/schedule",description:"Owner-approved scheduled automation controls and delivery history."},
   calendar:{title:"Calendar",target:"/dashboard/scheduling",description:"Scheduling calendar used to coordinate event and outreach timing."},
   settings:{title:"Marketing Settings",target:"/dashboard/settings/business#email",description:"Email and messaging connection settings."},
-  "campaigns-builder":{title:"Campaign Builder",description:"A dedicated multi-step campaign builder is not implemented yet. Tenant messaging currently uses Message Templates and manual/automated sends."},
-  "campaigns-gallery":{title:"Campaign Gallery",description:"A separate visual campaign gallery is not implemented yet. Reusable content currently lives in Message Templates."},
+  "campaigns-builder":{title:"Campaign Builder",target:"/dashboard/marketing/campaigns",description:"Create and edit tenant campaign drafts."},
+  "campaigns-gallery":{title:"Campaign Gallery",target:"/dashboard/marketing/campaigns",description:"Starter campaign ideas and saved drafts."},
 };
 
 export default async function MarketingSectionPage({params:paramsPromise}:{params:Promise<{section:string}>}){

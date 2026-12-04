@@ -2,6 +2,7 @@ import { requireCurrentOrganization } from "@/lib/tenant";
 import { prisma } from "@/lib/prisma";
 import { requirePermission, AuthzError } from "@/lib/authz";
 import Link from "next/link";
+import {normalizeMarketingEmail} from "@/lib/marketingAudience";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -24,7 +25,7 @@ export default async function MarketingPage() {
     throw err;
   }
 
-  const [customers, restrictions, activeTemplateCount, queuedMessageCount, automatedMessageCount] = await Promise.all([
+  const [customers, restrictions, activeTemplateCount, queuedMessageCount, automatedMessageCount, consents] = await Promise.all([
     prisma.customer.findMany({
       where: { organizationId: organization.id },
       select: {
@@ -45,8 +46,9 @@ export default async function MarketingPage() {
       where: { organizationId: organization.id, status: "queued" },
     }),
     prisma.sentMessage.count({
-      where: { organizationId: organization.id, automationType: { not: null } },
+      where: { organizationId: organization.id, automationType: { not: null }, status: "sent" },
     }),
+    prisma.marketingConsent.findMany({where:{organizationId:organization.id},select:{email:true,status:true}}),
   ]);
 
   const restrictedEmails = new Set(
@@ -59,7 +61,10 @@ export default async function MarketingPage() {
   const now = Date.now();
   const DAY = 24 * 60 * 60 * 1000;
 
+  const consentMap=new Map(consents.map(c=>[normalizeMarketingEmail(c.email),c.status]));
   let eligible = 0;
+  let excludedConsent = 0;
+  const seenEmails=new Set<string>();
   let excludedRestricted = 0;
   let excludedInvalidEmail = 0;
   let upcomingEventCustomers = 0;
@@ -80,6 +85,9 @@ export default async function MarketingPage() {
       excludedInvalidEmail += 1;
       continue;
     }
+    if(consentMap.get(email)!=="opted_in"){excludedConsent++;continue;}
+    if(seenEmails.has(email))continue;
+    seenEmails.add(email);
     eligible += 1;
 
     const eventDates = c.orders.map((o) => o.eventDate.getTime());
@@ -95,7 +103,7 @@ export default async function MarketingPage() {
   }
 
   const totalCustomers = customers.length;
-  const totalExcluded = excludedRestricted + excludedInvalidEmail;
+  const totalExcluded = excludedRestricted + excludedInvalidEmail + excludedConsent;
   const monthName = new Date().toLocaleString("en-US", { month: "long" });
 
   const TABS = [
@@ -149,7 +157,7 @@ export default async function MarketingPage() {
         <section className="marketing-parity-hero">
           <div className="flex flex-wrap items-start justify-between gap-5">
             <div className="max-w-2xl">
-              <span className="marketing-mode-badge"><span className={"h-2 w-2 rounded-full "+(organization.resendApiKey?"bg-green-300":"bg-amber-300")}/>{organization.resendApiKey?"Email sending connected":"Review mode · customer sending off"}</span>
+              <span className="marketing-mode-badge"><span className={"h-2 w-2 rounded-full "+(organization.resendApiKey?"bg-green-300":"bg-amber-300")}/>{organization.resendApiKey?"Email provider configured · campaign drafts only":"Review mode · customer sending off"}</span>
               <h2 className="mt-4 text-2xl font-bold tracking-tight sm:text-3xl">Keep your next season booked</h2>
               <p className="mt-3 text-sm leading-6 text-green-50">Seasonal reminders, repeat bookings and customer follow-ups using your real customer history. Review audiences and messaging before sending.</p>
             </div>
@@ -161,7 +169,7 @@ export default async function MarketingPage() {
           <div className="marketing-hero-facts">
             <div><p>Usable contacts</p><strong>{eligible.toLocaleString()}</strong></div>
             <div><p>Queued messages</p><strong>{queuedMessageCount.toLocaleString()}</strong></div>
-            <div><p>Sending status</p><strong>{organization.resendApiKey?"Connected":"Draft only"}</strong></div>
+            <div><p>Sending status</p><strong>{"Campaign drafts only"}</strong></div>
           </div>
         </section>
 
@@ -179,7 +187,7 @@ export default async function MarketingPage() {
       <div className="friendly-admin-card">
         <div className="friendly-admin-card-title">Needs Attention</div>
         <ul className="list-disc space-y-1 pl-5 text-xs text-gray-600">
-          <li>{totalExcluded} contacts are excluded from marketing because of restrictions or invalid email.</li>
+          <li>{totalExcluded} customer records are excluded from marketing because of restrictions, invalid email or missing/withdrawn consent.</li>
           <li>{upcomingEventCustomers} customers already have an upcoming event and are deprioritized for winback messaging.</li>
           <li>{queuedMessageCount} message{queuedMessageCount===1?" is":"s are"} currently queued.</li>
         </ul>
@@ -195,7 +203,7 @@ export default async function MarketingPage() {
       <div className="grid gap-4 md:grid-cols-2">
         <div className="friendly-admin-card !mb-0">
           <div className="friendly-admin-card-title">What Marketing Has Produced</div>
-          <p className="text-xs leading-5 text-gray-600">{automatedMessageCount>0?automatedMessageCount+" automated booking confirmation/reminder message(s) have been sent so far.":"No marketing campaigns have been sent yet."}</p>
+          <p className="text-xs leading-5 text-gray-600">{automatedMessageCount>0?automatedMessageCount+" automated booking confirmation/reminder message(s) have been sent so far.":"No accepted automated booking messages recorded yet."}</p>
           <Link href="/dashboard/automations" className="mt-3 inline-block text-xs font-semibold text-[#1a6fd4]">Open automations →</Link>
         </div>
         <div className="friendly-admin-card !mb-0">
@@ -204,7 +212,7 @@ export default async function MarketingPage() {
         </div>
       </div>
 
-      <p className="mt-4 text-[10px] text-gray-400">Total customers: {totalCustomers}. Duplicate email addresses are not deduplicated in these counts.</p>
+      <p className="mt-4 text-[10px] text-gray-400">Total customer records: {totalCustomers}. Eligible addresses are deduplicated; use Audiences or Campaigns for a detailed consent and exclusion preview.</p>
       </div>
     </div>
   );

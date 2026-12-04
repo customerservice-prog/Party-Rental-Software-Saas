@@ -540,20 +540,20 @@
     "summary": "Use currently supported messaging tools and respect customer choices.",
     "steps": [
       {
-        "title": "Review the available modules",
-        "body": "Open Marketing and select the relevant messaging, automation or analytics destination."
+        "title": "Open the campaign workspace",
+        "body": "Select Campaigns to create a named email draft or start with a reusable campaign idea."
       },
       {
-        "title": "Prepare a message",
-        "body": "Use existing message templates and verify the recipients and eligibility before sending anything."
+        "title": "Check the audience",
+        "body": "Open Audiences to review recorded consent, opted-out contacts and the tenant-wide don't-send list. Only owners can change consent preferences."
       },
       {
-        "title": "Know the current limit",
-        "body": "A dedicated multi-step campaign builder and gallery are not implemented in this version. Do not assume a template is a scheduled campaign."
+        "title": "Preview and save",
+        "body": "Set the audience, enter campaign-specific exclusions, preview eligible unique addresses, and save the draft. Saving never sends messages."
       },
       {
-        "title": "Review results",
-        "body": "Use message history and existing analytics for recorded activity. Respect opt-outs and exclusions."
+        "title": "Understand the current limit",
+        "body": "The campaign workspace saves and previews real drafts. Bulk delivery, unsubscribe processing and campaign scheduling are not enabled yet."
       }
     ]
   },
@@ -782,6 +782,50 @@
       {
         "title": "Apply only the intended changes",
         "body": "Choose Apply price changes and confirm. If a price changed since loading, no changes are saved; reload and review. Existing order prices are preserved."
+      }
+    ]
+  },
+  {
+    "id": "marketing-campaigns",
+    "title": "Create a marketing campaign draft",
+    "group": "Business",
+    "href": "/dashboard/marketing/campaigns",
+    "owner": false,
+    "summary": "Save a real, editable campaign and review who is eligible.",
+    "steps": [
+      {
+        "title": "Write the campaign",
+        "body": "Choose New or a starter idea and customize the subject and body for your company."
+      },
+      {
+        "title": "Preview your audience",
+        "body": "Choose customer source, exclude upcoming bookings where appropriate, and add individual email exclusions. Click Preview eligible audience."
+      },
+      {
+        "title": "Save draft",
+        "body": "Save the campaign after reviewing the preview. No delivery or scheduling occurs."
+      }
+    ]
+  },
+  {
+    "id": "marketing-consent",
+    "title": "Marketing consent and don't-send list",
+    "group": "Business",
+    "href": "/dashboard/marketing/audiences",
+    "owner": false,
+    "summary": "Separate customer booking records from marketing permission.",
+    "steps": [
+      {
+        "title": "Find the email address",
+        "body": "Search the customer directory or enter an address to exclude."
+      },
+      {
+        "title": "Record the preference",
+        "body": "An owner can record an explicit opt-in, opt-out or don't-send preference with the evidence or reason. Do not assume consent from a booking."
+      },
+      {
+        "title": "Confirm exclusions",
+        "body": "Review the saved preference and campaign audience preview. Unknown consent, opted-out and restricted contacts are excluded."
       }
     ]
   }
