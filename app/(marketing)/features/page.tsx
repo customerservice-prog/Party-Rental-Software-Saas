@@ -1,4 +1,7 @@
 import Link from "next/link";
+import type {IconName} from "@/app/dashboard/components/Icon";
+import Icon from "@/app/dashboard/components/Icon";
+import {PublicHero,PublicActions,SectionHeading,FeatureIcon,CheckList,FinalCall} from "../_components/PremiumPublic";
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo";
 
@@ -50,7 +53,7 @@ const SECTIONS: {
       "A shared calendar of every event date keeps your team looking at the same schedule.",
     points: [
       "Calendar view of upcoming events and deliveries",
-      "Business hours and closed dates respected automatically",
+      "Business hours and closed-date configuration",
       "Meetings and internal scheduling alongside customer orders",
     ],
   },
@@ -106,59 +109,9 @@ const SECTIONS: {
   },
 ];
 
-export default function FeaturesPage() {
-  return (
-    <div className="max-w-5xl mx-auto px-4 py-20">
-      <div className="max-w-2xl">
-        <h1 className="text-4xl font-bold text-gray-900">
-          Everything a rental business needs to run, in one system
-        </h1>
-        <p className="mt-4 text-gray-600">
-          Below is what’s actually included today. We’d rather show you
-          real capability than a longer list of features that don’t exist
-          yet.
-        </p>
-      </div>
 
-      <div className="mt-14 space-y-12">
-        {SECTIONS.map((section) => (
-          <div key={section.title} className="border-t pt-8">
-            <h2 className="text-xl font-bold text-gray-900">{section.title}</h2>
-            <p className="mt-2 text-gray-600 max-w-2xl">{section.summary}</p>
-            <ul className="mt-4 grid sm:grid-cols-2 gap-2 text-sm text-gray-700">
-              {section.points.map((point) => (
-                <li key={point} className="flex items-start gap-2">
-                  <span className="text-brand-600">{"✓"}</span>
-                  <span>{point}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </div>
-
-      <div className="mt-16 bg-brand-50 border border-brand-100 rounded-xl p-8 text-center">
-        <h2 className="text-2xl font-bold text-gray-900">
-          See it running with sample data
-        </h2>
-        <p className="mt-2 text-gray-600">
-          Walk through a real booking-to-delivery workflow on a demo account.
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-4">
-          <Link
-            href="/demo"
-            className="bg-brand-600 text-white px-6 py-3 rounded font-semibold hover:bg-brand-700"
-          >
-            See Product Tour
-          </Link>
-          <Link
-            href="/signup"
-            className="border border-gray-300 bg-white px-6 py-3 rounded font-semibold text-gray-800 hover:border-brand-600 hover:text-brand-600"
-          >
-            Get Started
-          </Link>
-        </div>
-      </div>
-    </div>
-  );
+const icons:IconName[]=["globe","box","orders","calendar","truck","wallet","shield","chart","users"];
+export default function FeaturesPage(){
+ const all=[...SECTIONS,{title:"Website design & business setup",summary:"Start with a branded draft, select a website style and review your saved business setup checks.",points:["Four storefront design styles","Business Setup Center","Desktop and mobile preview"]},{title:"Employee learning & guided help",summary:"New owners and staff can learn their work at their own pace.",points:["Searchable Coach lessons","On-screen highlights for supported controls","Individual Training Academy progress"]},{title:"Marketing campaign preparation",summary:"Create, save and review campaigns before sending is enabled.",points:["Campaign drafts and starter ideas","Consent and don't-send lists","Eligible audience previews; bulk sending is not enabled"]}];
+ return <div className="premium-public"><PublicHero eyebrow="EXPLORE THE PLATFORM" title={<>Everything for your rental business.<br/><em>In one workspace.</em></>} description="From the first online booking to the final equipment return, explore the tools that connect your office, warehouse, website and crew. Features and access vary by plan." center><PublicActions/></PublicHero><section className="pp-section"><div className="pp-wrap"><SectionHeading eyebrow="YOUR RENTAL WORKFLOW" title="A powerful toolkit for the work that matters." body="Explore real capabilities. Features that still require provider activation are identified separately."/><div className="pp-feature-grid">{all.map((section,i)=><article className="pp-feature-card" key={section.title}><div className="pp-card-top"><FeatureIcon name={icons[i]||"sparkle"}/><span>{String(i+1).padStart(2,"0")}</span></div><h3>{section.title}</h3><p>{section.summary}</p><CheckList items={section.points}/></article>)}</div></div></section><section className="pp-section pp-soft"><div className="pp-wrap pp-coach-layout"><div><SectionHeading eyebrow="TAKE A CLOSER LOOK" title="See how a booking moves through your workspace." body="Explore the interactive, illustrated walkthrough without creating an account or entering payment details."/><PublicActions secondary="/pricing" secondaryLabel="Compare plans" primary="/demo" primaryLabel="Watch product tour"/></div><div className="pp-coach-card"><FeatureIcon name="orders"/><h3>From inquiry to pickup</h3><div className="pp-setup-preview">{["Create a quote","Check inventory","Prepare the order","Assign the delivery","Reconcile returns"].map((s,i)=><div key={s}><span><Icon name={i===3?"truck":"check"}/></span><b>{s}</b><span className="pp-step-number">0{i+1}</span></div>)}</div><p>Illustrative workflow · No real bookings</p></div></div></section><FinalCall/></div>;
 }

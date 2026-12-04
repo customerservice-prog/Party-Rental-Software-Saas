@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { createElement as h } from "react";
+import Icon from "@/app/dashboard/components/Icon";
+import {PublicHero,SectionHeading,FinalCall} from "../_components/PremiumPublic";
 import type { Metadata } from "next";
 import { pageMetadata, SITE_URL } from "@/lib/seo";
 import { PLANS, getPlan, FOUNDING_OFFER, TRIAL_DAYS } from "@/lib/plans";
@@ -19,7 +20,7 @@ const REASSURANCE_ITEMS = [
     "No credit card required",
     "No setup fee",
     "Unlimited inventory & orders",
-    "0% booking commission",
+    "Clear plan pricing",
     "Cancel anytime",
   ];
 
@@ -92,8 +93,8 @@ const FAQ_ITEMS: { q: string; a: string }[] = [
         a: "No. Inventory, orders and customers are unlimited on every paid plan. Plans are priced by team size, not by how much business you do.",
   },
   {
-        q: "Do you take a percentage of my bookings?",
-        a: "No. Party Rental CRM does not charge a percentage-based commission on your rental bookings. If you connect a payment processor to accept customer payments, standard processing fees may apply separately.",
+        q: "Are booking and payment fees separate?",
+        a: "Subscription pricing is separate from payment processing and any applicable transaction fees. Ask us to confirm the fees for your payment setup before activating online card payments.",
   },
   {
         q: "Is a credit card required for the free trial?",
@@ -109,7 +110,7 @@ const FAQ_ITEMS: { q: string; a: string }[] = [
   },
   {
         q: "What happens when my trial ends?",
-        a: "Your data is never deleted automatically. If a plan is not active when your trial ends, dashboard access is paused until a plan is selected, and your existing data stays intact.",
+        a: "If a paid plan is not activated when your trial ends, dashboard access may be paused. Contact us about restoring access or exporting your records."
   },
   {
         q: "Are payment processing fees included in the price?",
@@ -129,7 +130,7 @@ const FAQ_ITEMS: { q: string; a: string }[] = [
   },
   {
         q: "Is annual billing charged monthly or all at once?",
-        a: "Annual billing is charged as a single upfront annual payment at the discounted rate shown when you select Yearly.",
+        a: "The annual price is shown as an equivalent monthly rate with a single annual total. Paid plan activation is currently coordinated with our team."
   },
   {
         q: "What is the Founding Customer offer?",
@@ -146,208 +147,15 @@ const FAQ_ITEMS: { q: string; a: string }[] = [
   },
   ];
 
-function cell(value: Cell) {
-    if (value === true) {
-          return h("td", { className: "px-4 py-3 text-center text-brand-600 font-semibold" }, "\u2713");
-    }
-    if (value === false) {
-          return h("td", { className: "px-4 py-3 text-center text-gray-300" }, "\u2014");
-    }
-    return h("td", { className: "px-4 py-3 text-center text-gray-700 text-sm" }, value);
+
+function CellValue({value}:{value:Cell}){return <td>{typeof value==="boolean"?value?<span className="pp-table-check" aria-label="Included">✓</span>:<span className="pp-table-no" aria-label="Not included">—</span>:value}</td>}
+export default function PricingPage(){
+ const structuredData={"@context":"https://schema.org","@type":"SoftwareApplication",name:"Party Rental CRM",applicationCategory:"BusinessApplication",operatingSystem:"Web",offers:PLANS.filter(p=>!p.isCustomPricing).map(p=>({"@type":"Offer",name:p.name,price:String(p.monthlyPrice),priceCurrency:"USD",url:SITE_URL+"/pricing"}))};
+ return <div className="premium-public pp-pricing"><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(structuredData)}}/>
+ <PublicHero eyebrow="PLANS FOR EVERY STAGE OF BUSINESS" title={<>Invest in your business.<br/><em>Not more busywork.</em></>} description="Simple plans for rental companies. Compare the features, team sizes and tools that make sense for your operation." center><div className="pp-trust pp-trust-center">{REASSURANCE_ITEMS.map(item=><span key={item}><Icon name="check"/>{item}</span>)}</div></PublicHero>
+ <section className="pp-pricing-content"><div className="pp-wrap"><PricingCards/><div className="pp-enterprise"><div><p className="pp-label">FOR LARGER OPERATIONS</p><h2>Enterprise, tailored to your team.</h2><p>{enterprise.tagline}</p></div><Link href="/contact?topic=enterprise" className="pp-btn pp-btn-primary">Contact sales<Icon name="arrow"/></Link></div><p className="pp-muted pp-centered pp-price-footnote">No card required for the trial. Paid plans are currently activated with our team; payment and transaction fees are separate.</p></div></section>
+ <section className="pp-section"><div className="pp-wrap"><SectionHeading eyebrow="THE DETAILS" title="Compare plans, feature by feature." body="Choose the workspace that fits your company today." center/><div className="pp-table-wrap" tabIndex={0} aria-label="Scrollable plan comparison"><table className="pp-compare"><thead><tr><th scope="col">Feature</th>{PLANS.map(plan=><th scope="col" key={plan.code}>{plan.name}</th>)}</tr></thead><tbody>{FEATURE_SECTIONS.map(section=><PricingSection key={section.category} section={section}/>)}</tbody></table></div></div></section>
+ <section className="pp-section pp-soft"><div className="pp-wrap"><div className="pp-founding"><div><p className="pp-kicker"><span/> FOUNDING CUSTOMER OFFER</p><h2>Start early. Lock in your rate.</h2><p>Ask about the existing founding offer: everything currently released for qualifying companies, with a {FOUNDING_OFFER.priceLockMonths}-month price lock. Limited to the first {FOUNDING_OFFER.maxFoundingCustomers} qualifying companies. Future features beyond your plan are not included automatically.</p><Link href="/contact?topic=founding" className="pp-btn pp-btn-primary">Ask about the founding offer<Icon name="arrow"/></Link></div><div className="pp-founding-price"><span>FOUNDING RATE</span><strong>${FOUNDING_OFFER.monthlyPrice}</strong><small>per month · subject to eligibility</small></div></div></div></section>
+ <section className="pp-section"><div className="pp-wrap pp-faq-layout"><SectionHeading eyebrow="QUESTIONS ABOUT PRICING" title="Know exactly what you're choosing." body="Need help deciding? Contact our team to discuss your rental operation."/><div className="pp-faq-list">{FAQ_ITEMS.map(item=><details key={item.q}><summary>{item.q}<Icon name="plus"/></summary><p>{item.a}</p></details>)}</div></div></section><FinalCall title="Find the right plan for your next chapter."/></div>;
 }
-
-function categoryRow(label: string) {
-    return h(
-          "tr",
-      { key: "cat-" + label, className: "bg-gray-50" },
-          h(
-                  "td",
-            { colSpan: 5, className: "px-4 py-2 text-xs font-bold uppercase tracking-wide text-gray-500" },
-                  label
-                )
-        );
-}
-
-function featureRow(row: FeatureRow) {
-    return h(
-          "tr",
-      { key: row.label, className: "border-t border-gray-100" },
-          h("td", { className: "px-4 py-3 text-sm text-gray-800" }, row.label),
-          cell(row.starter),
-          cell(row.growth),
-          cell(row.pro),
-          cell(row.enterprise)
-        );
-}
-
-function buildTable() {
-    const rows: ReturnType<typeof h>[] = [];
-    FEATURE_SECTIONS.forEach((section) => {
-          rows.push(categoryRow(section.category));
-          section.rows.forEach((row) => rows.push(featureRow(row)));
-    });
-
-  return h(
-        "div",
-    { className: "overflow-x-auto mt-8" },
-        h(
-                "table",
-          { className: "w-full min-w-[640px] border border-gray-200 rounded-xl overflow-hidden" },
-                h(
-                          "thead",
-                  {},
-                          h(
-                                      "tr",
-                            { className: "bg-gray-900 text-white" },
-                                      h("th", { className: "px-4 py-3 text-left text-sm font-semibold" }, "Feature"),
-                                      h("th", { className: "px-4 py-3 text-sm font-semibold" }, "Starter"),
-                                      h("th", { className: "px-4 py-3 text-sm font-semibold" }, "Growth"),
-                                      h("th", { className: "px-4 py-3 text-sm font-semibold" }, "Pro"),
-                                      h("th", { className: "px-4 py-3 text-sm font-semibold" }, "Enterprise")
-                                    )
-                        ),
-                h("tbody", {}, rows)
-              )
-      );
-}
-
-function faqItem(item: { q: string; a: string }) {
-    return h(
-          "details",
-      { key: item.q, className: "border-b border-gray-200 py-4 group" },
-          h(
-                  "summary",
-            { className: "cursor-pointer font-semibold text-gray-900 list-none flex justify-between items-center gap-4" },
-                  h("span", {}, item.q),
-                  h("span", { className: "text-gray-400 group-open:rotate-45 transition shrink-0" }, "+")
-                ),
-          h("p", { className: "mt-2 text-sm text-gray-600" }, item.a)
-        );
-}
-
-export default function PricingPage() {
-    const structuredData = {
-          "@context": "https://schema.org",
-          "@type": "SoftwareApplication",
-          name: "Party Rental CRM",
-          applicationCategory: "BusinessApplication",
-          operatingSystem: "Web",
-          offers: PLANS.filter((p) => !p.isCustomPricing).map((p) => ({
-                  "@type": "Offer",
-                  name: p.name,
-                  price: String(p.monthlyPrice),
-                  priceCurrency: "USD",
-                  url: SITE_URL + "/pricing",
-          })),
-    };
-
-  return h(
-        "div",
-    { className: "max-w-6xl mx-auto px-4 py-20" },
-        h("script", {
-                type: "application/ld+json",
-                dangerouslySetInnerHTML: { __html: JSON.stringify(structuredData) },
-        }),
-        h(
-                "div",
-          { className: "text-center max-w-3xl mx-auto" },
-                h("h1", { className: "text-4xl md:text-5xl font-bold text-gray-900" }, "Simple pricing for rental companies"),
-                h(
-                          "p",
-                  { className: "mt-4 text-lg text-gray-600" },
-                          "Unlimited inventory. Unlimited orders. Unlimited customers. No percentage of your bookings."
-                        )
-              ),
-        h(
-                "div",
-          { className: "mt-10 flex flex-wrap items-center justify-center gap-x-8 gap-y-2 text-sm text-gray-600" },
-                REASSURANCE_ITEMS.map((item) =>
-                          h(
-                                      "span",
-                            { key: item, className: "flex items-center gap-1" },
-                                      h("span", { className: "text-brand-600" }, "\u2713"),
-                                      item
-                                    )
-                                            )
-              ),
-        h("div", { className: "mt-14" }, h(PricingCards, {})),
-        h(
-                "div",
-          {
-                    className:
-                                "mt-10 max-w-3xl mx-auto rounded-2xl border border-gray-200 bg-white p-8 flex flex-col md:flex-row items-center justify-between gap-6",
-          },
-                h(
-                          "div",
-                  {},
-                          h("div", { className: "text-lg font-bold text-gray-900" }, "Enterprise"),
-                          h("p", { className: "mt-1 text-sm text-gray-600 max-w-md" }, enterprise.tagline)
-                        ),
-                h(
-                          Link,
-                  { href: "/contact", className: "shrink-0 bg-gray-900 text-white px-6 py-3 rounded font-semibold hover:bg-black" },
-                          "Contact Us"
-                        )
-              ),
-        h(
-                "div",
-          { className: "mt-20 max-w-5xl mx-auto" },
-                h("h2", { className: "text-2xl font-bold text-gray-900 text-center" }, "Compare plans"),
-                buildTable()
-              ),
-        h(
-                "div",
-          {
-                    className:
-                                "mt-20 max-w-3xl mx-auto rounded-2xl border-2 border-brand-600 bg-brand-50 p-8 text-center",
-          },
-                h("div", { className: "text-xs font-bold uppercase tracking-wide text-brand-600" }, "Founding Customer Offer"),
-                h(
-                          "h2",
-                  { className: "mt-2 text-2xl font-bold text-gray-900" },
-                          "Everything currently released, for $" + FOUNDING_OFFER.monthlyPrice + "/month"
-                        ),
-                h(
-                          "p",
-                  { className: "mt-3 text-gray-700" },
-                          "Join early and lock in $" +
-                            FOUNDING_OFFER.monthlyPrice +
-                            "/month for " +
-                            FOUNDING_OFFER.priceLockMonths +
-                            " months, covering everything Party Rental CRM currently offers. This does not include features released in the future beyond what your plan normally includes. Limited to the first " +
-                            FOUNDING_OFFER.maxFoundingCustomers +
-                            " qualifying rental companies."
-                        ),
-                h(
-                          Link,
-                  {
-                              href: "/signup",
-                              className: "mt-6 inline-block bg-brand-600 text-white px-6 py-3 rounded font-semibold hover:bg-brand-700",
-                  },
-                          "Become a Founding Customer"
-                        ),
-                h(
-                          "p",
-                  { className: "mt-3 text-xs text-gray-500" },
-                          "No annual commitment. No setup fee. " + TRIAL_DAYS + "-day free trial."
-                        )
-              ),
-        h(
-                "div",
-          { className: "mt-20 max-w-3xl mx-auto" },
-                h("h2", { className: "text-2xl font-bold text-gray-900 text-center mb-6" }, "Pricing FAQ"),
-                FAQ_ITEMS.map((item) => faqItem(item))
-              ),
-        h(
-                "div",
-          { className: "mt-20 text-center" },
-                h(
-                          "p",
-                  { className: "text-gray-600" },
-                          "Questions about pricing for a larger or multi-location business? ",
-                          h(Link, { href: "/contact", className: "text-brand-600 hover:underline" }, "Contact us"),
-                          " and we will talk through what you need."
-                        )
-              )
-      );
-}
+function PricingSection({section}:{section:FeatureSection}){return <>{<tr className="pp-compare-category"><th colSpan={5} scope="rowgroup">{section.category}</th></tr>}{section.rows.map(row=><tr key={row.label}><th scope="row">{row.label}</th><CellValue value={row.starter}/><CellValue value={row.growth}/><CellValue value={row.pro}/><CellValue value={row.enterprise}/></tr>)}</>}
