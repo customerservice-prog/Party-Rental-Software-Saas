@@ -89,6 +89,8 @@ jobs:
         run: node scripts/redeploy-safety-qa.cjs
       - name: Disposable database backup and restore drill
         run: bash scripts/restore-drill.sh
+      - name: Isolated customer CSV migration and tenant separation
+        run: node scripts/customer-import-browser-qa.cjs
       - name: Preserve validation evidence
         if: always()
         uses: actions/upload-artifact@v4
