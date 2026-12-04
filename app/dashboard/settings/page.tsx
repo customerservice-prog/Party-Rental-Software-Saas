@@ -73,6 +73,7 @@ const sections:SettingSection[]=[
   {title:"Website",items:[
     {label:"Website Pages",href:"/dashboard/pages"},
     {label:"Visual Builder",href:"/dashboard/website"},
+    {label:"Website Styles",href:"/dashboard/website"},
     {label:"General Images",href:"/dashboard/settings/business#website"},
     {label:"Gallery",href:"/dashboard/settings/gallery"},
     {label:"Navigation Editor",href:"/dashboard/settings/navigation-editor"},
@@ -92,7 +93,7 @@ const sections:SettingSection[]=[
 const disabledSettingLabels=new Set([
   "Google Integration","QuickBooks Online","Mailchimp","AWeber","Constant Contact","API Info","Company Types","HighLevel Connect",
   "References","Setup Surfaces","Service Areas","Loyalty & Credit Types","General Documents","Source Code","Setup Surveys",
-  "Sorting","Schedule Profiles","Bulk Pricing","Product Sharing","Register Setup","Auto Charge","Recurring Profiles",
+  "Schedule Profiles","Product Sharing","Register Setup","Auto Charge","Recurring Profiles",
   "Adjustments","Price Rule Sets","Special Request Fees","Availability Rule Sets","Gallery","Conversion Booster",
 ]);
 

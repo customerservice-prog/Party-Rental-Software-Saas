@@ -762,5 +762,27 @@
         "body": "Tell the company owner if you suspect unauthorized access. Never share passwords or PINs in a support message."
       }
     ]
+  },
+  {
+    "id": "bulk-prices",
+    "title": "Change rental prices in bulk",
+    "group": "Inventory",
+    "href": "/dashboard/inventory/bulk-pricing",
+    "owner": false,
+    "summary": "Review prices before changing them as a single transaction.",
+    "steps": [
+      {
+        "title": "Select your inventory",
+        "body": "Search by item or category, and select the items whose rental prices should change."
+      },
+      {
+        "title": "Preview every new price",
+        "body": "Choose percent, dollar adjustment, or set price. Review the displayed current and new price for each selected item."
+      },
+      {
+        "title": "Apply only the intended changes",
+        "body": "Choose Apply price changes and confirm. If a price changed since loading, no changes are saved; reload and review. Existing order prices are preserved."
+      }
+    ]
   }
 ]

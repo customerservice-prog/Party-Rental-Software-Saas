@@ -1,3 +1,4 @@
+import {normalizeWebsiteTheme,WEBSITE_THEME_STYLES} from "@/lib/websiteThemes";
 import { storefrontHref } from "@/lib/storefrontPaths";
 import Link from "next/link";
 import type { FocusEvent, KeyboardEvent } from "react";
@@ -278,6 +279,7 @@ function HeroSection({
   onReplaceImage?: (id: string) => void;
 }) {
   const { config } = section;
+  const theme = WEBSITE_THEME_STYLES[normalizeWebsiteTheme(config.theme)];
   const accent = accentColor || "#2563eb";
   const bgStyle = config.imageUrl
     ? {
@@ -294,15 +296,15 @@ function HeroSection({
 
   if (!editable) {
     return (
-      <section className="py-16 px-4 text-center" style={bgStyle}>
-        {config.heading && <h1 className="text-3xl font-bold mb-4">{config.heading}</h1>}
+      <section className={theme.hero} style={bgStyle}>
+        {config.heading && <h1 className={theme.heading}>{config.heading}</h1>}
         {config.subheading && (
-          <p className="max-w-xl mx-auto mb-6 opacity-90">{config.subheading}</p>
+          <p className={theme.subheading}>{config.subheading}</p>
         )}
         {config.buttonLabel && config.buttonHref && (
           <Link
             href={storefrontHref(basePath,config.buttonHref)}
-            className="inline-block text-white px-6 py-3 rounded font-medium"
+            className={theme.button}
             style={buttonStyle}
           >
             {config.buttonLabel}
@@ -313,27 +315,27 @@ function HeroSection({
   }
 
   return (
-    <section className="group relative py-16 px-4 text-center" style={bgStyle}>
+    <section className={"group relative "+theme.hero} style={bgStyle}>
       <ImageOverlay
         hasImage={!!config.imageUrl}
         onClick={() => onReplaceImage?.(section.id)}
       />
       <Editable
         as="h1"
-        className="text-3xl font-bold mb-4"
+        className={theme.heading}
         value={config.heading || ""}
         placeholder="Click to add a heading"
         onCommit={(v) => onTextChange?.(section.id, "heading", v)}
       />
       <Editable
         as="p"
-        className="max-w-xl mx-auto mb-6 opacity-90"
+        className={theme.subheading}
         value={config.subheading || ""}
         placeholder="Click to add a subheading"
         onCommit={(v) => onTextChange?.(section.id, "subheading", v)}
       />
       <span
-        className="relative z-20 inline-block text-white px-6 py-3 rounded font-medium"
+        className={"relative z-20 "+theme.button}
         style={buttonStyle}
       >
         <Editable
@@ -361,6 +363,7 @@ function CategoriesSection({
   onTextChange?: (id: string, field: keyof SectionConfig, value: string) => void;
 }) {
   const { config } = section;
+  const theme = WEBSITE_THEME_STYLES[normalizeWebsiteTheme(config.theme)];
   // Always driven by live Category data - never stored/duplicated in
   // section config, so price/availability/publication changes in
   // Inventory show up on the homepage automatically.
@@ -391,7 +394,7 @@ function CategoriesSection({
   );
 
   return (
-    <section className="max-w-5xl mx-auto py-12 px-4">
+    <section className={theme.categories}>
       {heading}
       {subheading}
       {categories.length === 0 ? (
@@ -402,10 +405,10 @@ function CategoriesSection({
           </p>
         )
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+        <div className={theme.grid}>
           {categories.map((category) =>
             editable ? (
-              <div key={category.id} className="border rounded p-4">
+              <div key={category.id} className={theme.card}>
                 <div className="font-semibold">{category.name}</div>
                 {category.description && (
                   <p className="text-sm text-gray-500 mt-1">{category.description}</p>
@@ -415,7 +418,7 @@ function CategoriesSection({
               <Link
                 key={category.id}
                 href={storefrontHref(basePath,"/rentals/" + category.slug)}
-                className="border rounded p-4 hover:shadow-md transition"
+                className={theme.card+" hover:shadow-md transition"}
               >
                 <div className="font-semibold">{category.name}</div>
                 {category.description && (
@@ -509,10 +512,11 @@ function CtaSection({
   onTextChange?: (id: string, field: keyof SectionConfig, value: string) => void;
 }) {
   const { config } = section;
+  const theme = WEBSITE_THEME_STYLES[normalizeWebsiteTheme(config.theme)];
   if (!editable && !config.heading && !(config.buttonLabel && config.buttonHref)) return null;
 
   return (
-    <section className="bg-gray-900 text-white py-12 px-4 text-center">
+    <section className={theme.cta}>
       {editable ? (
         <Editable
           as="h2"

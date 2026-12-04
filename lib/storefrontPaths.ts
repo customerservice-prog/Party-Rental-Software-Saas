@@ -5,7 +5,7 @@ export function storefrontHref(basePath: string, href: string): string {
   return basePath + (href === "/" ? "" : href);
 }
 export function pathTenantBase(slug: string): string {
-  return /^[a-z0-9-]+$/.test(slug) ? "/t/" + slug : "";
+  return typeof slug === "string" && /^[a-z0-9-]+$/.test(slug) ? "/t/" + slug : "";
 }
 export function publicPathBaseFromLocation(pathname: string): string {
   const match = pathname.match(/^\/t\/([a-z0-9-]+)(?:\/|$)/);

@@ -1,3 +1,4 @@
+import {normalizeWebsiteTheme,type WebsiteTheme} from "./websiteThemes";
 // Shared types, defaults, and server-side validation for the tenant homepage builder.
 export type SectionType = "hero" | "categories" | "about" | "cta" | "faq";
 
@@ -7,6 +8,7 @@ export interface FaqItem {
 }
 
 export interface SectionConfig {
+  theme?: WebsiteTheme;
   heading?: string;
   subheading?: string;
   body?: string;
@@ -86,6 +88,7 @@ export function validateSections(input: unknown): WebsiteSection[] {
     seenIds.add(id);
 
     const config: SectionConfig = {
+      theme: normalizeWebsiteTheme(c.theme),
       heading: safeText(c.heading, 200),
       subheading: safeText(c.subheading, 300),
       body: safeText(c.body, 5000),
