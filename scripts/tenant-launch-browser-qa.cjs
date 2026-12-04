@@ -4,6 +4,7 @@ const db=new PrismaClient(),base='http://localhost:3000';
 async function main(){
  const browser=await chromium.launch({headless:true});
  try {
+  let previousDraft=null;
   for(const [suffix,viewport] of [['desktop',{width:1440,height:900}],['mobile',{width:390,height:844}]]){
    const context=await browser.newContext({viewport}),page=await context.newPage(),slug='ci-launch-'+suffix;
    const password='isolated-ci-launch-only';
@@ -38,7 +39,22 @@ async function main(){
    const trainingSaved=await context.request.post(base+'/api/training/progress',{data:{topicId:'home',completed:true}});assert.equal(trainingSaved.status(),200);assert.equal((await trainingSaved.json()).completed,true);
    const trainingAfter=await context.request.get(base+'/api/training/progress');assert.deepEqual((await trainingAfter.json()).progress.map(p=>p.topicId),['home']);
    await page.goto(base+'/dashboard/training');await page.getByRole('heading',{name:'Rental Business Training Academy'}).waitFor();
+   await page.waitForFunction(()=>/^1 of /.test(document.querySelector('[data-testid="training-progress"]')?.textContent||''));
    assert.match(await page.getByTestId('training-progress').innerText(),/^1 of /);
+   const campaignsUrl=base+'/api/marketing/campaigns',audiencesUrl=base+'/api/marketing/audiences',email=slug+'-contact@example.invalid';
+   const initialDrafts=await context.request.get(campaignsUrl);assert.equal(initialDrafts.status(),200);assert.equal((await initialDrafts.json()).campaigns.length,0);
+   await db.customer.create({data:{organizationId:org.id,firstName:'CI',lastName:'Marketing',email,leadSource:'website'}});
+   const preview=async(excludedEmails=[])=>{const response=await context.request.post(campaignsUrl,{data:{action:'preview',excludeUpcoming:false,excludedEmails}});assert.equal(response.status(),200,await response.text());return response.json();};
+   assert.equal((await preview()).eligibleCount,0);
+   const consent=await context.request.post(audiencesUrl,{data:{email,status:'opted_in',evidence:'Isolated CI fixture consent'}});assert.equal(consent.status(),200,await consent.text());
+   assert.equal((await preview()).eligibleCount,1);assert.equal((await preview([email])).eligibleCount,0);
+   const draftData={action:'save',name:'CI campaign '+suffix,subject:'CI draft',body:'Isolated draft, never sent',excludeUpcoming:false,excludedEmails:[]};
+   const saved=await context.request.post(campaignsUrl,{data:draftData});assert.equal(saved.status(),200,await saved.text());const draft=(await saved.json()).campaign;
+   assert.equal(draft.organizationId,org.id);
+   if(previousDraft){const foreign=await context.request.post(campaignsUrl,{data:{...draftData,id:previousDraft.id,expectedUpdatedAt:previousDraft.updatedAt}});assert.equal(foreign.status(),409);const remove=await context.request.post(campaignsUrl,{data:{action:'delete',id:previousDraft.id}});assert.equal(remove.status(),404);}
+   const optOut=await context.request.post(audiencesUrl,{data:{email,status:'opted_out',evidence:'Isolated CI fixture opt out'}});assert.equal(optOut.status(),200,await optOut.text());assert.equal((await preview()).eligibleCount,0);
+   assert.equal(await db.sentMessage.count({where:{organizationId:org.id}}),0);
+   previousDraft=draft;
    const anonymous=await browser.newContext();const publicPage=await anonymous.newPage();
    const homepage=await publicPage.goto(base+'/t/'+slug);assert.equal(homepage.status(),200);
    const rentalsHref=await publicPage.getByRole('link',{name:'Rentals',exact:true}).first().getAttribute('href');assert.equal(rentalsHref,'/t/'+slug+'/book');

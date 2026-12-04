@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),ts=require('typescript');
 const root=path.resolve(__dirname,'..'),read=p=>fs.readFileSync(path.join(root,p),'utf8');
-const mod={exports:{}};new Function('exports',ts.transpileModule(read('lib/marketingAudience.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText)(mod.exports);
+const mod={exports:{}};new Function('exports',ts.transpileModule(read('lib/marketingAudience.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(mod.exports);
 const {evaluateMarketingAudience}=mod.exports;
 test('audiences require explicit consent, deduplicate and respect restrictions and all exclusions',()=>{
  const c=(id,email,phone=null,orders=[])=>({id,email,phone,firstName:id,lastName:'Test',leadSource:'website',orders});
