@@ -18,6 +18,7 @@ export const adminNavigation:{name:string;links:AdminDestination[]}[]=[
   {href:'/admin/integrations',label:'Integrations',icon:'globe',description:'Read-only provider connection checks'},
   {href:'/admin/alerts',label:'Support alerts',icon:'clock',description:'Accounts and workflows needing review'},
   {href:'/admin/communications',label:'Communications',icon:'mail',description:'Tenant announcements and maintenance notices'},
+  {href:'/admin/communications/inquiries',label:'Website inquiries',icon:'mail',description:'Private sales, migration and support inbox'},
   {href:'/admin/catalog-templates',label:'Global catalog',icon:'box',description:'Starter equipment, categories and photos'},
   {href:'/admin/catalog-readiness',label:'Catalog readiness',icon:'box',description:'Review missing template photos and descriptions'},
  ]},

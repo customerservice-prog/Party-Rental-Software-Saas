@@ -812,3 +812,19 @@ model TenantTrainingProgress {
   @@unique([organizationId, userId, topicId])
   @@index([organizationId, userId])
 }
+
+ // Platform-owned sales and support inquiries, separate from tenant CRM records.
+model PlatformContactInquiry {
+  id String @id
+  name String
+  business String?
+  email String
+  topic String
+  message String @db.Text
+  status String @default("new")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([createdAt])
+  @@index([email, createdAt])
+  @@index([status, createdAt])
+}

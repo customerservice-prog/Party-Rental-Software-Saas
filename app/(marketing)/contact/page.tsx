@@ -1,60 +1,20 @@
-import type { Metadata } from "next";
-import { pageMetadata } from "@/lib/seo";
-
-export const metadata: Metadata = pageMetadata({
-  title: "Contact",
-  description: "Get in touch with questions about the platform.",
-  path: "/contact",
-});
-
-// NOTE: replace this with a real monitored inbox before launch.
-const CONTACT_EMAIL = "hello@partyrentalcrm.com";
-
-export default function ContactPage() {
-  return (
-    <div className="max-w-2xl mx-auto px-4 py-20">
-      <h1 className="text-4xl font-bold text-gray-900">Contact</h1>
-      <p className="mt-4 text-gray-600">
-        Whether you’re evaluating the software or already have an
-        account and need help, the fastest way to reach us is email.
-      </p>
-
-      <div className="mt-10 grid sm:grid-cols-2 gap-8">
-        <div className="border rounded-lg p-6">
-          <h2 className="font-semibold text-gray-900">
-            Considering signing up?
-          </h2>
-          <p className="mt-2 text-sm text-gray-600">
-            Questions about features, pricing, or whether this fits your
-            type of rental business.
-          </p>
-          <a
-            href={"mailto:" + CONTACT_EMAIL}
-            className="mt-4 inline-block text-brand-600 font-medium hover:underline"
-          >
-            {CONTACT_EMAIL}
-          </a>
-        </div>
-        <div className="border rounded-lg p-6">
-          <h2 className="font-semibold text-gray-900">
-            Already have an account?
-          </h2>
-          <p className="mt-2 text-sm text-gray-600">
-            For account or technical support, email us with your business
-            name and we’ll get back to you.
-          </p>
-          <a
-            href={"mailto:" + CONTACT_EMAIL}
-            className="mt-4 inline-block text-brand-600 font-medium hover:underline"
-          >
-            {CONTACT_EMAIL}
-          </a>
-        </div>
-      </div>
-
-      <p className="mt-10 text-sm text-gray-500">
-        We aim to respond within one business day.
-      </p>
-    </div>
-  );
+import type {Metadata} from "next";
+import Link from "next/link";
+import {pageMetadata} from "@/lib/seo";
+import {CONTACT_TOPICS} from "@/lib/contactInquiry";
+import Icon,{type IconName} from "@/app/dashboard/components/Icon";
+import {PublicHero,FeatureIcon,SectionHeading} from "../_components/PremiumPublic";
+import ContactForm from "./ContactForm";
+export const metadata:Metadata=pageMetadata({title:"Contact Party Rental CRM",description:"Talk to us about rental software, migration, pricing, enterprise plans or support for your existing business account.",path:"/contact"});
+const topics:{icon:IconName;label:string;description:string;id:string}[]=[
+ {icon:"sparkle",label:"Find the right software",description:"Discuss your business, the available tools and which plan fits.",id:"sales"},
+ {icon:"box",label:"Moving from another system?",description:"Ask about inventory CSV migration and the information you need to bring over.",id:"migration"},
+ {icon:"users",label:"Larger teams & enterprise",description:"Tell us about your crew, locations and operational needs.",id:"enterprise"},
+ {icon:"shield",label:"Already using Party Rental CRM?",description:"Share a technical or account question. Never include login secrets.",id:"support"},
+];
+export default async function ContactPage({searchParams}:{searchParams:Promise<{topic?:string}>}){
+ const query=await searchParams;
+ const initialTopic=CONTACT_TOPICS.some(t=>t.id===query.topic)?query.topic!:"sales";
+ return <div className="premium-public pp-contact"><PublicHero eyebrow="LET'S TALK RENTAL BUSINESS" title={<>Have a question?<br/><em>Let's get it answered.</em></>} description="Whether you're starting your first rental business, growing an established team or exploring a switch from your current software, tell us what you need."/>
+ <section className="pp-section"><div className="pp-wrap pp-contact-layout"><div><SectionHeading eyebrow="HERE TO HELP" title="A real conversation about your business." body="Choose the topic that fits your question. We review inquiries in our private platform inbox."/><div className="pp-contact-topics">{topics.map(t=><Link href={"/contact?topic="+t.id+"#contact-form"} key={t.id}><FeatureIcon name={t.icon}/><div><h3>{t.label}</h3><p>{t.description}</p></div><Icon name="arrow"/></Link>)}</div><div className="pp-contact-links"><p>Want to explore the software first?</p><Link className="pp-inline-link" href="/demo">Watch the product tour <Icon name="arrow"/></Link><Link className="pp-inline-link" href="/pricing">Compare plans <Icon name="arrow"/></Link></div></div><div id="contact-form" className="pp-contact-panel"><ContactForm key={initialTopic} initialTopic={initialTopic}/></div></div></section><section className="pp-section pp-soft"><div className="pp-wrap pp-contact-bottom"><div><p className="pp-label">EXISTING BUSINESS ACCOUNT?</p><h2>Find your workspace.</h2><p className="pp-muted">Sign in to access your orders, inventory, website and training tools.</p></div><Link href="/login" className="pp-btn pp-btn-primary">Sign in <Icon name="arrow"/></Link></div></section></div>;
 }

@@ -59,7 +59,7 @@ export default function PlatformCommunicationsPage(){
   return <div className="space-y-6">
     <section>
       <div className="text-[10px] font-black uppercase tracking-[.2em] text-blue-600">Tenant Communications</div>
-      <h1 className="mt-1 text-3xl font-black tracking-[-.035em]">Announcements</h1>
+      <h1 className="mt-1 text-3xl font-black tracking-[-.035em]">Announcements</h1><a href="/admin/communications/inquiries" className="mt-3 inline-block rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-blue-700">Open website inquiry inbox →</a>
       <p className="mt-2 text-sm text-slate-500">Publish maintenance notices, product updates, billing notices, and targeted messages directly into tenant dashboards.</p>
     </section>
 
