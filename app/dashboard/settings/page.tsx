@@ -29,6 +29,7 @@ const sections:SettingSection[]=[
     {label:"HighLevel Connect",href:"/dashboard/settings/highlevel-connect"},
   ]},
   {title:"Order Config",items:[
+    {label:"Payments Center",href:"/dashboard/payments"},
     {label:"Reminders",href:"/dashboard/automations"},
     {label:"Order Options",href:"/dashboard/settings/business#order-pricing"},
     {label:"References",href:"/dashboard/settings/references"},

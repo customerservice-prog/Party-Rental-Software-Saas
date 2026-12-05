@@ -914,3 +914,100 @@ model SupportArticle {
   updatedAt DateTime @updatedAt
   @@index([published, category])
 }
+
+// Party Rental CRM Payments: one merchant account per rental company,
+// provisioned behind the scenes on Stripe Connect (no Stripe dashboard;
+// Stripe collects verification data inside our embedded onboarding).
+// Only non-sensitive processing-profile answers are stored here.
+model MerchantAccount {
+  id                    String    @id @default(cuid())
+  organizationId        String    @unique
+  stripeAccountId       String?   @unique
+  status                String    @default("not_started")
+  legalName             String?
+  businessType          String?
+  website               String?
+  monthlyVolumeCents    Int?
+  averageTicketCents    Int?
+  maxTicketCents        Int?
+  onlinePercent         Int?
+  seasonal              Boolean   @default(false)
+  feeBasisPoints        Int?
+  feeFixedCents         Int?
+  termsVersion          String?
+  termsAcceptedAt       DateTime?
+  termsAcceptedBy       String?
+  termsAcceptedNetwork  String?
+  chargesEnabled        Boolean   @default(false)
+  payoutsEnabled        Boolean   @default(false)
+  detailsSubmitted      Boolean   @default(false)
+  requirementsDue       Int       @default(0)
+  requirementsPastDue   Int       @default(0)
+  disabledReason        String?
+  pausedAt              DateTime?
+  pausedReason          String?
+  pausedBy              String?
+  lastSyncedAt          DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([status])
+}
+
+// Card payments confirmed by Stripe for a rental company (direct charges on
+// its merchant account). The platform fee is recorded per charge.
+model MerchantCharge {
+  id                  String    @id
+  organizationId      String
+  stripeAccountId     String
+  orderId             String?
+  paymentIntentId     String?
+  amountCents         Int
+  applicationFeeCents Int       @default(0)
+  refundedCents       Int       @default(0)
+  currency            String    @default("usd")
+  kind                String
+  status              String    @default("succeeded")
+  liveMode            Boolean   @default(false)
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  @@index([organizationId, createdAt])
+  @@index([paymentIntentId])
+}
+
+model MerchantDispute {
+  id              String    @id
+  organizationId  String
+  stripeAccountId String
+  chargeId        String?
+  paymentIntentId String?
+  orderId         String?
+  amountCents     Int
+  currency        String    @default("usd")
+  reason          String?
+  status          String
+  evidenceDueBy   DateTime?
+  liveMode        Boolean   @default(false)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([organizationId, createdAt])
+  @@index([status])
+}
+
+model PaymentsWebhookReceipt {
+  eventId        String    @id
+  eventType      String
+  accountId      String?
+  organizationId String?
+  liveMode       Boolean   @default(false)
+  state          String    @default("received")
+  errorCode      String?
+  attempts       Int       @default(0)
+  receivedAt     DateTime  @default(now())
+  processedAt    DateTime?
+
+  @@index([state, receivedAt])
+  @@index([organizationId, receivedAt])
+}

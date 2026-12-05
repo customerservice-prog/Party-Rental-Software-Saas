@@ -8,19 +8,32 @@ async function main(){
   for(const [suffix,viewport] of [['desktop',{width:1440,height:900}],['mobile',{width:390,height:844}]]){
    const context=await browser.newContext({viewport}),page=await context.newPage(),slug='ci-launch-'+suffix;
    const password='isolated-ci-launch-only';
-   const res=await context.request.post(base+'/api/signup',{data:{businessName:'CI Launch '+suffix,slug,ownerName:'CI Owner',username:'owner',password,contactEmail:slug+'@example.invalid'}});
+   const res=await context.request.post(base+'/api/signup',{data:{businessName:'CI Launch '+suffix,slug,ownerName:'CI Owner',username:'owner',password,contactEmail:slug+'@example.invalid',requestedDomain:suffix==='desktop'?'www.example.com':''}});
    assert.equal(res.status(),200,await res.text());
    const org=await db.organization.findUniqueOrThrow({where:{slug},include:{website:true}});
-   assert.ok(org.website?.draftSections);assert.equal(org.website.publishedAt,null);
+   assert.ok(org.website?.draftSections);assert.equal(org.website.publishedAt,null);assert.equal(org.customDomain,null);
+   const gate=await db.$queryRawUnsafe('SELECT "organizationIds" FROM "PlatformFeatureFlag" WHERE "key"=$1','storefront_require_publish');assert.ok(gate[0].organizationIds.includes(org.id));
+   const initialDomain=await db.supportTicket.findFirst({where:{organizationId:org.id,category:'website',subject:{startsWith:'Domain connection: '}}});
+   assert.equal(Boolean(initialDomain),suffix==='desktop');
+   if(initialDomain){assert.equal(initialDomain.subject,'Domain connection: www.example.com');assert.equal(initialDomain.status,'open');}
+   const before=await browser.newContext();const publicBefore=await before.newPage();await publicBefore.goto(base+'/t/'+slug);await publicBefore.getByText('Our online rental website is coming soon.',{exact:false}).waitFor();assert.equal(await publicBefore.getByRole('link',{name:'Rentals',exact:true}).count(),0);await before.close();
    assert.equal(await db.item.count({where:{organizationId:org.id}}),0);
    await page.goto(base+'/login?business='+slug+'&signup=success');
    await page.locator('input[autocomplete=username]').fill('owner');
    await page.locator('input[type=password]').fill(password);
    await page.getByRole('button',{name:'Sign in to my business'}).click();
-   await page.waitForURL('**/dashboard');
-   assert.match(await page.locator('.tenant-parity-brand').getAttribute('href'),new RegExp('/t/'+slug+'$'));
-   await page.getByRole('link',{name:'Open setup center'}).click();
    await page.waitForURL('**/dashboard/launch');
+   assert.ok((await page.locator('.tenant-parity-brand').getAttribute('href')).endsWith('/t/'+slug));
+   const domainCard=page.getByTestId('domain-setup-card');await domainCard.waitFor();
+   assert.equal(await domainCard.getByTestId('included-domain').getAttribute('href'),'https://'+slug+'.partyrentalcrm.com');
+   if(initialDomain){await domainCard.getByText('Domain connection: www.example.com',{exact:true}).waitFor();}else{
+    await domainCard.getByLabel('Domain you own').fill('rental.example.org');
+    await domainCard.getByRole('button',{name:'Request domain connection'}).click();
+    await domainCard.getByText('Domain request submitted to our hosting team.').waitFor();
+    const ticket=await db.supportTicket.findFirst({where:{organizationId:org.id,subject:'Domain connection: rental.example.org'}});assert.ok(ticket);assert.equal(ticket.openedByStaff,false);
+    assert.equal((await db.organization.findUniqueOrThrow({where:{id:org.id}})).customDomain,null);
+   }
+   await page.screenshot({path:'test-results/hosted-onboarding-'+suffix+'.png',fullPage:true});
    await page.getByTestId('setup-count').waitFor();assert.equal(await page.getByTestId('setup-count').innerText(),'1 of 9 saved setup checks');
    await page.getByTestId('setup-draft').getByText('Saved',{exact:true}).waitFor();
    await page.getByTestId('setup-published').getByText('Needs attention').waitFor();
@@ -55,6 +68,7 @@ async function main(){
    const optOut=await context.request.post(audiencesUrl,{data:{email,status:'opted_out',evidence:'Isolated CI fixture opt out'}});assert.equal(optOut.status(),200,await optOut.text());assert.equal((await preview()).eligibleCount,0);
    assert.equal(await db.sentMessage.count({where:{organizationId:org.id}}),0);
    previousDraft=draft;
+   const publish=await context.request.post(base+'/api/website',{data:{action:'publish'}});assert.equal(publish.status(),200,await publish.text());assert.ok((await publish.json()).publishedAt);
    const anonymous=await browser.newContext();const publicPage=await anonymous.newPage();
    const homepage=await publicPage.goto(base+'/t/'+slug);assert.equal(homepage.status(),200);
    const rentalsHref=await publicPage.getByRole('link',{name:'Rentals',exact:true}).first().getAttribute('href');assert.equal(rentalsHref,'/t/'+slug+'/book');

@@ -94,12 +94,7 @@ export default function SettingsPage() {
   const [siteMessage, setSiteMessage] = useState("");
   const [seoMessage, setSeoMessage] = useState("");
   const [hoursMessage, setHoursMessage] = useState("");
-  const [stripeStatus, setStripeStatus] = useState<{
-    connected: boolean;
-    payoutsEnabled?: boolean;
-    detailsSubmitted?: boolean;
-  }>({ connected: false });
-  const [connecting, setConnecting] = useState(false);
+  const [paymentsStatus, setPaymentsStatus] = useState<{ label: string; applied: boolean; chargesEnabled: boolean } | null>(null);
   const [orgSlug, setOrgSlug] = useState("");
   const [pricing, setPricing] = useState({
     flatDeliveryFee: "0",
@@ -122,7 +117,7 @@ export default function SettingsPage() {
     async function load() {
       const [orgRes, stripeRes, hoursRes, closedRes, depositRes] = await Promise.all([
         fetch("/api/organizations"),
-        fetch("/api/stripe/connect"),
+        fetch("/api/payments/status"),
         fetch("/api/business-hours"),
         fetch("/api/closed-dates"),
         fetch("/api/deposit-rules"),
@@ -170,7 +165,8 @@ export default function SettingsPage() {
         }));
       }
       if (stripeRes.ok) {
-        setStripeStatus(await stripeRes.json());
+        const payments = await stripeRes.json();
+        setPaymentsStatus({ label: payments.merchant?.statusLabel || "Not applied", applied: Boolean(payments.merchant?.applied), chargesEnabled: Boolean(payments.merchant?.chargesEnabled) });
       }
       if (hoursRes.ok) {
         const { businessHours } = await hoursRes.json();
@@ -438,18 +434,6 @@ export default function SettingsPage() {
     }
   }
 
-  async function handleConnectStripe() {
-    setConnecting(true);
-    try {
-      const res = await fetch("/api/stripe/connect", { method: "POST" });
-      const data = await res.json();
-      if (data.url) {
-        window.location.href = data.url;
-      }
-    } finally {
-      setConnecting(false);
-    }
-  }
 
   if (loading) {
     return <div className="p-6">Loading settings...</div>;
@@ -989,28 +973,11 @@ export default function SettingsPage() {
 
       <div className={sectionClass}>
         <h2 id="payments" className={sectionTitleClass}>Payments</h2>
-        {stripeStatus.connected ? (
-          <div>
-            <p className="text-gray-600 mb-3">
-              Stripe account connected.{" "}
-              {stripeStatus.payoutsEnabled
-                ? "Payouts are enabled."
-                : "Additional details are needed before payouts can start."}
-            </p>
-            <button disabled={connecting} onClick={handleConnectStripe} className={buttonClass}>
-              {connecting ? "Loading..." : "Update Stripe details"}
-            </button>
-          </div>
-        ) : (
-          <div>
-            <p className="text-gray-600 mb-3">
-              Connect a Stripe account to receive payments directly from your customers.
-            </p>
-            <button disabled={connecting} onClick={handleConnectStripe} className={buttonClass}>
-              {connecting ? "Redirecting..." : "Connect with Stripe"}
-            </button>
-          </div>
-        )}
+        <p className="text-gray-600 mb-3" data-testid="payments-summary">
+          Card payments run on Party Rental CRM Payments: online deposits and balances, refunds and direct deposit to your bank, all inside Party Rental CRM.
+          {paymentsStatus ? " Status: " + paymentsStatus.label + "." : ""}
+        </p>
+        <a href="/dashboard/payments" className={buttonClass}>{paymentsStatus?.applied ? "Open Payments Center" : "Apply for Payments"}</a>
       </div>
     </div>
   );

@@ -50,6 +50,24 @@ async function main(){
    assert.ok(helperBounds&&helperBounds.x>=-1&&helperBounds.y>=-1&&helperBounds.x+helperBounds.width<=viewport.width+1&&helperBounds.y+helperBounds.height<=viewport.height+1,viewport.name+': platform Helper fits viewport');
    await page.screenshot({path:`test-results/${viewport.name}-platform-helper.png`,animations:'disabled'});
    const helperSearch=helperPanel.getByRole('searchbox',{name:'Search helper tools'});
+   await helperPanel.getByRole('button',{name:'Payments & billing',exact:true}).click();
+   await helperPanel.getByRole('button',{name:/Direct deposit missing or payout delayed/}).waitFor();
+   await helperPanel.getByRole('button',{name:'All issues',exact:true}).click();
+   await helperSearch.fill("customer can't book");
+   await helperPanel.getByRole('button',{name:/Customer cannot complete a booking/}).click();
+   const detail=helperPanel.getByRole('article',{name:'Troubleshooting guide'});
+   await detail.waitFor();
+   await detail.getByRole('region',{name:'Information to collect'}).waitFor();
+   await detail.getByRole('checkbox').first().check();
+   assert.equal(await detail.getByLabel('Reviewed troubleshooting steps').getAttribute('value'),'1');
+   await detail.getByRole('region',{name:'Verify the result'}).waitFor();
+   await detail.getByRole('region',{name:'When to escalate'}).waitFor();
+   await page.screenshot({path:`test-results/${viewport.name}-platform-helper-playbook.png`,animations:'disabled'});
+   await detail.getByRole('button',{name:'Back to guides'}).click();
+   await helperSearch.fill('password');
+   await helperPanel.getByRole('button',{name:/Tenant cannot sign in/}).waitFor();
+   report.checks.push(viewport.name+': platform playbooks search, categories, detailed checklist, verification and escalation');
+
    await helperSearch.fill('no-such-tool-123');
    await helperPanel.getByText('No matching tools. Try a different search.').waitFor();
    await helperSearch.fill('Stripe invoice');

@@ -8,6 +8,7 @@ export const adminNavigation:{name:string;links:AdminDestination[]}[]=[
   {href:'/admin/users',label:'Tenant users',icon:'users',description:'Find owners, staff and account access'},
   {href:'/admin/billing',label:'Billing & revenue',icon:'wallet',description:'Subscriptions and Stripe invoice inspection'},
   {href:'/admin/revenue',label:'Verified revenue',icon:'wallet',description:'Live subscription prices and recurring discount coverage'},
+  {href:'/admin/payments',label:'Merchant Services',icon:'wallet',description:'Party Rental CRM Payments applications, volume, fees, disputes and payouts'},
   {href:'/admin/onboarding',label:'Onboarding',icon:'check',description:'Setup milestones and next steps'},
   {href:'/admin/insights',label:'Product insights',icon:'chart',description:'Observed feature adoption and signup cohort return activity'},
   {href:'/admin/analytics',label:'Analytics',icon:'chart',description:'Signups and recorded platform usage'},
