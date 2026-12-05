@@ -98,6 +98,8 @@ jobs:
         run: node scripts/tenant-page-permissions-browser-qa.cjs
       - name: Read-only quick pricing and walk-in booking workflow
         run: node scripts/walk-in-pricing-browser-qa.cjs
+      - name: Support Center end to end (tenant request, isolation, internal notes, reply, rating)
+        run: node scripts/support-center-browser-qa.cjs
       - name: Disposable database backup and restore drill
         run: bash scripts/restore-drill.sh
       - name: Preserve validation evidence
