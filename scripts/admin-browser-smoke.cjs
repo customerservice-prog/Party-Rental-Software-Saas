@@ -38,6 +38,46 @@ async function main(){
    await page.locator('input[type=password]').fill(process.env.PLATFORM_ADMIN_PASSWORD);
    await page.getByRole('button',{name:'Enter Platform Control Center'}).click();
    await page.waitForURL('**/admin',{timeout:30000});report.checks.push(`${viewport.name}: actual platform sign-in`);
+   const platformHelper=page.getByRole('button',{name:'Open platform helper',exact:true});
+   await platformHelper.waitFor({state:'visible'});
+   const launcher=await platformHelper.boundingBox();
+   assert.ok(launcher&&launcher.x>=0&&launcher.y>=0&&launcher.x+launcher.width<=viewport.width+1&&launcher.y+launcher.height<=viewport.height+1,viewport.name+': floating Helper launcher visible in viewport');
+   await page.screenshot({path:`test-results/${viewport.name}-platform-helper-launcher.png`,animations:'disabled'});
+   await platformHelper.click();
+   const helperPanel=page.getByRole('dialog',{name:'Platform Helper',exact:true});
+   await helperPanel.waitFor({state:'visible'});
+   const helperBounds=await helperPanel.boundingBox();
+   assert.ok(helperBounds&&helperBounds.x>=-1&&helperBounds.y>=-1&&helperBounds.x+helperBounds.width<=viewport.width+1&&helperBounds.y+helperBounds.height<=viewport.height+1,viewport.name+': platform Helper fits viewport');
+   await page.screenshot({path:`test-results/${viewport.name}-platform-helper.png`,animations:'disabled'});
+   const helperSearch=helperPanel.getByRole('searchbox',{name:'Search helper tools'});
+   await helperPanel.getByRole('button',{name:'Payments & billing',exact:true}).click();
+   await helperPanel.getByRole('button',{name:/Direct deposit missing or payout delayed/}).waitFor();
+   await helperPanel.getByRole('button',{name:'All issues',exact:true}).click();
+   await helperSearch.fill("customer can't book");
+   await helperPanel.getByRole('button',{name:/Customer cannot complete a booking/}).click();
+   const detail=helperPanel.getByRole('article',{name:'Troubleshooting guide'});
+   await detail.waitFor();
+   await detail.getByRole('region',{name:'Information to collect'}).waitFor();
+   await detail.getByRole('checkbox').first().check();
+   assert.equal(await detail.getByLabel('Reviewed troubleshooting steps').getAttribute('value'),'1');
+   await detail.getByRole('region',{name:'Verify the result'}).waitFor();
+   await detail.getByRole('region',{name:'When to escalate'}).waitFor();
+   await page.screenshot({path:`test-results/${viewport.name}-platform-helper-playbook.png`,animations:'disabled'});
+   await detail.getByRole('button',{name:'Back to guides'}).click();
+   await helperSearch.fill('password');
+   await helperPanel.getByRole('button',{name:/Tenant cannot sign in/}).waitFor();
+   report.checks.push(viewport.name+': platform playbooks search, categories, detailed checklist, verification and escalation');
+
+   await helperSearch.fill('no-such-tool-123');
+   await helperPanel.getByText('No matching tools. Try a different search.').waitFor();
+   await helperSearch.fill('Stripe invoice');
+   await helperPanel.getByRole('navigation',{name:'Helper tools'}).getByRole('link',{name:/Billing & revenue/}).click();
+   await page.waitForURL('**/admin/billing');await helperPanel.waitFor({state:'hidden'});
+   await platformHelper.click();await helperPanel.waitFor({state:'visible'});
+   assert.match(await helperPanel.innerText(),/Current workspace\s+Billing & revenue/i);
+   await page.keyboard.press('Escape');await helperPanel.waitFor({state:'hidden'});
+   await platformHelper.click();await helperPanel.getByRole('button',{name:'Close platform helper'}).click();await helperPanel.waitFor({state:'hidden'});
+   report.checks.push(viewport.name+': platform Helper visible on overview, search, navigation, contextual guidance and keyboard dismissal');
    const paths=['/admin','/admin/organizations','/admin/users','/admin/billing','/admin/onboarding','/admin/integrations','/admin/health','/admin/analytics','/admin/alerts','/admin/communications','/admin/feature-flags','/admin/catalog-templates','/admin/security','/admin/data','/admin/settings','/admin/audit-log',`/admin/organizations/${tenant.id}`,`/admin/organizations/${tenant.id}/support`,`/admin/billing/${tenant.id}`];
    const redesigned=['/admin','/admin/users','/admin/billing','/admin/onboarding','/admin/integrations','/admin/health'];
    for(const route of paths){
@@ -49,6 +89,7 @@ async function main(){
      assert.equal(overflow,false,`${viewport.name} document overflow on ${route}`);
      await page.screenshot({path:`test-results/${viewport.name}-${route.replaceAll('/','-')}.png`,fullPage:true});
     }
+    assert.equal(await page.getByRole('button',{name:'Open platform helper',exact:true}).count(),/^\/admin\/organizations\/[^/]+\/support\/?$/.test(route)?0:1,route+': correct Helper scope');
     report.checks.push(`${viewport.name}: rendered ${route}`);
    }
    await page.goto('http://localhost:3000/admin/users?q=CI+Demo+Owner+1');

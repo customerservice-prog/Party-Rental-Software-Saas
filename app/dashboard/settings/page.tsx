@@ -21,6 +21,7 @@ const sections:SettingSection[]=[
     {label:"Misc Settings",href:"/dashboard/settings/business"},
     {label:"API Info",href:"/dashboard/settings/api-info"},
     {label:"Payment Processing",href:"/dashboard/settings/business#payments"},
+    {label:"Payments Center",href:"/dashboard/payments"},
     {label:"Users",href:"/dashboard/staff"},
     {label:"System Setup",href:"/dashboard/settings/business"},
     {label:"System Settings",href:"/dashboard/settings/business"},
