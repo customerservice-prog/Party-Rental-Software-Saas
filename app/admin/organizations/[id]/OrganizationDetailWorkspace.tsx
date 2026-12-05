@@ -5,12 +5,14 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import ViewAsTenantButton from "@/app/admin/ViewAsTenantButton";
 import { PLANS, getPlan } from "@/lib/plans";
+import TenantAccountNav from "@/app/admin/_components/TenantAccountNav";
+import type {PlatformAccessRole} from "@/lib/platformCapabilities";
 
 function toDateInputValue(value:string|null|undefined){return value?value.slice(0,10):""}
 function money(n:number){return new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(n||0)}
 function initials(name:string){return name.split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase()||"PR"}
 
-export default function OrganizationDetailWorkspace({canManage,canSupport,canBill}:{canManage:boolean;canSupport:boolean;canBill:boolean}){
+export default function OrganizationDetailWorkspace({canManage,canSupport,canBill,role}:{canManage:boolean;canSupport:boolean;canBill:boolean;role:PlatformAccessRole}){
   const params=useParams();
   const id=params.id as string;
   const[organization,setOrganization]=useState<any>(null);
@@ -82,7 +84,7 @@ export default function OrganizationDetailWorkspace({canManage,canSupport,canBil
   const plan=getPlan(sub?.planTier||organization.planTier);
 
   return <form onSubmit={save} className="space-y-5">
-    <section className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
+    <section className="platform-account-hero">
       <div>
         <Link href="/admin/organizations" className="text-xs font-black text-blue-600 hover:text-blue-700">← All organizations</Link>
         <div className="mt-4 flex items-center gap-4">
@@ -104,6 +106,7 @@ export default function OrganizationDetailWorkspace({canManage,canSupport,canBil
       </div>
     </section>
 
+    <TenantAccountNav id={organization.id} role={role} active="account"/>
     {(message||error)&&<div className={"rounded-xl border px-4 py-3 text-sm font-bold "+(error?"border-rose-200 bg-rose-50 text-rose-700":"border-emerald-200 bg-emerald-50 text-emerald-700")}>{error||message}</div>}
 
     <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
