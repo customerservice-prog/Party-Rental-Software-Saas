@@ -233,6 +233,17 @@ test('diagnostics explain real problems from tenant records without exposing sec
   assert.equal(lib.diagnosticSummary(report.results).problem >= 4, true);
 });
 
+test('diagnostics flag a catalog-only inventory that is entirely hidden from customers', async () => {
+  const item = (id, name, displayToCustomer) => ({ id, name, cost: 2, quantity: 2, picture: 'https://x/c.jpg', displayToCustomer, status: 'available', blockBookingsUntil: null, categoryId: 'c1' });
+  const categories = [{ id: 'c1', name: 'Chairs', displayToCustomer: true }];
+  const allHidden = await diagnostics(baseOrg, { items: [item('i1', 'White Plastic Folding Chair', false), item('i2', 'White Resin Folding Chair', false)], categories }).runTenantDiagnostics('org-a');
+  const a = allHidden.results.find((r) => r.id === 'visible_items');
+  assert.equal(a.state, 'problem'); assert.match(a.finding, /All 2 items are hidden/); assert.match(a.cause, /catalog/); assert.ok(a.fix);
+  const some = await diagnostics(baseOrg, { items: [item('i1', 'Chair A', true), item('i2', 'Chair B', false)], categories }).runTenantDiagnostics('org-a');
+  const b = some.results.find((r) => r.id === 'visible_items');
+  assert.equal(b.state, 'info'); assert.match(b.finding, /1 of 2 items are shown; hidden: Chair B/);
+});
+
 test('diagnostics report a healthy account as healthy and unknown tenants as missing', async () => {
   const lib = diagnostics({ ...baseOrg, logoUrl: 'https://x/logo.png', stripeAccountId: 'acct_1', website: { publishedAt: new Date(), draftSections: '[]', publishedSections: '[]' } }, { items: [{ id: 'i1', name: 'Tent', cost: 150, quantity: 2, picture: 'https://x/tent.jpg', displayToCustomer: true, status: 'available', blockBookingsUntil: null, categoryId: 'c1' }], categories: [{ id: 'c1', name: 'Tents', displayToCustomer: true }] });
   const report = await lib.runTenantDiagnostics('org-a');
