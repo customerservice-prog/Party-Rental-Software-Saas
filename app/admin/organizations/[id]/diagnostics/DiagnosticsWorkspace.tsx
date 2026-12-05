@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import ItemAvailabilityCheck from "./ItemAvailabilityCheck";
 
 type Link_ = { label: string; href: string; scope: "admin" | "tenant" };
 type Result = { id: string; group: string; title: string; checked: string; state: "ok" | "warning" | "problem" | "info"; finding: string; meaning?: string; cause?: string; fix?: string; links?: Link_[] };
@@ -42,6 +43,7 @@ export default function DiagnosticsWorkspace({ organizationId }: { organizationI
     {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     {resolved.length > 0 && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">Verified on re-check: {resolved.length} issue{resolved.length === 1 ? " is" : "s are"} now resolved.</p>}
     {report && <div className="flex flex-wrap items-center justify-between gap-3"><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={onlyIssues} onChange={(e) => setOnlyIssues(e.target.checked)} /> Show only problems and items needing attention</label><p className="text-xs text-slate-500">Tenant links open the tenant dashboard. Start <b>View as tenant</b> first for audited access.</p></div>}
+    <ItemAvailabilityCheck organizationId={organizationId} />
     {report && !shown.length && <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-8 text-center text-emerald-900"><b>No problems detected.</b><p className="mt-1 text-sm">Untick the filter to see every check that passed.</p></div>}
     {groups.map((group) => <section key={group} className="platform-panel"><div className="platform-panel-title"><div><p>CHECK GROUP</p><h2>{group}</h2></div></div><div className="space-y-3">{shown.filter((r) => r.group === group).map((r) => { const [label, cls] = STATE[r.state]; const fixed = resolved.includes(r.id); return <article key={r.id} className={"rounded-xl border p-4 " + (fixed ? "border-emerald-300 bg-emerald-50" : cls.split(" ").slice(0, 2).join(" "))}>
       <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold text-slate-900">{r.title}</h3><span className={"rounded-full border px-2.5 py-1 text-xs font-semibold " + (fixed ? "border-emerald-300 bg-white text-emerald-800" : cls)}>{fixed ? "Resolved after re-check" : label}</span></div>

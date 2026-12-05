@@ -3,8 +3,8 @@ import { prisma } from "./prisma";
 import { getPackageComponents, getPackagesUsingComponent } from "./packages";
 
 const NON_RESERVING_STATUSES = ["cancelled", "canceled", "quote", "incomplete"];
-const PENDING_HOLD_MS = 30 * 60 * 1000;
-const HARD_BLOCKING_STATUSES = ["missing", "out_of_service", "retired"];
+export const PENDING_HOLD_MS = 30 * 60 * 1000;
+export const HARD_BLOCKING_STATUSES = ["missing", "out_of_service", "retired"];
 
 type Db = typeof prisma | Prisma.TransactionClient;
 
@@ -14,7 +14,7 @@ function normalizeRange(start: Date, end: Date | null | undefined) {
   return { rangeStart, rangeEnd };
 }
 
-function bookingOrderWhere(
+export function bookingOrderWhere(
   organizationId: string,
   rangeStart: Date,
   rangeEnd: Date,
