@@ -1,0 +1,34 @@
+# Friendly administration parity — release review
+
+Reference: customerservice-prog/www.friendlypartyrental.com, app/admin and components/admin. Target: customerservice-prog/Party-Rental-Software-Saas, app/dashboard. This is a source-code comparison, not an authenticated visual acceptance. Friendly is read-only. Use only isolated synthetic fixtures or the designated Demo Party Rentals — TEST tenant; redact all customer, order, financial, contact and other private data from any Friendly screenshots before attaching them to a PR. No Friendly production records, prices, secrets, provider credentials, or assets with private content are copied.
+
+## Department comparison and remaining work
+| Department | Observed differences | Work / release gate |
+| --- | --- | --- |
+| Shared header | Friendly fixed green icon tabs, user/account controls, narrow mobile menu; tenant had extra action row and company identity could be truncated | Tenant name and logo treatment, responsive sizing, mobile active state committed. Verify ten-tab widths and all controls on desktop/tablet/mobile. |
+| Home | Friendly starts with counter booking, Quick Price, Employee Hub, All tools, calendar and right-hand metrics; tenant had large SaaS greeting and generic shortcut cards | Reworked counter-first layout, tenant identity, calendar date-leg filters, net payment label and signed monthly amounts. Verify existing tasks/weather/best sellers/follow-ups and investigate missing tip measurement and broader employee hub without weakening permissions. |
+| Edit Website | Friendly WebsiteEditorV3 vs CRM's existing section editor | Inspect editor toolbar, device previews, section/page navigation, draft/publish and true tenant storefront. Match controls with working functionality. |
+| Admin / Settings | Friendly grouped General Config, Order Config, Documents, Products, Rules, Website; CRM has a grouped directory plus unavailable entries and shared business form | Compact heading, payment-processing link to existing tenant settings, working category-sorting redirect committed. Audit each setting below and implement only real tenant workflows. |
+| Scheduling | Friendly job-leg status/filter, month selection and order drill-down; CRM grouped whole rental by delivery type | Shared date-specific event collection and customer counter filtering committed. Verify date navigation, day details, book links, permissions and completed pickups from real fulfillment records. |
+| Customers | Friendly client-side customer table/pagination; CRM server-searchable directory, CSV migration, profile editor | Compare responsive table, search fields, paging, detail tabs, edits, contacts and import; preserve server authorization. |
+| Do Not Rent | Friendly expandable restrictions and migration tooling; CRM restriction form, customer lookup, status and blocked-attempt stats | Compare form/table and status controls; validate matching and audit behavior. Never migrate Friendly data. |
+| Delivery | Friendly delivery/counter/collection movements, daily schedule, search, assignment, printing and status; CRM grouped only by start date | Cross-month date queries and movement-based filters/counts, correct day-scoped route status, no delivery assignment on collection-only rows committed. Verify actual pickup and return workflow; finish daily-view controls and completed state. |
+| Reports | Friendly report search, recent reports, order summary, balances and provider-related reports; CRM report directory and summary | Add real missing report views/filters from tenant ledgers; don't copy provider records or claim unsupported payment data. |
+| Analytics | Friendly distinct Overview, Revenue, Orders, Inventory, Customers, Website, Tip and SEO views; CRM summary and existing data-backed sections | Compare tabs, charts, date filters and tracking. Add only tenant-backed measurements; no fake benchmarks. |
+| Marketing | Friendly MarketingAutopilot vs CRM overview, drafts, audiences, automations, performance/history/scheduler/calendar/settings | Compare live workflow and exclusions; validate automation scheduling without sending actual email or activating providers. |
+
+## Settings acceptance inventory
+- General Config: Company Info, Time Zone, Routing Settings, Google Integration, QuickBooks Online, Mailchimp, AWeber, Constant Contact, Text Messaging, Text Logs, Tax Rate, Misc Settings, API Info, Payment Processing, Users, System Setup, System Settings, Locations, Company Types, Company Roles, HighLevel Connect.
+- Order Config: Reminders, Order Options, References, Setup Surfaces, Coupons, Service Areas, Closed Dates, Misc Order Settings, Loyalty & Credit Types.
+- Documents: General Documents, Source Code, Setup Surveys, Automatic Messages, Automatic Text Messaging, Text Message Templates, Email Templates for Orders, Email Templates for Marketing, tenant messaging, Contract Options.
+- Products: Categories, Items, Sorting, Schedule Profiles, Bulk Pricing, Addons, Product Sharing, Cost of Goods, Register Setup, Auto Charge, Recurring Profiles, Wedding Packages.
+- Rules: Adjustments, Deposit Rules, Price Rule Sets, Special Request Fees, Availability Rule Sets.
+- Website: Website Pages, Visual Builder, General Images, Gallery, Navigation Editor, Premium Features, Responsive Editor, Conversion Booster.
+Audit every entry against the actual reference implementation, not merely the existence of a route. Some Friendly features are business/provider specific. Do not add active-looking stubs, expose arbitrary source-code editing across tenants, enable payments or real messaging, or connect integrations without authorization. Document genuinely absent functionality as an unresolved release item.
+
+## Mandatory release gates
+- PR #42 authorization, isolation, session expiration and audit attribution unchanged; retain PR #43 recovery. PR #44 booking work is included as a prerequisite on the parity branch.
+- Run full CI including regression, typecheck, production build, authenticated browser coverage, tenant isolation, and disposable backup/restore.
+- Baseline CRM visual artifact: https://github.com/customerservice-prog/Party-Rental-Software-Saas/actions/runs/47475260399/artifacts/15914301648 (isolated CI, not Friendly live screenshots).
+- Collect redacted actual Friendly and tenant before/after screenshots side-by-side for every page and settings category at 1440, 768 and 360 px. Existing CRM visual QA generates tenant evidence and now covers more settings and counter booking. No fabricated reference screenshots. Live authenticated screenshot access is not available in the current chat; this gate is pending.
+- Verify all real workflows. Do not merge until all gates pass for current reviewed head/base and evidence is attached to PR. Deploy to existing Railway service and verify live only after merge. Do not alter Friendly or activate billing.
