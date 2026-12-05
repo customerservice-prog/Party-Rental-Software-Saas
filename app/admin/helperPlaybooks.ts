@@ -11,7 +11,7 @@ export const helperCategories = [
   { id: "data", label: "Data & reporting", icon: "chart" },
 ] as const;
 export type HelperCategory = typeof helperCategories[number]["id"];
-type Target = "tenant" | "diagnostics" | "tenantSupport" | "tenantBilling" | "tenantFeatures" | "tenantData" | "tickets" | "library" | "users" | "onboarding" | "billing" | "revenue" | "operations" | "health" | "integrations" | "alerts" | "worker" | "communications" | "inquiries" | "catalog" | "catalogReadiness" | "features" | "security" | "sessions" | "access" | "audit" | "settings" | "data" | "erasure" | "analytics" | "insights";
+type Target = "tenant" | "diagnostics" | "tenantSupport" | "tenantBilling" | "tenantFeatures" | "tenantData" | "tickets" | "library" | "users" | "onboarding" | "billing" | "merchant" | "revenue" | "operations" | "health" | "integrations" | "alerts" | "worker" | "communications" | "inquiries" | "catalog" | "catalogReadiness" | "features" | "security" | "sessions" | "access" | "audit" | "settings" | "data" | "erasure" | "analytics" | "insights";
 type Playbook = {
   id: string;
   category: HelperCategory;
@@ -178,7 +178,7 @@ const guides: readonly Playbook[] = [
     verify:"The processor confirms the correct merchant is eligible and an approved sandbox transaction routes to that tenant.",
     escalate:"Processor restrictions, a possible successful charge with no order, or a tenant/account mismatch.",
     careful:"Do not collect rental funds into the platform account or bypass payment/payout verification.",
-    targets:["diagnostics","integrations","tenantSupport","tickets"],
+    targets:["merchant","diagnostics","integrations","tenantSupport","tickets"],
   },
   {
     id:"payout",category:"payments",title:"Direct deposit missing or payout delayed",keywords:"payout bank direct deposit settlement money not received pending balance bank verification statement voided check",summary:"Distinguish successful card collection from a verified bank payout.",
@@ -187,7 +187,7 @@ const guides: readonly Playbook[] = [
     verify:"The processor confirms payout status and destination; the owner independently confirms receipt when applicable.",
     escalate:"Failed/reversed payout, an unknown destination, negative balance or a verification hold.",
     careful:"Never request statements, account numbers or login codes in ordinary support messages.",
-    targets:["integrations","diagnostics","tenantSupport","tickets"],
+    targets:["merchant","integrations","diagnostics","tenantSupport","tickets"],
   },
   {
     id:"subscription",category:"payments",title:"CRM subscription payment or invoice issue",keywords:"stripe invoice subscription billing renewal card monthly annual plan upgrade downgrade cancel failed charge paid unpaid receipt",summary:"Reconcile the CRM's own subscription invoices separately from tenant rental transactions.",
@@ -205,7 +205,7 @@ const guides: readonly Playbook[] = [
     verify:"Provider and local ledger agree on the amount, original transaction and refund/dispute status.",
     escalate:"A disputed transaction, uncertain charge status, cross-tenant mismatch or unauthorized refund request.",
     careful:"Do not issue duplicate refunds, ignore dispute deadlines or reverse funds without authorization.",
-    targets:["diagnostics","tenantBilling","billing","operations","tickets"],
+    targets:["merchant","diagnostics","tenantBilling","billing","operations","tickets"],
   },
   {
     id:"revenue",category:"payments",title:"Revenue, MRR or subscription totals look wrong",keywords:"revenue MRR ARR recurring subscriptions metrics pricing totals finance estimated verified revenue",summary:"Use actual subscription price evidence rather than tenant order totals.",
@@ -372,7 +372,7 @@ export type HelperGuide = Playbook & { links: HelperGuideLink[] };
 const fixed: Partial<Record<Target,HelperGuideLink>> = {
   tickets:{label:"Support Center",href:"/admin/support"},library:{label:"Help articles",href:"/admin/support/library"},
   users:{label:"Tenant users",href:"/admin/users"},onboarding:{label:"Onboarding monitor",href:"/admin/onboarding"},
-  billing:{label:"Billing & revenue",href:"/admin/billing"},revenue:{label:"Verified revenue",href:"/admin/revenue"},
+  billing:{label:"Billing & revenue",href:"/admin/billing"},merchant:{label:"Merchant Services",href:"/admin/payments"},revenue:{label:"Verified revenue",href:"/admin/revenue"},
   operations:{label:"Operations center",href:"/admin/operations"},health:{label:"System health",href:"/admin/health"},
   integrations:{label:"Provider connections",href:"/admin/integrations"},alerts:{label:"Support alerts",href:"/admin/alerts"},
   worker:{label:"Automation scheduler",href:"/admin/automation-worker"},communications:{label:"Communications",href:"/admin/communications"},
