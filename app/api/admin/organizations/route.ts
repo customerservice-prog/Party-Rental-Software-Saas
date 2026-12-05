@@ -15,6 +15,9 @@ const schema=z.object({
   password:z.string().min(12),
   planTier:z.enum(["starter","growth","pro","enterprise"]).default("starter"),
   trialDays:z.number().int().min(0).max(365).default(TRIAL_DAYS),
+  // On by default: a password typed by a platform administrator is temporary.
+  // The administrator may switch it off only for an owner account they will use themselves (e.g. test tenants).
+  requirePasswordChange:z.boolean().default(true),
 });
 
 const DEFAULT_ROLES=[
@@ -43,7 +46,7 @@ export async function POST(req:NextRequest){
       planTier:data.planTier,
       status:data.trialDays>0?"trial":"active",
       trialEndsAt:data.trialDays>0?trialEndsAt:null,
-      users:{create:{name:data.ownerName,username:data.username,password:passwordHash,role:"owner",isActive:true,forcePasswordReset:true}},
+      users:{create:{name:data.ownerName,username:data.username,password:passwordHash,role:"owner",isActive:true,forcePasswordReset:data.requirePasswordChange}},
       website:{create:{draftSections:JSON.stringify(buildDefaultSections({name:data.businessName}))}},
       subscription:{create:{planTier:data.planTier,status:data.trialDays>0?"trialing":"active"}},
       tenantRoles:{create:DEFAULT_ROLES.map(r=>({...r,isSystem:true}))},
@@ -54,7 +57,7 @@ export async function POST(req:NextRequest){
     organizationId:organization.id,
     action:"platform.tenant.created",
     performedBy:(session.user as any)?.id||"platform_admin",
-    details:JSON.stringify({slug:organization.slug,planTier:data.planTier,trialDays:data.trialDays,owner:data.ownerName}),
+    details:JSON.stringify({slug:organization.slug,planTier:data.planTier,trialDays:data.trialDays,owner:data.ownerName,requirePasswordChange:data.requirePasswordChange}),
   }});
 
   return NextResponse.json({success:true,organizationId:organization.id,slug:organization.slug},{status:201});

@@ -453,3 +453,27 @@ test('limited home workspace does not query payment, customer or inventory recor
  });
  const html=require('react-dom/server').renderToStaticMarkup(await page.default({searchParams:{}}));assert.match(html,/staff-home-scope/);assert.doesNotMatch(html,/Collected Today|Monthly Payments Received|Inventory Count/);
 });
+
+test('tenant provisioning requires an owner password change unless the administrator opts out, and audits the choice', async () => {
+  const created=[];const audits=[];
+  const db={organization:{findUnique:async()=>null,create:async({data})=>{created.push(data);return {id:'org-new',slug:data.slug};}},auditLog:{create:async({data})=>audits.push(data)}};
+  const api=route('app/api/admin/organizations/route.ts',db,{'bcryptjs':{__esModule:true,default:{hash:async()=> 'HASH'}}});
+  const base={businessName:'Example Test',slug:'example-test',contactEmail:'owner@example.com',ownerName:'Owner',username:'owner',password:'long-enough-pass'};
+  assert.equal((await api.POST(request(base))).status,201);
+  assert.equal(created[0].users.create.forcePasswordReset,true);
+  assert.equal((await api.POST(request({...base,slug:'example-test-2',requirePasswordChange:false}))).status,201);
+  assert.equal(created[1].users.create.forcePasswordReset,false);
+  assert.equal(JSON.parse(audits[1].details).requirePasswordChange,false);
+  assert.equal((await api.POST(request({...base,slug:'example-test-3',requirePasswordChange:'no'}))).status,400);
+});
+
+test('tenant subdomain field accepts hyphens while typing and trims them on submit', () => {
+  const src=fs.readFileSync(path.join(root,'app/admin/organizations/new/page.tsx'),'utf8');
+  const typing=src.match(/function slugTyping\(v:string\)\{return (.*?)\}\n/)[1];
+  const slugTyping=new Function('v','return '+typing);
+  const slugify=v=>slugTyping(v).replace(/-+$/g,'');
+  let value='';for(const ch of 'demo-party-rentals')value=slugTyping(value+ch);
+  assert.equal(value,'demo-party-rentals');
+  assert.equal(slugify('Demo Party Rentals — TEST-'),'demo-party-rentals-test');
+  assert.match(src,/slug:slugify\(slug\)/);
+});
