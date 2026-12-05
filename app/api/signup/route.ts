@@ -6,6 +6,8 @@ import { prisma } from "@/lib/prisma";
 import { TRIAL_DAYS } from "@/lib/plans";
 import { buildDefaultSections } from "@/lib/websiteSections";
 import { TENANT_SLUG_MAX, tenantSlugProblem } from "@/lib/tenantSlug";
+import { normalizeRequestedDomain } from "@/lib/tenantDomainRequest";
+import { requireFirstWebsitePublication, createSignupDomainRequest } from "@/lib/newTenantLaunch";
 
 const signupSchema = z.object({
   businessName: z.string().trim().min(2).max(120),
@@ -18,6 +20,7 @@ const signupSchema = z.object({
   username: z.string().trim().min(3).max(60).regex(/^[A-Za-z0-9._@-]+$/, "Use letters, numbers, dots, dashes, underscores or @"),
   password: z.string().min(8).max(200),
   contactEmail: z.string().trim().max(254).email(),
+  requestedDomain: z.string().trim().max(260).optional(),
 });
 
 // Public signup limits: a few new companies per network per hour and a
@@ -85,6 +88,9 @@ export async function POST(req: Request) {
   const { businessName, slug, ownerName, username, password, contactEmail } =
     parsed.data;
 
+  const requestedDomain=normalizeRequestedDomain(parsed.data.requestedDomain);
+  if(parsed.data.requestedDomain&&!requestedDomain)return NextResponse.json({error:"Enter a valid external domain name you control, or leave it blank."},{status:400});
+
   const slugProblem = tenantSlugProblem(slug);
   if (slugProblem) return NextResponse.json({ error: "Business address: " + slugProblem }, { status: 400 });
 
@@ -143,7 +149,10 @@ export async function POST(req: Request) {
         })),
       },
     },
+    include:{users:{where:{role:"owner"},select:{id:true,name:true},take:1}},
   });
+   await requireFirstWebsitePublication(tx,organization.id,"public-signup");
+   if(requestedDomain){const owner=organization.users[0];if(!owner)throw new Error("New tenant owner missing");await createSignupDomainRequest(tx,{organizationId:organization.id,ownerId:owner.id,ownerName:owner.name,hostname:requestedDomain});}
 
    await tx.auditLog.create({ data: { organizationId: organization.id, action: "tenant.signup", performedBy: "public-signup", details: JSON.stringify({ network, slug: organization.slug }) } });
    return organization;
