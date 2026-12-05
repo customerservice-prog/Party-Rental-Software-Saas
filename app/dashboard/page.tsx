@@ -52,9 +52,7 @@ export default async function DashboardHomePage({searchParams:searchParamsPromis
  const monthlyPayments=Array.from(monthBuckets,([key,total])=>{const[y,m]=key.split("-").map(Number);return{label:new Date(Date.UTC(y,m-1,1)).toLocaleDateString("en-US",{month:"short",year:"2-digit",timeZone:"UTC"}),total:Math.max(0,total)};});
 
  return <div className="phase3-dashboard">
-  <div className="phase3-toolbar">
-   <Link href="/dashboard/workforce" className="tenant-button"><Icon name="users" className="h-4 w-4"/>Open Employee Hub</Link>
-  </div>
+  <div className="tenant-home-welcome"><div><p>YOUR RENTAL BUSINESS</p><h1>{org.name}</h1><span>Manage bookings, inventory and daily operations.</span></div><div className="tenant-home-date"><Icon name="calendar" className="h-5 w-5"/><span>{dates.today.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",timeZone:"UTC"})}</span></div></div>
 
   <HomeTools/>
 
