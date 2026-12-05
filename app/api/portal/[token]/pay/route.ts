@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
 import { resolveCustomerPortalToken } from "@/lib/customerPortal";
-import { NOT_ACCEPTING_CARDS, tenantChargeData, tenantFeePercent, tenantPaymentAccount } from "@/lib/tenantPayments";
+import { NOT_ACCEPTING_CARDS, tenantDirectCharge, tenantPaymentAccount } from "@/lib/tenantPayments";
 
 export async function POST(req: NextRequest, { params: paramsPromise }: { params: Promise<{ token: string }> }) {
   const params = await paramsPromise;
@@ -20,11 +20,12 @@ export async function POST(req: NextRequest, { params: paramsPromise }: { params
 
   const balance = Math.max(0, Math.round((order.totalAmount - order.amountPaid) * 100) / 100);
   if (balance <= 0) return NextResponse.json({ error: "This order is already paid in full." }, { status: 409 });
-  const paymentAccount = await tenantPaymentAccount(order.organization.stripeAccountId);
+  const paymentAccount = await tenantPaymentAccount(order.organizationId);
   if (!paymentAccount.ok) return NextResponse.json({ error: NOT_ACCEPTING_CARDS, code: "tenant_payments_not_ready" }, { status: 409 });
 
   try {
     const amountCents = Math.round(balance * 100);
+    const charge = tenantDirectCharge(paymentAccount, amountCents, { orderId: order.id, organizationId: order.organizationId, paymentKind: "customer_balance" });
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
       payment_method_types: ["card"],
@@ -37,16 +38,17 @@ export async function POST(req: NextRequest, { params: paramsPromise }: { params
         },
         quantity: 1,
       }],
-      payment_intent_data: tenantChargeData(paymentAccount.accountId, amountCents, await tenantFeePercent()),
+      payment_intent_data: charge.paymentIntentData,
       metadata: {
         orderId: order.id,
         organizationId: order.organizationId,
         paymentKind: "customer_balance",
         portalAccessId: access.id,
+        applicationFeeCents: String(charge.applicationFeeCents),
       },
       success_url: `${req.nextUrl.origin}/portal/${params.token}?payment=success`,
       cancel_url: `${req.nextUrl.origin}/portal/${params.token}?payment=cancelled`,
-    });
+    }, charge.requestOptions);
     if (!session.url) return NextResponse.json({ error: "Secure payment could not be started." }, { status: 502 });
     return NextResponse.json({ url: session.url });
   } catch (err) {
