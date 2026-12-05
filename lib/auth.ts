@@ -62,6 +62,11 @@ function buildAuthOptions(scope:AuthScope):NextAuthOptions{return{
    }else if(token.id){
     const current=await prisma.user.findUnique({where:{id:token.id as string},select:{sessionVersion:true,isActive:true,role:true,organizationId:true}}).catch(()=>null);
     let valid=Boolean(current?.isActive)&&current?.sessionVersion===(token.sessionVersion??0)&&scopeAllowsRole(scope,current?.role);
+    // Re-check tenant lifecycle on every session refresh, not only at login.
+    if(valid&&scope==='tenant'){
+     const org=await prisma.organization.findUnique({where:{id:current!.organizationId},select:{status:true}}).catch(()=>null);
+     valid=Boolean(org)&&org?.status!=='suspended';
+    }
     if(valid&&token.registryKey){valid=await validateRegisteredSession(prisma,token.registryKey,token.id,token.sessionVersion??0).catch(()=>false);}
     else if(valid){
      // Pre-release signed cookies remain compatible but may not gain unlimited
