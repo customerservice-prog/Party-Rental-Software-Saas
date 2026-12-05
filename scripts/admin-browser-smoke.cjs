@@ -40,6 +40,9 @@ async function main(){
    await page.waitForURL('**/admin',{timeout:30000});report.checks.push(`${viewport.name}: actual platform sign-in`);
    const platformHelper=page.getByRole('button',{name:'Open platform helper',exact:true});
    await platformHelper.waitFor({state:'visible'});
+   const launcher=await platformHelper.boundingBox();
+   assert.ok(launcher&&launcher.x>=0&&launcher.y>=0&&launcher.x+launcher.width<=viewport.width+1&&launcher.y+launcher.height<=viewport.height+1,viewport.name+': floating Helper launcher visible in viewport');
+   await page.screenshot({path:`test-results/${viewport.name}-platform-helper-launcher.png`,animations:'disabled'});
    await platformHelper.click();
    const helperPanel=page.getByRole('dialog',{name:'Platform Helper',exact:true});
    await helperPanel.waitFor({state:'visible'});
@@ -53,7 +56,7 @@ async function main(){
    await helperPanel.getByRole('navigation',{name:'Helper tools'}).getByRole('link',{name:/Billing & revenue/}).click();
    await page.waitForURL('**/admin/billing');await helperPanel.waitFor({state:'hidden'});
    await platformHelper.click();await helperPanel.waitFor({state:'visible'});
-   assert.match(await helperPanel.innerText(),/Current workspace\s+Billing & revenue/);
+   assert.match(await helperPanel.innerText(),/Current workspace\s+Billing & revenue/i);
    await page.keyboard.press('Escape');await helperPanel.waitFor({state:'hidden'});
    await platformHelper.click();await helperPanel.getByRole('button',{name:'Close platform helper'}).click();await helperPanel.waitFor({state:'hidden'});
    report.checks.push(viewport.name+': platform Helper visible on overview, search, navigation, contextual guidance and keyboard dismissal');
@@ -68,7 +71,7 @@ async function main(){
      assert.equal(overflow,false,`${viewport.name} document overflow on ${route}`);
      await page.screenshot({path:`test-results/${viewport.name}-${route.replaceAll('/','-')}.png`,fullPage:true});
     }
-    assert.equal(await page.getByRole('button',{name:'Open platform helper',exact:true}).count(),route.endsWith('/support')?0:1,route+': correct Helper scope');
+    assert.equal(await page.getByRole('button',{name:'Open platform helper',exact:true}).count(),/^\/admin\/organizations\/[^/]+\/support\/?$/.test(route)?0:1,route+': correct Helper scope');
     report.checks.push(`${viewport.name}: rendered ${route}`);
    }
    await page.goto('http://localhost:3000/admin/users?q=CI+Demo+Owner+1');
