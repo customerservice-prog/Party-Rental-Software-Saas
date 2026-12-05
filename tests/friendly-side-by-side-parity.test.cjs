@@ -285,3 +285,17 @@ test('customer detail never labels drafts as money due and only offers actions t
   assert.match(page,/\{restriction\?"View Restriction":"\+ Add to Do Not Rent"\}/);
   assert.match(page,/customer\.orders\.length===0&&<div/);
 });
+
+test('home matches Friendly: action cards, labels, calendar colors and legend',()=>{
+  const home=read('app/dashboard/page.tsx'),tools=read('app/dashboard/HomeTools.tsx'),calendar=read('app/dashboard/HomeCalendar.tsx');
+  assert.doesNotMatch(home,/tenant-home-welcome/);
+  for(const label of ['Net Payments Today','Inventory Count (items)','Best Sellers (Last 60 Days)','Net Payments Received by Month']) assert.ok(home.includes(label),label);
+  assert.match(tools,/label:"Walk-in Order".*Choose rentals, take payment, print the contract\./);
+  assert.match(tools,/label:"Quick Price".*Price a phone inquiry with items, dates, and delivery ZIP\./);
+  assert.match(tools,/Open Employee Hub/);
+  assert.match(calendar,/type JobFilter="all"\|"delivery"\|"event_pickup"\|"pickup"/);
+  for(const label of ['Booked orders (active & completed)','All saved records (audit)','Pickup from event','Customer pickup \/ return']) assert.match(calendar,new RegExp(label.replace(/[()&]/g,'\\$&')));
+  // Blue counts only delivered rentals ending; customer pickups are always red.
+  assert.match(calendar,/if\(order\.deliveryType==="pickup"\)\{if\(jobFilter==="all"\|\|jobFilter==="pickup"\)value\.counter\+\+;continue;\}/);
+  assert.match(calendar,/phase==="ends"&&\(jobFilter==="all"\|\|jobFilter==="event_pickup"\)\)value\.eventPickup\+\+/);
+});
