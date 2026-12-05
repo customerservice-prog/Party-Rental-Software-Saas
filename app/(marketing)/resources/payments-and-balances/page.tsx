@@ -10,13 +10,13 @@ export const metadata = pageMetadata({
 
 export default function PaymentsAndBalancesPage() {
   return (
-    <article className="mx-auto max-w-3xl px-4 py-16">
+    <article className="event-resource-detail event-resource-article" data-interior-design="event-v1"><header className="event-resource-heading"><p className="event-resource-kicker">RENTAL BUSINESS FIELD GUIDE</p>
       <Link href="/resources" className="text-sm text-orange-600 hover:underline">
         ← Back to Resources
       </Link>
       <h1 className="mt-4 text-3xl font-bold tracking-tight text-gray-900">
         How Tracking Payments and Balances Keeps a Rental Business Ahead of Cash Flow Surprises
-      </h1>
+      </h1></header><div className="event-resource-body">
       <div className="mt-8 space-y-6 text-gray-700">
         <p>
           A rental order rarely gets paid in one clean transaction. A customer puts down a
@@ -61,6 +61,6 @@ export default function PaymentsAndBalancesPage() {
           turn day-to-day data into decisions.
         </p>
       </div>
-    </article>
+    </div></article>
   );
 }

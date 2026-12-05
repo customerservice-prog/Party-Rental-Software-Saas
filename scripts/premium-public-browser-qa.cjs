@@ -13,10 +13,12 @@ async function main(){
    for(const [route,label] of pages){
     const response=await page.goto(base+route,{waitUntil:'networkidle'});assert.equal(response.status(),200,route);
     await page.locator('.premium-public h1').waitFor();
+    if(route!=='/'){await page.locator('[data-interior-design="event-v1"]').waitFor();const hero=await page.locator('.event-interior .pp-hero').evaluate(el=>getComputedStyle(el).backgroundImage);assert.ok(hero.includes('tents-20-x-40-pole-tent.webp'),route+' missing event hero background');}
     assert.equal(await page.locator('h1').count(),1,route+' h1 count');
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+'px overflow on '+route);
     if(width!==360&&width!==1280)await page.screenshot({path:out+'/'+width+'-'+label+'.png',fullPage:true,animations:'disabled'});
    }
+   for(const route of ["/signup","/login","/resources/deposits-and-coupons","/resources/driver-dispatch-planning","/resources/inventory-condition-tracking","/resources/online-booking-availability","/resources/order-status-tracking","/resources/payments-and-balances","/resources/reports-and-analytics","/resources/scheduling-and-calendar","/resources/staff-roles-and-permissions","/resources/task-management-and-communication","/resources/deposit-calculator","/resources/inventory-calculator"]){const response=await page.goto(base+route,{waitUntil:'domcontentloaded'});assert.equal(response.status(),200,route);await page.locator('[data-interior-design="event-v1"]').waitFor();assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+'px overflow on '+route);}
    await page.goto(base+'/');await page.locator('[data-public-design="event-showcase-v4"]').waitFor();
    const logo=page.locator('.crm-public-logo[data-brand-size="large-v3"] img');await logo.waitFor();await page.waitForFunction(()=>{const img=document.querySelector('.crm-public-logo img');return img&&img.complete&&img.naturalWidth>0});const logoBox=await logo.boundingBox();assert.ok(logoBox&&logoBox.height>=(width>=1440?118:width>=1200?108:width>=640?96:83),'Header logo height too small');assert.ok(logoBox.width>=(width>=1440?420:width>=1200?380:width>=640?330:240),'Header logo width too small');
    const atmosphere=await page.evaluate(()=>getComputedStyle(document.querySelector('.event-atmosphere')).backgroundImage);assert.ok(atmosphere.includes('tents-20-x-40-pole-tent.webp'),'Event hero backdrop missing');

@@ -10,14 +10,14 @@ export const metadata = pageMetadata({
 
 export default function StaffRolesArticle() {
   return (
-    <article className="mx-auto max-w-3xl px-6 py-16">
+    <article className="event-resource-detail event-resource-article" data-interior-design="event-v1"><header className="event-resource-heading"><p className="event-resource-kicker">RENTAL BUSINESS FIELD GUIDE</p>
       <Link href="/resources" className="text-sm font-medium text-orange-600">
         &larr; Back to Resources
       </Link>
 
       <h1 className="mt-6 text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl">
         How Staff Roles Keep a Rental Business Secure Without Slowing Anyone Down
-      </h1>
+      </h1></header><div className="event-resource-body">
 
       <div className="prose prose-gray mt-8 max-w-none text-gray-700">
         <p>
@@ -73,6 +73,6 @@ export default function StaffRolesArticle() {
           .
         </p>
       </div>
-    </article>
+    </div></article>
   );
 }
