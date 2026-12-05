@@ -13,7 +13,7 @@ async function main(){
  try{
   const probe=await browser.newContext();let ready=false;
   for(let n=0;n<36;n++){
-   try{const r=await probe.request.get(origin+'/',{timeout:15000,headers:{'Cache-Control':'no-cache'}});const html=await r.text();if(r.status()===200&&html.includes('data-public-design="event-showcase-v4"')&&html.includes('data-public-shell="event-v1"')&&html.includes('data-buyer-experience="v1"')&&html.includes('data-brand-size="large-v3"')&&html.includes('mailto:hello@partyrentalcrm.com')&&!html.includes('mailto:hello@rentsketch.com')){ready=true;break;}}catch{}
+   try{const r=await probe.request.get(origin+'/',{timeout:15000,headers:{'Cache-Control':'no-cache'}});const html=await r.text();if(r.status()===200&&html.includes('data-public-design="event-showcase-v4"')&&html.includes('data-public-shell="event-v1"')&&html.includes('data-contact-widget="sitewide-v2"')&&html.includes('data-buyer-experience="v1"')&&html.includes('data-brand-size="large-v3"')&&html.includes('mailto:hello@partyrentalcrm.com')&&!html.includes('mailto:hello@rentsketch.com')){ready=true;break;}}catch{}
    await new Promise(resolve=>setTimeout(resolve,10000));
   }
   assert.ok(ready,'The premium homepage marker did not appear before the deployment wait expired.');
@@ -31,6 +31,8 @@ async function main(){
     const dimensions=await page.evaluate(()=>({width:innerWidth,document:document.documentElement.scrollWidth}));assert.ok(dimensions.document<=dimensions.width+1,`${viewport.width}px overflow on ${route}`);
     if(route==='/'){const brand=page.locator('.crm-public-logo[data-brand-size="large-v3"] img');await brand.waitFor();const box=await brand.boundingBox();assert.ok(box&&box.height>=(viewport.width>=1440?118:viewport.width>=1200?108:88),'Live logo is not enlarged');assert.ok(box.width>=(viewport.width>=1440?420:viewport.width>=1200?380:240),'Live logo width is too small');report.checks.push('Enlarged public header logo verified');}
     if(route!=='/'&&route!=='/platform-login'){await page.locator('[data-interior-design="event-v1"]').waitFor();report.checks.push(route+' has the new event design');}
+    if(route!=='/platform-login'){const floatingContact=page.locator('[data-contact-widget="sitewide-v2"]');await floatingContact.waitFor();assert.equal(await floatingContact.count(),1,route+' widget count');assert.equal(await floatingContact.evaluate(el=>getComputedStyle(el).position),'fixed');}
+    if(route==='/contact'){const direct=page.locator('[data-direct-phone="true"]');await direct.waitFor();assert.equal(await direct.getAttribute('href'),'tel:+13158841498');assert.ok((await direct.innerText()).includes('(315) 884-1498'));await page.getByRole('button',{name:'Contact Party Rental CRM',exact:true}).click();const popup=page.getByRole('dialog',{name:'How can we help?'});await popup.waitFor();assert.equal(await popup.locator('a[href="tel:+13158841498"]').count(),1);await popup.getByRole('button',{name:'Close contact widget'}).click();report.checks.push('Contact page phone and floating contact widget verified');}
     await page.screenshot({path:`${out}/${viewport.width}-${label}.png`,fullPage:true,animations:'disabled'});
     report.checks.push(`${viewport.width}px: ${route} rendered without document overflow`);
    }
