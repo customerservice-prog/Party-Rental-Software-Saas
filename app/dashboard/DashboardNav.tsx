@@ -20,6 +20,7 @@ const primary:Item[]=[
  item("/scheduling","Scheduling","calendar"),
  item("/customers","Customers","users"),
  item("/do-not-rent","Do Not Rent","shield"),
+ item("/inquiries","Inquiries","mail"),
  item("/deliveries","Delivery","truck"),
  item("/reports","Reports","chart"),
  item("/analytics","Analytics","chart"),

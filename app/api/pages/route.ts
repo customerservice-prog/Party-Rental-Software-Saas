@@ -54,6 +54,7 @@ export async function POST(req: NextRequest) {
     "api",
     "dashboard",
     "rentals",
+    "inquiry",
   ]);
   if (RESERVED_SLUGS.has(slug)) {
     return NextResponse.json(
