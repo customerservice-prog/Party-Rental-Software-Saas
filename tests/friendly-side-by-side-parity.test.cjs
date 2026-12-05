@@ -308,3 +308,14 @@ test('tenant header is Friendly navigation only (no extra quick-actions row)',()
   assert.doesNotMatch(nav,/TenantQuickTools/);
   for(const label of ['Home','Edit Website','Admin','Scheduling','Customers','Do Not Rent','Delivery','Reports','Analytics','Marketing']) assert.ok(nav.includes('"'+label+'"'),label);
 });
+
+test('Friendly settings lists are real, tenant-scoped and owner-managed',()=>{
+  const settings=read('app/dashboard/settings/page.tsx'),dynamic=read('app/dashboard/settings/[section]/page.tsx'),api=read('app/api/settings/records/route.ts'),kinds=read('lib/tenantSettingKinds.ts');
+  for(const label of ['Company Types','References','Setup Surfaces','Loyalty & Credit Types','General Documents','Setup Surveys','Schedule Profiles','Product Sharing','Register Setup','Recurring Profiles','Adjustments','Price Rule Sets','Special Request Fees','Availability Rule Sets','Conversion Booster'])assert.ok(!/disabledSettingLabels=new Set\(\[[^\]]*"/.exec(settings)[0].includes('"'+label+'"'),label+' is enabled');
+  for(const slug of ['special-request-fees','adjustments','company-types','schedule-profiles','recurring-profiles','availability-rule-sets','pricing-tiers','loyalty-credit-types','general-documents','references','setup-surfaces','setup-surveys','conversion-booster','register-setup','product-sharing']){assert.ok(kinds.includes('kind: "'+slug+'"'),slug);assert.ok(!dynamic.includes('"'+slug+'":{'),slug+' no longer a placeholder');}
+  assert.match(dynamic,/const kind=settingKind\(section\);/);
+  for(const m of ['GET','POST','PATCH','DELETE'])assert.match(api,new RegExp('export async function '+m+'\\(request: Request\\) \\{\\n  const a = await owner\\(request, '+(m==='GET'?'false':'true')+'\\)'),m);
+  assert.match(api,/requireOwnerSession\(org\.id\)/);assert.match(api,/tenantMutationOriginAllowed\(request, org\)/);
+  assert.equal((api.match(/organizationId: a\.org\.id/g)||[]).length>=8,true,'every query is tenant scoped');
+  assert.match(read('lib/tenantErasure.cjs'),/'TenantSettingRecord'/);assert.match(read('scripts/prepare-production.cjs'),/ensure-settings-records-schema\.cjs/);
+});

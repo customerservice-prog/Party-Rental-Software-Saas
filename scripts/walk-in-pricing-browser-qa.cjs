@@ -51,6 +51,14 @@ async function main(){
   assert.equal(await db.auditLog.count({where:{organizationId:org.id,action:'payments.card.attempt'}}),0,'no attempt is claimed before payments open');
   const processed=await db.payment.create({data:{organizationId:org.id,orderId:order.id,amount:10,type:'payment',method:'card',tip:0,recordedBy:'Stripe',externalReference:'stripe:payment_intent:pi_ciFixture123'}});
   const removeProcessed=await ctx.request.delete(base+'/api/orders/'+order.id+'/payments?paymentId='+processed.id);assert.equal(removeProcessed.status(),409);assert.ok(await db.payment.findUnique({where:{id:processed.id}}));await db.payment.delete({where:{id:processed.id}});
+  // Friendly settings lists: owner-managed, tenant-scoped, validated.
+  const rec=await ctx.request.post(base+'/api/settings/records',{data:{kind:'special-request-fees',name:'Stair carry',data:{amount:25}}});assert.equal(rec.status(),201,await rec.text());const recId=(await rec.json()).record.id;
+  assert.equal((await ctx.request.post(base+'/api/settings/records',{data:{kind:'special-request-fees',name:'Bad',data:{amount:-5}}})).status(),400);
+  assert.equal((await ctx.request.post(base+'/api/settings/records',{data:{kind:'special-request-fees',name:'X',data:{amount:1}},headers:{origin:'https://attacker.example'}})).status(),403);
+  assert.equal((await staffContext.request.get(base+'/api/settings/records?kind=special-request-fees')).status(),403);
+  assert.deepEqual((await (await ctx.request.get(base+'/api/settings/records?kind=special-request-fees')).json()).records.map(r=>[r.name,r.data.amount]),[['Stair carry',25]]);
+  await page.goto(base+'/dashboard/settings/company-types');await page.getByRole('heading',{name:'Company Types',exact:true}).waitFor();await page.getByLabel('Type',{exact:true}).fill('School');await page.getByRole('button',{name:'Add',exact:true}).click();await page.getByRole('cell',{name:'School',exact:true}).waitFor();
+  assert.equal((await ctx.request.delete(base+'/api/settings/records?id='+recId)).status(),200);
   await staffContext.close();await ctx.close();console.log('Quick pricing, no-write estimates, counter booking, tenant-role restrictions, export denial and card terminal guards passed.');
  }finally{await browser.close()}
 }
