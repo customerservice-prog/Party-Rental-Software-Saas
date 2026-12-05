@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import type { PaymentProviderProbe } from "@/lib/paymentProviderProbe";
 import { useCallback, useEffect, useState } from "react";
 
 type Org = { id: string; name: string; slug: string; planTier: string; status: string } | null;
@@ -17,6 +18,17 @@ const pct = (bp: number) => (bp / 100).toFixed(2) + "%";
 
 export default function MerchantServicesPage() {
   const [d, setD] = useState<Data | null>(null), [error, setError] = useState(""), [notice, setNotice] = useState(""), [busy, setBusy] = useState(false);
+  const [probe, setProbe] = useState<PaymentProviderProbe | null>(null), [checking, setChecking] = useState(false), [probeError, setProbeError] = useState("");
+  async function verifyProvider() {
+    setChecking(true); setProbe(null); setProbeError("");
+    try {
+      const response = await fetch("/api/admin/payments", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "provider.check" }), cache: "no-store" });
+      const body = await response.json();
+      if (!response.ok || !body.probe) throw Error("Could not complete the provider check.");
+      setProbe(body.probe);
+    } catch { setProbeError("Could not complete the provider check. Try again."); }
+    finally { setChecking(false); }
+  }
   const [feePct, setFeePct] = useState("0.25"), [feeFixed, setFeeFixed] = useState("0"), [confirm, setConfirm] = useState("");
   const load = useCallback(async () => { try { const r = await fetch("/api/admin/payments", { cache: "no-store" }), b = await r.json(); if (!r.ok) throw Error(b.error || "Could not load Merchant Services."); setD(b); if (b.feeSchedule) { setFeePct((b.feeSchedule.basisPoints / 100).toFixed(2)); setFeeFixed(String(b.feeSchedule.fixedCents)); } } catch (e) { setError(e instanceof Error ? e.message : "Could not load."); } }, []);
   useEffect(() => { void load(); }, [load]);
@@ -37,7 +49,28 @@ export default function MerchantServicesPage() {
     <section className="grid gap-4 xl:grid-cols-2">
       <div className="platform-panel"><div className="platform-panel-title"><div><p>PROCESSOR</p><h2>Stripe Connect readiness</h2></div></div>
         <ul className="space-y-1 text-sm">{[["Mode", p.mode ? (p.mode === "live" ? "Live" : "Test (sandbox)") : "Not configured"], ["Secret key", p.secretKey ? "Set" : "Missing"], ["Publishable key", p.publishableKey ? "Set" : "Missing"], ["Payments webhook", p.connectWebhook ? "Set" : "Missing"], ["Subscription webhook", p.subscriptionWebhook ? "Set" : "Missing"], ["Failed or rejected events (7 days)", String(p.failedEvents7d)]].map(([k, v]) => <li key={k} className="flex justify-between gap-3 border-b py-1.5 last:border-0"><span className="text-slate-600">{k}</span><b className={v === "Missing" || v === "Not configured" ? "text-red-700" : ""}>{v}</b></li>)}</ul>
-        <p className="mt-3 text-xs text-slate-500">Account configuration: no Stripe dashboard for merchants, Stripe-run verification and underwriting, Stripe-owned loss liability, Stripe fees paid by the merchant, direct charges. {ready ? "" : "Applications stay closed until keys and the payments webhook are set."}</p></div>
+        <p className="mt-3 text-xs text-slate-500">Account configuration: no Stripe dashboard for merchants, Stripe-run verification and underwriting, Stripe-owned loss liability, Stripe fees paid by the merchant, direct charges. {ready ? "" : "Applications stay closed until keys and the payments webhook are set."}</p>
+        <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3">
+          <button type="button" onClick={() => void verifyProvider()} disabled={checking} className="rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">{checking ? "Checking Stripe…" : "Verify payment provider"}</button>
+          <p className="mt-2 text-xs text-slate-600">Read-only: checks provider access, account capabilities and subscription prices. No charge or merchant application is created.</p>
+          {probeError && <p role="alert" className="mt-2 text-sm text-red-700">{probeError}</p>}
+          {probe && <div role="status" className="mt-3 text-sm">
+            <p className="font-semibold">Provider check · {probe.mode === "live" ? "Live" : probe.mode === "test" ? "Test" : "Not configured"}</p>
+            <p className="text-xs text-slate-500">{new Date(probe.checkedAt).toLocaleString()}</p>
+            <dl className="mt-2 space-y-1">
+              {[
+                ["Stripe platform connection", probe.account.replaceAll("_", " ")],
+                ["Platform card charges", probe.platformChargesEnabled === null ? "Unverified" : probe.platformChargesEnabled ? "Enabled" : "Disabled"],
+                ["Platform payouts", probe.platformPayoutsEnabled === null ? "Unverified" : probe.platformPayoutsEnabled ? "Enabled" : "Disabled"],
+                ["Connect account read", probe.connectRead.replaceAll("_", " ")],
+                ["Subscription prices", probe.subscriptionPrices === "unverified" || probe.subscriptionPrices === "not_configured" ? "Unverified" : probe.verifiedPriceCount + " / " + probe.expectedPriceCount + " verified"],
+                ["Payments signing secret format", probe.connectSigningSecretValid ? "Valid format" : "Missing or invalid"],
+                ["Subscription signing secret format", probe.subscriptionSigningSecretValid ? "Valid format" : "Missing or invalid"],
+              ].map(([label,value]) => <div key={label} className="flex flex-wrap justify-between gap-1 border-b border-slate-200 py-1"><dt className="text-slate-600">{label}</dt><dd className="font-semibold">{value}</dd></div>)}
+            </dl>
+            <p className="mt-2 text-xs text-amber-800">These checks do not establish merchant approval, webhook delivery, successful checkout or bank settlement. Each rental company must complete its own verification.</p>
+          </div>}
+        </div></div>
       <div className="platform-panel"><div className="platform-panel-title"><div><p>PRICING</p><h2>Approved Payments fee</h2></div></div>
         <p className="text-sm">{d.feeSchedule ? <>Current: <b data-testid="fee-current">{d.feeSchedule.label}</b> per successful payment (version {d.feeSchedule.version}, approved {new Date(d.feeSchedule.approvedAt).toLocaleDateString()}).</> : <b className="text-amber-800">No fee approved. Tenants cannot apply until you approve one.</b>}</p>
         <p className="mt-1 text-xs text-slate-500">Merchants also pay Stripe&apos;s standard card processing directly. Existing merchants keep the fee they accepted until they accept a new one.</p>

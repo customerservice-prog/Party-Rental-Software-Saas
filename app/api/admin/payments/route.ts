@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { checkPaymentProvider } from "@/lib/paymentProviderProbe";
 import { prisma } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
 import { requirePlatformAdmin, getPlatformAdminAccess } from "@/lib/admin";
@@ -46,6 +47,10 @@ export async function POST(request: Request) {
   const actor = (session.user as { id: string }).id;
   const body = await request.json().catch(() => ({})) as Record<string, unknown>;
   const action = String(body.action || "");
+
+  if (action === "provider.check") {
+    return NextResponse.json({ probe: await checkPaymentProvider() }, { headers: noStore });
+  }
 
   if (action === "fee.approve") {
     const role = await getPlatformAdminAccess(actor);
