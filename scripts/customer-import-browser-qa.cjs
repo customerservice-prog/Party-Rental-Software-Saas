@@ -40,6 +40,10 @@ async function main(){
    await page.goto(base+'/dashboard/customers/import');await page.getByRole('heading',{name:'Customer migration center'}).waitFor();
    otherToken=plan.token;await context.close();
   }
+  const limited=await db.tenantRole.create({data:{organizationId:orgs[0].id,name:'CSV limited staff',slug:'csv-limited-staff',permissions:['customers.view','customers.manage']}});
+  await db.user.create({data:{organizationId:orgs[0].id,name:'Limited import staff',username:'limited-import',password:hash,role:'staff',tenantRoleId:limited.id}});
+  const staffContext=await browser.newContext(),staffPage=await staffContext.newPage();await staffPage.goto(base+'/login?business='+orgs[0].slug);await staffPage.locator('input[autocomplete=username]').fill('limited-import');await staffPage.locator('input[type=password]').fill(password);await staffPage.getByRole('button',{name:'Sign in to my business'}).click();await staffPage.waitForURL('**/dashboard');
+  const staffRead=await staffContext.request.post(endpoint,{data:{action:'preview',csv}});assert.equal(staffRead.status(),403);await staffPage.goto(base+'/dashboard/customers/import');await staffPage.getByRole('heading',{name:'Owner access required'}).waitFor();await staffContext.close();
   assert.equal(await db.customer.count({where:{organizationId:orgs[0].id,email:'old@example.invalid'}}),0);
   console.log('Customer CSV import: isolated tenant previews, duplicate protection, stale plan rejection, and no order/message writes passed.');
  }finally{await browser.close()}

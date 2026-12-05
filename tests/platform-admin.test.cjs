@@ -360,7 +360,7 @@ test('overview reports all recorded payments less refunds and all eligible balan
   const page=load('app/dashboard/page.tsx',{
     '@/lib/tenant':{requireCurrentOrganization:async()=>({id:'tenant-1',timezone:'America/New_York',contactEmail:null,address:null,city:null,state:null,zip:null})},
     '@/lib/weather':{getOrganizationWeather:async()=>null},
-    '@/lib/prisma':{prisma:{item:{count:capture('items',8)},order:{fields:{totalAmount:totalField},findMany:capture('orders',[]),count:capture('count',4),aggregate:capture('balances',{_sum:{totalAmount:2000,amountPaid:1250}})},payment:{groupBy:capture('payments',[{type:'payment',_sum:{amount:1200}},{type:'refund',_sum:{amount:150}}]),findMany:capture('paymentHistory',[])},orderItem:{findMany:capture('popular',[])}}},
+    '@/lib/prisma':{prisma:{item:{count:capture('items',8)},order:{fields:{totalAmount:totalField},findMany:capture('orders',[]),count:capture('count',4),aggregate:capture('balances',{_sum:{totalAmount:2000,amountPaid:1250}})},payment:{groupBy:capture('payments',[{type:'payment',_sum:{amount:1200}},{type:'refund',_sum:{amount:150}}]),findMany:capture('paymentHistory',[])},orderItem:{findMany:capture('popular',[])},closedDate:{findMany:capture('closedDates',[{date:new Date('2026-09-20T00:00:00Z')}])},businessHours:{findMany:capture('businessHours',[{dayOfWeek:0,isClosed:true}])}}},
     './TenantSetupEntry':{__esModule:true,default:()=>null},'./HomeCalendar':{__esModule:true,default:()=>null},'./HomeTasks':{__esModule:true,default:()=>null},'./HomeWeather':{__esModule:true,default:()=>null},'./HomeScreen':{__esModule:true,default:()=>null},'./HomeMeetings':{__esModule:true,default:()=>null},'./BestSellersChart':{__esModule:true,default:()=>null},'./MonthlyPaymentsChart':{__esModule:true,default:()=>null},
   });
   const html=require('react-dom/server').renderToStaticMarkup(await page.default({searchParams:{}}));
@@ -368,6 +368,7 @@ test('overview reports all recorded payments less refunds and all eligible balan
   for(const query of queries)assert.equal(query.where.organizationId??query.where.order?.organizationId,'tenant-1');
   const balances=queries.find(q=>q.kind==='balances');assert.equal(balances.take,undefined);assert.deepEqual(balances.where.status.in,['active','confirmed','completed']);assert.equal(balances.where.amountPaid.lt,totalField);
   const payments=queries.find(q=>q.kind==='payments');assert.equal(payments.take,undefined);assert.ok(payments.where.createdAt.gte instanceof Date);
+  const calendar=queries.find(q=>q.kind==='orders');assert.ok(calendar.where.eventDate.lt instanceof Date);assert.ok(calendar.where.OR.some(x=>x.eventEndDate?.gte instanceof Date));assert.ok(queries.find(q=>q.kind==='closedDates').where.date.gte instanceof Date);assert.equal(queries.find(q=>q.kind==='businessHours').where.organizationId,'tenant-1');
 });
 
 test('order search supports full customer names, status, balance, and bounded pagination',async()=>{

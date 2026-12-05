@@ -37,7 +37,9 @@ async function main(){
   const edited=await ctx.request.patch(base+'/api/orders/'+actualManual.id,{data:{deliveryAddress:'13 Test Street, NY 00501'}});assert.equal(edited.status(),200,await edited.text());assert.equal((await edited.json()).order.deliveryFee,99);
   const pickup=await anonymous.request.post(url+'/api/checkout',{data:{...order,email:'pickup@example.invalid',deliveryType:'pickup',deliveryAddress:''}});assert.equal(pickup.status(),200,await pickup.text());assert.equal((await db.order.findUnique({where:{id:(await pickup.json()).orderId}})).deliveryFee,0);
   assert.equal(await db.payment.count({where:{organizationId:org.id}}),0);
-  await anonymous.close();await ctx.close();console.log('Delivery zones: owner controls, stale revision, tenant isolation, public and staff pricing, pickup and address repricing passed.');
+  const limited=await db.tenantRole.create({data:{organizationId:org.id,name:'Delivery limited staff',slug:'delivery-limited-staff',permissions:['orders.view','orders.manage','drivers.view']}});await db.user.create({data:{organizationId:org.id,name:'Limited delivery staff',username:'limited-delivery',password:hash,role:'staff',tenantRoleId:limited.id}});
+  const staffCtx=await browser.newContext(),staffPage=await staffCtx.newPage();await staffPage.goto(base+'/login?business='+org.slug);await staffPage.locator('input[autocomplete=username]').fill('limited-delivery');await staffPage.locator('input[type=password]').fill(password);await staffPage.getByRole('button',{name:'Sign in to my business'}).click();await staffPage.waitForURL('**/dashboard');assert.equal((await staffCtx.request.get(settings)).status(),403);assert.equal((await staffCtx.request.put(settings,{data:{policy,revision:savedData.revision}})).status(),403);await staffCtx.close();
+  await anonymous.close();await ctx.close();console.log('Delivery zones: owner controls, staff denial, stale revision, tenant isolation, public and staff pricing, pickup and address repricing passed.');
  }finally{await browser.close()}
 }
 main().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>db.$disconnect());

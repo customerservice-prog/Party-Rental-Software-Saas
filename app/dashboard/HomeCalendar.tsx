@@ -117,7 +117,7 @@ export default function HomeCalendar({year,month,orders,todayKey,closedDates=[],
           </select>
         </label>
       </div>
-      <div className="flex items-center gap-3 text-[11px] font-bold text-slate-500">
+      <div className="flex flex-wrap items-center gap-3 text-[11px] font-bold text-slate-500">
         <span>{filtered.length} order{filtered.length===1?"":"s"}</span>
         <span className="flex items-center gap-1"><i className="h-2.5 w-2.5 rounded-full bg-emerald-500"/>Delivery</span>
         <span className="flex items-center gap-1"><i className="h-2.5 w-2.5 rounded-full bg-rose-500"/>Customer pickup</span><span className="flex items-center gap-1"><i className="h-2.5 w-2.5 rounded-full bg-blue-500"/>Multi-day rental</span>
