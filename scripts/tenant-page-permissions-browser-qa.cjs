@@ -47,6 +47,19 @@ async function main(){
   const ownerContext=await browser.newContext(),ownerPage=await tenantLogin(ownerContext,a.org.slug,'owner');
   await ownerPage.getByText('Net Payments Today',{exact:true}).waitFor();await ownerPage.goto(base+'/dashboard/customers');await ownerPage.getByText('PRIVATE-ALPHA Record',{exact:true}).waitFor();assert.equal(await ownerPage.getByText('PRIVATE-BRAVO Record',{exact:true}).count(),0);
   assert.equal(await db.sentMessage.count({where:{organizationId:a.org.id}}),0);
+  // Website inquiries: a visitor's question reaches only that company's inbox.
+  const visitor=await browser.newContext(),vp=await visitor.newPage();await vp.goto(base+'/t/'+b.org.slug+'/inquiry');
+  await vp.getByLabel('Name').fill('Visitor Bravo');await vp.getByLabel('Email').fill('visitor-bravo@example.invalid');await vp.getByLabel('Your question').fill('Do you have a 20x40 tent for June?');
+  await vp.getByRole('button',{name:'Send question'}).click();await vp.getByText('Thanks, your question was sent.').waitFor();
+  const trap=await visitor.request.post(base+'/t/'+b.org.slug+'/api/storefront/inquiries',{data:{requestId:'11111111-1111-4111-8111-111111111111',name:'Bot',email:'bot@example.invalid',message:'Buy cheap things now please',website:'spam'}});assert.equal(trap.status(),400);
+  assert.equal((await visitor.request.post(base+'/t/'+b.org.slug+'/api/storefront/inquiries',{data:{requestId:'22222222-2222-4222-8222-222222222222',name:'X',email:'x@example.invalid',message:'short'}})).status(),400);
+  await visitor.close();
+  const saved=await db.websiteInquiry.findMany({where:{organizationId:{in:[a.org.id,b.org.id]}}});assert.equal(saved.length,1);assert.equal(saved[0].organizationId,b.org.id);
+  await ownerPage.goto(base+'/dashboard/inquiries');await ownerPage.getByTestId('website-inquiries').waitFor();assert.equal(await ownerPage.getByText('Visitor Bravo').count(),0,'another company never sees the inquiry');
+  assert.equal((await ownerContext.request.patch(base+'/api/inquiries',{data:{id:saved[0].id,reviewed:true}})).status(),404);
+  const bravoOwner=await browser.newContext(),bp=await tenantLogin(bravoOwner,b.org.slug,'owner');await bp.goto(base+'/dashboard/inquiries');await bp.getByText('Visitor Bravo').waitFor();
+  await bp.getByRole('button',{name:'Mark reviewed'}).click();await bp.getByRole('button',{name:'Mark new'}).waitFor();assert.equal((await db.websiteInquiry.findUniqueOrThrow({where:{id:saved[0].id}})).status,'reviewed');await bravoOwner.close();
+  assert.equal(await db.sentMessage.count({where:{organizationId:b.org.id}}),0,'an inquiry never sends messages');
   await ownerContext.close();console.log('Tenant page isolation: restricted staff, live role changes, support-as-staff, cross-company order IDs and owner access verified.');
  }finally{await browser.close()}
 }
