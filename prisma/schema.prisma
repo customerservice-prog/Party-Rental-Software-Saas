@@ -976,6 +976,21 @@ model MerchantCharge {
   @@index([paymentIntentId])
 }
 
+// A rental customer's payment profile on the rental company's own merchant
+// account (for saved cards). Card details live only at Stripe.
+model MerchantCustomer {
+  id               String   @id @default(cuid())
+  organizationId   String
+  customerId       String
+  stripeAccountId  String
+  stripeCustomerId String
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@unique([organizationId, customerId, stripeAccountId])
+  @@index([stripeCustomerId])
+}
+
 model MerchantDispute {
   id              String    @id
   organizationId  String

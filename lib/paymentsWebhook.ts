@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type Stripe from "stripe";
 import { prisma } from "./prisma";
 import { deriveMerchantStatus, merchantSyncFields, stripeKeyMode } from "./merchantPayments";
+import { isStaffCardKind } from "./virtualTerminal";
 
 // Events from Party Rental CRM Payments merchant accounts (Connect webhook).
 // Every event is tied to exactly one merchant account (event.account) and is
@@ -58,6 +59,15 @@ export async function handleMerchantEvent(event: Stripe.Event, merchant: Merchan
       await recordCardPayment(merchant.organizationId, accountId, session, event.livemode);
       return;
     }
+    case "payment_intent.succeeded": {
+      // Staff card payments (virtual terminal / saved card). Checkout-session
+      // payments are recorded from their session event above, never twice.
+      const intent = event.data.object as Stripe.PaymentIntent;
+      if (!isStaffCardKind(intent.metadata?.paymentKind)) return;
+      if (intent.metadata?.organizationId !== merchant.organizationId) throw new PaymentsEventError("tenant_mismatch");
+      await recordIntentPayment(merchant.organizationId, accountId, intent, event.livemode);
+      return;
+    }
     case "charge.refunded": {
       const charge = event.data.object as Stripe.Charge;
       await recordRefund(merchant.organizationId, accountId, charge);
@@ -88,30 +98,40 @@ export async function handleMerchantEvent(event: Stripe.Event, merchant: Merchan
   }
 }
 
+type StripePayment = { orderId: string | null; chargeId: string; paymentIntentId: string | null; amountCents: number; feeCents: number; currency: string; kind: string; liveMode: boolean; externalReference: string; source: Record<string, string> };
+
 async function recordCardPayment(organizationId: string, accountId: string, session: Stripe.Checkout.Session, liveMode: boolean) {
-  const orderId = session.metadata?.orderId || null;
-  const amountCents = session.amount_total || 0;
-  if (amountCents <= 0) return;
   const paymentIntentId = typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id || null;
-  const fee = Math.max(0, Math.min(amountCents, Number(session.metadata?.applicationFeeCents) || 0));
-  const kind = session.metadata?.paymentKind || "card_payment";
+  const amountCents = session.amount_total || 0;
+  await recordStripePayment(organizationId, accountId, { orderId: session.metadata?.orderId || null, chargeId: paymentIntentId || session.id, paymentIntentId, amountCents, feeCents: Number(session.metadata?.applicationFeeCents) || 0, currency: session.currency || "usd", kind: session.metadata?.paymentKind || "card_payment", liveMode, externalReference: `stripe:checkout:${session.id}`, source: { sessionId: session.id } });
+}
+
+// Also called right after staff confirm a card, so the order updates without
+// waiting for the webhook; whichever arrives second is a no-op.
+export async function recordIntentPayment(organizationId: string, accountId: string, intent: Stripe.PaymentIntent, liveMode: boolean) {
+  if (intent.status !== "succeeded" || !isStaffCardKind(intent.metadata?.paymentKind) || intent.metadata?.organizationId !== organizationId) return;
+  await recordStripePayment(organizationId, accountId, { orderId: intent.metadata?.orderId || null, chargeId: intent.id, paymentIntentId: intent.id, amountCents: intent.amount_received || 0, feeCents: intent.application_fee_amount || 0, currency: intent.currency || "usd", kind: intent.metadata.paymentKind, liveMode, externalReference: `stripe:payment_intent:${intent.id}`, source: { paymentIntentId: intent.id, chargedBy: intent.metadata?.chargedBy || "" } });
+}
+
+async function recordStripePayment(organizationId: string, accountId: string, p: StripePayment) {
+  const { orderId, amountCents, kind } = p;
+  if (amountCents <= 0) return;
+  const fee = Math.max(0, Math.min(amountCents, p.feeCents));
   await prisma.$transaction(async (tx: Tx) => {
-    await tx.$executeRawUnsafe(`SELECT pg_advisory_xact_lock(hashtext($1))`, `payment:${organizationId}:${orderId || session.id}`);
-    const chargeId = paymentIntentId || session.id;
-    const known = await tx.merchantCharge.findUnique({ where: { id: chargeId }, select: { organizationId: true } });
+    await tx.$executeRawUnsafe(`SELECT pg_advisory_xact_lock(hashtext($1))`, `payment:${organizationId}:${orderId || p.chargeId}`);
+    const known = await tx.merchantCharge.findUnique({ where: { id: p.chargeId }, select: { organizationId: true } });
     if (known && known.organizationId !== organizationId) throw new PaymentsEventError("tenant_mismatch");
-    if (!known) await tx.merchantCharge.create({ data: { id: chargeId, organizationId, stripeAccountId: accountId, orderId, paymentIntentId, amountCents, applicationFeeCents: fee, currency: session.currency || "usd", kind, liveMode } });
+    if (!known) await tx.merchantCharge.create({ data: { id: p.chargeId, organizationId, stripeAccountId: accountId, orderId, paymentIntentId: p.paymentIntentId, amountCents, applicationFeeCents: fee, currency: p.currency, kind, liveMode: p.liveMode } });
     if (!orderId) return;
-    const externalReference = `stripe:checkout:${session.id}`;
-    const existing = await tx.payment.findFirst({ where: { organizationId, externalReference }, select: { id: true } });
+    const existing = await tx.payment.findFirst({ where: { organizationId, externalReference: p.externalReference }, select: { id: true } });
     if (existing) return;
     const order = await tx.order.findFirst({ where: { id: orderId, organizationId } });
     if (!order) return;
     const paid = dollars(amountCents);
-    await tx.payment.create({ data: { organizationId, orderId: order.id, amount: paid, type: "payment", method: "card", tip: 0, note: "Party Rental CRM Payments · " + kind.replaceAll("_", " "), recordedBy: "Stripe", externalReference } });
+    await tx.payment.create({ data: { organizationId, orderId: order.id, amount: paid, type: "payment", method: "card", tip: 0, note: "Party Rental CRM Payments · " + kind.replaceAll("_", " "), recordedBy: "Stripe", externalReference: p.externalReference } });
     const nextStatus = ["pending", "quote", "incomplete"].includes(order.status.toLowerCase()) ? "confirmed" : order.status;
     await tx.order.update({ where: { id: order.id }, data: { amountPaid: Math.min(order.totalAmount, dollars(cents(order.amountPaid) + amountCents)), status: nextStatus } });
-    await tx.auditLog.create({ data: { organizationId, action: "payment.stripe.completed", performedBy: "stripe", details: JSON.stringify({ orderId: order.id, sessionId: session.id, amountCents, applicationFeeCents: fee, paymentKind: kind }) } });
+    await tx.auditLog.create({ data: { organizationId, action: "payment.stripe.completed", performedBy: "stripe", details: JSON.stringify({ orderId: order.id, ...p.source, amountCents, applicationFeeCents: fee, paymentKind: kind }) } });
   }, { isolationLevel: "Serializable" });
 }
 

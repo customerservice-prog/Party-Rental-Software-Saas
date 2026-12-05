@@ -61,6 +61,9 @@ export async function DELETE(request: NextRequest, { params: paramsPromise }: { 
       if (!order) throw new Error("ORDER_NOT_FOUND");
       const payment = await tx.payment.findFirst({ where: { id: paymentId, orderId: order.id, organizationId: organization.id } });
       if (!payment) throw new Error("PAYMENT_NOT_FOUND");
+      // Card payments processed by Party Rental CRM Payments mirror real money
+      // at Stripe; they change only through a refund, never by deleting the row.
+      if (payment.externalReference?.startsWith("stripe:")) throw new Error("PROCESSOR_PAYMENT");
       await tx.payment.delete({ where: { id: payment.id } });
       const delta = payment.type === "refund" ? payment.amount : -payment.amount;
       const amountPaid = Math.max(0, Math.round((order.amountPaid + delta) * 100) / 100);
@@ -72,6 +75,7 @@ export async function DELETE(request: NextRequest, { params: paramsPromise }: { 
   } catch (err) {
     if (err instanceof Error && err.message === "ORDER_NOT_FOUND") return NextResponse.json({ error: "Order not found" }, { status: 404 });
     if (err instanceof Error && err.message === "PAYMENT_NOT_FOUND") return NextResponse.json({ error: "Payment not found" }, { status: 404 });
+    if (err instanceof Error && err.message === "PROCESSOR_PAYMENT") return NextResponse.json({ error: "Card payments processed through Party Rental CRM Payments can't be deleted. Refund them in Payments instead." }, { status: 409 });
     throw err;
   }
 }
