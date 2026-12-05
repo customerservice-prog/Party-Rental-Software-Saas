@@ -47,7 +47,7 @@ export default function SupportWorkspace({organizationId,role}:{organizationId:s
     setBusy(true);setError("");setNotice("");
     try{const r=await fetch("/api/admin/organizations/"+organizationId+"/support",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
     const d=await r.json().catch(()=>({}));
-    if(!r.ok)setError(d.error||"Support action failed.");else{setNotice("Support action completed.");await load()}
+    if(!r.ok||!d.success){setError(d.error||"Support action failed.");return false;}setNotice("Support action completed.");await load()
     return r.ok;
     }catch{setError("Could not confirm the action. Refresh before retrying.");return false;}finally{setBusy(false)}
   }
@@ -57,11 +57,9 @@ export default function SupportWorkspace({organizationId,role}:{organizationId:s
     if(await action({action:"note.create",body:note})){setNote("")}
   }
 
-  async function resetPassword(user:TenantUser){
-    const password=prompt("Enter a temporary password (12+ characters) for "+user.username+". The user will be flagged to change it.");
-    if(!password)return;
-    await action({action:"user.reset_password",userId:user.id,password});
-  }
+  const[resetUser,setResetUser]=useState<TenantUser|null>(null),[temporaryPassword,setTemporaryPassword]=useState("");
+  function resetPassword(user:TenantUser){setTemporaryPassword("");setResetUser(user);}
+  async function confirmReset(){if(!resetUser||temporaryPassword.length<12||busy)return;if(await action({action:"user.reset_password",userId:resetUser.id,password:temporaryPassword})){setResetUser(null);setTemporaryPassword("");}}
 
   if(!organization)return <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-400">{error||"Loading tenant support workspace…"}</div>;
 
@@ -91,6 +89,7 @@ export default function SupportWorkspace({organizationId,role}:{organizationId:s
       ].map(([a,b,c])=><div key={a} className="support-metric"><span className="platform-action-icon"><Icon name={a==="Setup progress"?"check":a==="Users"?"users":a==="Message failures"?"mail":"shield"}/></span><div className="text-[9px] font-black uppercase tracking-wide text-slate-400">{a}</div><div className="mt-2 text-3xl font-black">{b}</div><div className="mt-1 text-[11px] text-slate-400">{c}</div></div>)}
     </section>
 
+    {resetUser&&<section className="platform-panel border-amber-300" aria-label="Review password reset"><div className="platform-panel-title"><div><p>CONFIRM ACCOUNT ACTION</p><h2>Reset password for {resetUser.name}</h2><small>The user must change this temporary password at their next sign-in. Existing sessions are revoked.</small></div></div><label className="block text-sm font-semibold">Temporary password<input type="password" autoComplete="new-password" value={temporaryPassword} onChange={e=>setTemporaryPassword(e.target.value)} className="mt-2 block w-full rounded-lg border p-3" minLength={12} placeholder="At least 12 characters"/></label><div className="mt-4 flex flex-wrap gap-2"><button type="button" disabled={busy||temporaryPassword.length<12} onClick={confirmReset} className="rounded-lg bg-blue-700 px-4 py-3 text-sm font-semibold text-white disabled:opacity-40">Confirm password reset</button><button type="button" disabled={busy} onClick={()=>{setResetUser(null);setTemporaryPassword("");}} className="rounded-lg border bg-white px-4 py-3 text-sm font-semibold">Cancel</button></div></section>}
     <section className="support-dashboard-grid">
       <div id="support-users" className="platform-panel support-users-panel">
         <div className="border-b border-slate-100 px-5 py-4"><h2 className="text-sm font-black">Tenant users</h2><p className="mt-0.5 text-[11px] text-slate-400">View the account as this user, manage access, or transfer account ownership. Tenant view lasts 20 minutes.</p></div>
