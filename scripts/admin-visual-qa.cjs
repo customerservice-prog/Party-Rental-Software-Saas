@@ -126,7 +126,7 @@ async function main(){
    await page.getByRole('link',{name:'Daily shortcut: Walk-in Order'}).waitFor();
    await page.getByRole('link',{name:'Daily shortcut: Quick Price'}).waitFor();
    await page.getByRole('link',{name:'Open Employee Hub',exact:true}).waitFor();
-   await page.getByRole('option',{name:'Pickup from event',exact:true}).count().then(n=>assert.equal(n,1));
+   assert.equal(await page.locator('select[aria-label="Calendar job type"] option[value="collection"]').textContent(),'Pickup from event');
    const allTools=page.locator('details').filter({hasText:'All tools'});
    await allTools.locator('summary').click();
    await allTools.getByRole('link',{name:'Orders',exact:true}).waitFor();
