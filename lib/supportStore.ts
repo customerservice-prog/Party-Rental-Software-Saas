@@ -66,7 +66,7 @@ export async function tenantTicketDetail(ticketId: string, organizationId: strin
   return {
     ticket: {
       id: ticket.id, number: ticket.number, subject: ticket.subject, category: ticket.category, area: ticket.area, priority: ticket.priority,
-      status: ticket.status, createdByName: ticket.createdByName, createdByUserId: ticket.createdByUserId, createdAt: ticket.createdAt, updatedAt: ticket.updatedAt,
+      status: ticket.status, createdByName: ticket.createdByName, openedByStaff: ticket.openedByStaff, createdByUserId: ticket.createdByUserId, createdAt: ticket.createdAt, updatedAt: ticket.updatedAt,
       resolvedAt: ticket.resolvedAt, closedAt: ticket.closedAt, satisfaction: ticket.satisfaction, satisfactionComment: ticket.satisfactionComment, tenantUnread: ticket.tenantUnread,
     },
     messages: messages.map((m) => ({ ...m, authorName: m.authorType === "staff" ? m.authorName + " · Party Rental CRM Support" : m.authorName, attachments: attachments.filter((a) => a.messageId === m.id) })),

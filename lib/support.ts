@@ -119,13 +119,14 @@ function median(values: number[]) {
   return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
 }
 
-export type MetricTicket = { status: string; priority: string; category: string; assignedToUserId: string | null; staffUnread: boolean; createdAt: Date; firstResponseAt: Date | null; resolvedAt: Date | null; lastTenantMessageAt: Date | null; lastStaffMessageAt: Date | null; satisfaction: number | null; reopenCount: number };
+export type MetricTicket = { status: string; priority: string; category: string; assignedToUserId: string | null; staffUnread: boolean; createdAt: Date; firstResponseAt: Date | null; resolvedAt: Date | null; lastTenantMessageAt: Date | null; lastStaffMessageAt: Date | null; satisfaction: number | null; reopenCount: number; openedByStaff?: boolean };
 
 // Computed only from recorded tickets; nothing is estimated.
 export function supportMetrics(tickets: MetricTicket[], now = Date.now()) {
   const windowStart = now - 30 * 86400000;
   const recent = tickets.filter((t) => t.createdAt.getTime() >= windowStart);
-  const firstResponses = recent.filter((t) => t.firstResponseAt).map((t) => t.firstResponseAt!.getTime() - t.createdAt.getTime());
+  // Tickets support opened on a tenant's behalf start with a staff message, so they have no response time to measure.
+  const firstResponses = recent.filter((t) => t.firstResponseAt && !t.openedByStaff).map((t) => t.firstResponseAt!.getTime() - t.createdAt.getTime());
   const resolutions = recent.filter((t) => t.resolvedAt).map((t) => t.resolvedAt!.getTime() - t.createdAt.getTime());
   const rated = recent.filter((t) => typeof t.satisfaction === "number");
   const categories = new Map<string, number>();
