@@ -7,6 +7,7 @@ import { storefrontHiddenFromPublic } from "@/lib/storefrontVisibility";
 import { prisma } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
 import { getAvailableQuantity, getPhysicalAvailableQuantityWithClient, getItemBookingRestriction } from "@/lib/availability";
+import { findDoNotRentMatch, recordBlockedAttempt } from "@/lib/doNotRent";
 import { getInventoryResourceIds, getRequestedResourceDemand } from "@/lib/packages";
 
 const DEFAULT_TERMS="By signing below, you agree to the rental company's rental terms and accept financial responsibility for the rented equipment during the rental period.";
@@ -58,8 +59,9 @@ export async function POST(request:NextRequest){
   const itemMap=new Map(items.map(i=>[i.id,i]));
   for(const line of lines){const item=itemMap.get(line.itemId)!;const restriction=getItemBookingRestriction(item,rangeStart);if(restriction)return NextResponse.json({error:restriction},{status:409});const available=await getAvailableQuantity(organization.id,item.id,item.quantity,rangeStart,rangeEnd);if(line.quantity>available)return NextResponse.json({error:available>0?`Only ${available} unit(s) of ${item.name} are available for those dates`:`${item.name} is fully booked for those dates`},{status:409});}
 
-  const restrictionClauses:Array<Record<string,unknown>>=[{email:{equals:email,mode:"insensitive"}}];if(phone)restrictionClauses.push({phone});if(deliveryAddress)restrictionClauses.push({address:{equals:deliveryAddress,mode:"insensitive"}});
-  const blocked=await prisma.doNotRentRestriction.findFirst({where:{organizationId:organization.id,isActive:true,OR:restrictionClauses as never}});if(blocked)return NextResponse.json({error:"We're unable to complete this booking online. Please contact us directly."},{status:403});
+  // Formatting-insensitive match (phone digits, address punctuation); the customer is never told which detail matched.
+  const blocked=await findDoNotRentMatch(prisma,organization.id,{email,phone,address:deliveryAddress});
+  if(blocked){await recordBlockedAttempt(organization.id,blocked.restriction.id,"checkout",{name:(firstName+" "+lastName).trim(),email,phone,address:deliveryAddress});return NextResponse.json({error:"We're unable to complete this booking online. Please contact us directly."},{status:403});}
 
   const selectedAddons:AddonRow[]=[];
   for(const line of lines){for(const addon of allAddons.filter(a=>a.itemId===line.itemId)){if(addon.isRequired||line.addonIds.includes(addon.id))selectedAddons.push(addon);}}
