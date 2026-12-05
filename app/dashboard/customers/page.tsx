@@ -1,3 +1,5 @@
+import {readTenantPageAccess,allowsTenantPage} from "@/lib/authz";
+import TenantPageDenied from "../components/TenantPageDenied";
 import Link from "next/link";
 import {requireCurrentOrganization} from "@/lib/tenant";
 import {prisma} from "@/lib/prisma";
@@ -11,6 +13,7 @@ const ts=(date:Date|null|undefined)=>date?date.getTime():0;
 export default async function CustomersPage({searchParams:searchParamsPromise}:{searchParams:Promise<{q?:string;from?:string;to?:string;page?:string}>}){
   const searchParams=await searchParamsPromise;
   const org=await requireCurrentOrganization();
+  if(!allowsTenantPage(await readTenantPageAccess(org.id),"customers.view"))return <TenantPageDenied/>;
   const q=searchParams.q?.trim().slice(0,200)||"",from=searchParams.from?.trim()||"",to=searchParams.to?.trim()||"";
   const dateFilter:{gte?:Date;lte?:Date}={};
   if(from&&!isNaN(+new Date(from)))dateFilter.gte=new Date(from);

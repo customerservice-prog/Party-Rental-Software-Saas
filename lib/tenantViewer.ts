@@ -26,7 +26,7 @@ export async function resolveTenantViewer(authenticated: AuthenticatedUser | und
     select: {
       id: true, organizationId: true, name: true, username: true, role: true,
       forcePasswordReset: true, sessionVersion: true,
-      tenantRole: { select: { name: true, permissions: true } },
+      tenantRole: { select: { name: true, permissions: true, isActive: true, organizationId: true } },
       organization: { select: { status: true } },
     },
   });

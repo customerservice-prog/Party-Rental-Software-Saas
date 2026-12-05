@@ -1,3 +1,5 @@
+import {readTenantPageAccess,allowsTenantPage} from "@/lib/authz";
+import TenantPageDenied from "../../../components/TenantPageDenied";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireCurrentOrganization } from "@/lib/tenant";
@@ -8,6 +10,7 @@ export default async function OrderReturnPage({params: paramsPromise}:{params:Pr
   const params = await paramsPromise;
 
   const organization=await requireCurrentOrganization();
+  if(!allowsTenantPage(await readTenantPageAccess(organization.id),"inventory.manage","orders.view"))return <TenantPageDenied/>;
   const order=await prisma.order.findFirst({
     where:{id:params.orderId,organizationId:organization.id},
     include:{customer:true},

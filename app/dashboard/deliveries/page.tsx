@@ -1,3 +1,5 @@
+import {readTenantPageAccess,allowsTenantPage} from "@/lib/authz";
+import TenantPageDenied from "../components/TenantPageDenied";
 import Link from "next/link";
 import {requireCurrentOrganization} from "@/lib/tenant";
 import {prisma} from "@/lib/prisma";
@@ -22,6 +24,7 @@ function queryHref(month:number,year:number,date?:string,type="all",status="acti
 export default async function DeliveriesPage({searchParams:searchParamsPromise}:{searchParams:Promise<{month?:string;year?:string;date?:string;type?:string;status?:string}>}){
   const searchParams=await searchParamsPromise;
   const organization=await requireCurrentOrganization();
+  if(!allowsTenantPage(await readTenantPageAccess(organization.id),"drivers.view"))return <TenantPageDenied/>;
   const now=new Date();
   const parsedMonth=Number(searchParams.month);
   const parsedYear=Number(searchParams.year);

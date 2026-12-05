@@ -2,7 +2,7 @@ import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import { authOptions } from "./auth";
 import { prisma } from "./prisma";
-import { PermissionCode, roleHasPermission } from "./permissions";
+import { PermissionCode, roleHasPermission, normalizeRolePermissions } from "./permissions";
 import { resolveTenantViewer } from "./tenantViewer";
 
 // Minimal shape of the fields we stash on the session user in lib/auth.ts's
@@ -92,13 +92,34 @@ export async function requirePermission(
   const user = await requireStaffSession(organizationId);
   if (user.role === "owner") return user;
 
-  const dbUser = await prisma.user.findUnique({
-    where: { id: user.effectiveUserId ?? user.id },
-    include: { tenantRole: true },
-  });
-  const permissions = (dbUser?.tenantRole?.permissions as string[] | undefined) ?? [];
+  const permissions = await readStaffPermissionCodes(user);
   if (!roleHasPermission(user.role, permissions, code)) {
     throw new AuthzError("You don't have permission to do this.", 403);
   }
   return user;
+}
+
+// Use the current assigned role rather than trusting stale JWT grants or
+// permissions from a disabled role or a role owned by another tenant.
+async function readStaffPermissionCodes(user:SessionUser):Promise<PermissionCode[]> {
+ const dbUser=await prisma.user.findUnique({
+  where:{id:user.effectiveUserId??user.id},
+  include:{tenantRole:true},
+ });
+ if(!dbUser||!dbUser.isActive||dbUser.role!=="staff"||dbUser.organizationId!==user.organizationId)return [];
+ const role=dbUser.tenantRole;
+ if(!role||!role.isActive||role.organizationId!==user.organizationId)return [];
+ return normalizeRolePermissions(role.permissions);
+}
+export type TenantPageAccess={owner:boolean;permissions:readonly PermissionCode[]};
+export async function readTenantPageAccess(organizationId:string):Promise<TenantPageAccess|null>{
+ try{
+  const user=await requireStaffSession(organizationId);
+  if(user.role==="owner")return {owner:true,permissions:[]};
+  if(user.role!=="staff")return null;
+  return {owner:false,permissions:await readStaffPermissionCodes(user)};
+ }catch(err){if(err instanceof AuthzError)return null;throw err}
+}
+export function allowsTenantPage(access:TenantPageAccess|null,...codes:PermissionCode[]){
+ return Boolean(access&&(access.owner||codes.every(code=>access.permissions.includes(code))));
 }

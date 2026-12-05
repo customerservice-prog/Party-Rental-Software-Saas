@@ -1,3 +1,5 @@
+import {readTenantPageAccess,allowsTenantPage} from "@/lib/authz";
+import TenantPageDenied from "../components/TenantPageDenied";
 import Link from "next/link";
 import {requireCurrentOrganization} from "@/lib/tenant";
 import {prisma} from "@/lib/prisma";
@@ -7,7 +9,9 @@ import {StatusBadge,money,eventDateLabel} from "../components/TenantUI";
 
 export default async function OrdersPage({searchParams:searchParamsPromise}:{searchParams:Promise<{status?:string;q?:string;page?:string;balance?:string}>}){
  const searchParams=await searchParamsPromise;
- const org=await requireCurrentOrganization(),q=searchParams.q?.trim().slice(0,200)||"";
+ const org=await requireCurrentOrganization();
+ if(!allowsTenantPage(await readTenantPageAccess(org.id),"orders.view"))return <TenantPageDenied/>;
+ const q=searchParams.q?.trim().slice(0,200)||"";
  const status=ORDER_STATUSES.includes(searchParams.status as any)?searchParams.status!:"";
  const unpaid=searchParams.balance==="unpaid";
  const where={organizationId:org.id,...orderSearchWhere(q),...(status?orderStatusWhere(status):unpaid?{status:{in:["active","confirmed","completed"]}}:{}),...(unpaid?{amountPaid:{lt:prisma.order.fields.totalAmount}}:{})};
