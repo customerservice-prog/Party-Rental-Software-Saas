@@ -40,7 +40,26 @@ async function main(){
   const staffEstimate=await staffContext.request.post(base+'/api/orders',{data:{action:'preview',...input,items:[{itemId:item.id,quantity:1}]}});assert.equal(staffEstimate.status(),200,await staffEstimate.text());
   const staffCreate=await staffContext.request.post(base+'/api/orders',{data:{...input,items:[{itemId:item.id,quantity:1}],customerId:order.customerId,status:'quote'}});assert.equal(staffCreate.status(),403);
   assert.equal(await db.order.count({where:{organizationId:org.id}}),1);assert.equal(await db.sentMessage.count({where:{organizationId:org.id}}),0);
-  await staffContext.close();await ctx.close();console.log('Quick pricing, no-write estimates, counter booking, tenant-role restrictions and export denial passed.');
+  // Card terminal: hidden until Party Rental CRM Payments opens; charging needs payments.charge, a same-site origin and a balance due.
+  const cardApi=base+'/api/orders/'+order.id+'/card-payment',cardBody={amount:10,idempotencyKey:'ci-card-attempt-0000000001'};
+  const cardStatus=await ctx.request.get(cardApi);assert.equal(cardStatus.status(),200);assert.equal((await cardStatus.json()).reason,'platform_not_ready');
+  await page.reload();await page.locator('#payment-history').waitFor();await page.waitForTimeout(500);assert.equal(await page.getByTestId('card-terminal').count(),0);
+  for(const [method,url,data] of [['post',cardApi,cardBody],['post',cardApi+'/confirm',{paymentIntentId:'pi_ciFixture123'}],['delete',base+'/api/orders/'+order.id+'/saved-cards?paymentMethodId=pm_ciFixture123',undefined]])assert.equal((await staffContext.request[method](url,data?{data}:{})).status(),403,'staff without payments.charge: '+url);
+  assert.equal((await ctx.request.post(cardApi,{data:cardBody,headers:{origin:'https://attacker.example'}})).status(),403);
+  assert.equal((await ctx.request.post(cardApi,{data:{...cardBody,amount:500}})).status(),400);
+  const notReady=await ctx.request.post(cardApi,{data:cardBody});assert.equal(notReady.status(),409);assert.equal((await notReady.json()).code,'tenant_payments_not_ready');
+  assert.equal(await db.auditLog.count({where:{organizationId:org.id,action:'payments.card.attempt'}}),0,'no attempt is claimed before payments open');
+  const processed=await db.payment.create({data:{organizationId:org.id,orderId:order.id,amount:10,type:'payment',method:'card',tip:0,recordedBy:'Stripe',externalReference:'stripe:payment_intent:pi_ciFixture123'}});
+  const removeProcessed=await ctx.request.delete(base+'/api/orders/'+order.id+'/payments?paymentId='+processed.id);assert.equal(removeProcessed.status(),409);assert.ok(await db.payment.findUnique({where:{id:processed.id}}));await db.payment.delete({where:{id:processed.id}});
+  // Friendly settings lists: owner-managed, tenant-scoped, validated.
+  const rec=await ctx.request.post(base+'/api/settings/records',{data:{kind:'special-request-fees',name:'Stair carry',data:{amount:25}}});assert.equal(rec.status(),201,await rec.text());const recId=(await rec.json()).record.id;
+  assert.equal((await ctx.request.post(base+'/api/settings/records',{data:{kind:'special-request-fees',name:'Bad',data:{amount:-5}}})).status(),400);
+  assert.equal((await ctx.request.post(base+'/api/settings/records',{data:{kind:'special-request-fees',name:'X',data:{amount:1}},headers:{origin:'https://attacker.example'}})).status(),403);
+  assert.equal((await staffContext.request.get(base+'/api/settings/records?kind=special-request-fees')).status(),403);
+  assert.deepEqual((await (await ctx.request.get(base+'/api/settings/records?kind=special-request-fees')).json()).records.map(r=>[r.name,r.data.amount]),[['Stair carry',25]]);
+  await page.goto(base+'/dashboard/settings/company-types');await page.getByRole('heading',{name:'Company Types',exact:true}).waitFor();await page.getByLabel('Type',{exact:true}).fill('School');await page.getByRole('button',{name:'Add',exact:true}).click();await page.getByRole('cell',{name:'School',exact:true}).waitFor();
+  assert.equal((await ctx.request.delete(base+'/api/settings/records?id='+recId)).status(),200);
+  await staffContext.close();await ctx.close();console.log('Quick pricing, no-write estimates, counter booking, tenant-role restrictions, export denial and card terminal guards passed.');
  }finally{await browser.close()}
 }
 main().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>db.$disconnect());

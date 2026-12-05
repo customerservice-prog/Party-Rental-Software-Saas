@@ -2,6 +2,7 @@
 
 import { useEffect, useState, FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import CardTerminal from "./CardTerminal";
 
 type Payment = {
   id: string;
@@ -12,7 +13,12 @@ type Payment = {
   note: string | null;
   recordedBy: string | null;
   createdAt: string;
+  externalReference?: string | null;
 };
+
+// Payments recorded from Party Rental CRM Payments mirror real card activity
+// and change only through a refund.
+const processed = (p: Payment) => Boolean(p.externalReference?.startsWith("stripe:"));
 
 const METHODS = [
   { value: "card", label: "Card" },
@@ -93,6 +99,7 @@ export default function OrderPayments({ orderId }: { orderId: string }) {
 
   return (
     <div>
+      <CardTerminal orderId={orderId} onPaid={async () => { await load(); router.refresh(); }} />
       <form onSubmit={handleSubmit} className="flex flex-wrap gap-2 mb-4 items-end">
         <div>
           <label className="text-xs text-gray-400 block mb-1">Type</label>
@@ -191,12 +198,16 @@ export default function OrderPayments({ orderId }: { orderId: string }) {
                 <td className="py-2">{p.recordedBy || "-"}</td>
                 <td className="py-2 text-gray-500">{p.note || "-"}</td>
                 <td className="py-2">
-                  <button
-                    onClick={() => handleDelete(p.id)}
-                    className="text-xs text-red-600 hover:underline"
-                  >
-                    Delete
-                  </button>
+                  {processed(p) ? (
+                    <span className="text-xs text-slate-400" title="Refund card payments in Payments">Card processed</span>
+                  ) : (
+                    <button
+                      onClick={() => handleDelete(p.id)}
+                      className="text-xs text-red-600 hover:underline"
+                    >
+                      Delete
+                    </button>
+                  )}
                 </td>
               </tr>
             ))}

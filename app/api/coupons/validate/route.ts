@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireCurrentOrganization } from "@/lib/tenant";
+import { getCurrentOrganization } from "@/lib/tenant";
+import { storefrontHiddenFromPublic } from "@/lib/storefrontVisibility";
 import { prisma } from "@/lib/prisma";
 
 // Public-facing coupon validation used by the checkout page to preview a
@@ -7,7 +8,8 @@ import { prisma } from "@/lib/prisma";
 // valid and its discount terms - never the full coupon list - so this is
 // safe to call from an unauthenticated storefront visitor.
 export async function POST(req: NextRequest) {
-  const organization = await requireCurrentOrganization();
+  const organization = await getCurrentOrganization();
+  if (!organization || await storefrontHiddenFromPublic(organization)) return NextResponse.json({ error: "Storefront unavailable" }, { status: 404 });
   const body = await req.json();
 
   const code = typeof body.code === "string" ? body.code.trim().toUpperCase() : "";

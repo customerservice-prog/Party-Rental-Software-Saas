@@ -7,6 +7,7 @@ export const PERMISSION_CATALOG = [
   { code: "orders.view", label: "View orders", group: "Orders" },
   { code: "orders.manage", label: "Create / edit / cancel orders", group: "Orders" },
   { code: "orders.export", label: "Export orders (CSV)", group: "Orders" },
+  { code: "payments.charge", label: "Charge customer cards (card terminal & saved cards)", group: "Orders" },
   { code: "customers.view", label: "View customers", group: "Customers" },
   { code: "customers.manage", label: "Create / edit customers", group: "Customers" },
   { code: "customers.message", label: "Send messages to customers", group: "Customers" },

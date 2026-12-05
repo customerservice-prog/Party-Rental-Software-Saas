@@ -95,10 +95,8 @@ const sections:SettingSection[]=[
 ];
 
 const disabledSettingLabels=new Set([
-  "Google Integration","QuickBooks Online","Mailchimp","AWeber","Constant Contact","API Info","Company Types","HighLevel Connect",
-  "References","Setup Surfaces","Loyalty & Credit Types","General Documents","Source Code","Setup Surveys",
-  "Schedule Profiles","Product Sharing","Register Setup","Auto Charge","Recurring Profiles",
-  "Adjustments","Price Rule Sets","Special Request Fees","Availability Rule Sets","Gallery","Conversion Booster",
+  "Google Integration","QuickBooks Online","Mailchimp","AWeber","Constant Contact","API Info","HighLevel Connect",
+  "Source Code","Auto Charge","Gallery",
 ]);
 
 export default function SettingsPage(){

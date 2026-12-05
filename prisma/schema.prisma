@@ -976,6 +976,21 @@ model MerchantCharge {
   @@index([paymentIntentId])
 }
 
+// A rental customer's payment profile on the rental company's own merchant
+// account (for saved cards). Card details live only at Stripe.
+model MerchantCustomer {
+  id               String   @id @default(cuid())
+  organizationId   String
+  customerId       String
+  stripeAccountId  String
+  stripeCustomerId String
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@unique([organizationId, customerId, stripeAccountId])
+  @@index([stripeCustomerId])
+}
+
 model MerchantDispute {
   id              String    @id
   organizationId  String
@@ -1010,4 +1025,21 @@ model PaymentsWebhookReceipt {
 
   @@index([state, receivedAt])
   @@index([organizationId, receivedAt])
+}
+
+// Friendly-parity settings lists (special request fees, company types,
+// references, ...) per rental company. Fields per list live in
+// lib/tenantSettingKinds.ts and are validated before saving.
+model TenantSettingRecord {
+  id             String   @id @default(cuid())
+  organizationId String
+  kind           String
+  name           String
+  data           Json     @default("{}")
+  isActive       Boolean  @default(true)
+  sortOrder      Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([organizationId, kind, sortOrder])
 }

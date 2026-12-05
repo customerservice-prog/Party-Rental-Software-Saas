@@ -122,7 +122,7 @@ test('ownership transfer invalidates both owners existing sessions', async () =>
 
 test('JWT refresh uses current role and tenant and fails closed on revoked accounts', async () => {
   let user={id:'u1',role:'staff',organizationId:'tenant-2',isActive:true,sessionVersion:1};
-  const callbacks=authCallbacks({user:{findUnique:async()=>user}});
+  const callbacks=authCallbacks({user:{findUnique:async()=>user},organization:{findUnique:async({where})=>{assert.equal(where.id,user.organizationId);return {status:'active'};}}});
   const fresh=await callbacks.jwt({token:{id:'u1',role:'owner',organizationId:'tenant-1',sessionVersion:1}});
   assert.equal(fresh.role,'staff');assert.equal(fresh.organizationId,'tenant-2');
   user.isActive=false;

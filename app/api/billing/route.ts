@@ -37,6 +37,7 @@ const [officeSeats, crewSeats] = await Promise.all([
 const subscriptionPayload = subscription
   ? {
     status: subscription.status,
+    linked: Boolean(subscription.stripeSubId),
     planTier: subscription.planTier,
     billingInterval: subscription.billingInterval,
     currentPeriodEnd: subscription.currentPeriodEnd,

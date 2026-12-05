@@ -1,12 +1,14 @@
 "use client";
 
 import { createElement as h, useEffect, useState } from "react";
+import { parsePlanIntent, type PlanIntent } from "@/lib/planIntent";
 import Link from "next/link";
 
 type BillingData = {
   organization: { name: string; status: string; trialEndsAt: string | null };
   subscription: {
   status: string;
+  linked?: boolean;
   planTier: string;
   billingInterval: string;
   currentPeriodEnd: string | null;
@@ -105,6 +107,8 @@ export default function BillingPage() {
   const [actionError, setActionError] = useState("");
   const [actionLoading, setActionLoading] = useState("");
   const [billingInterval, setBillingInterval] = useState("monthly");
+  const [intent, setIntent] = useState<PlanIntent | null>(null);
+  useEffect(() => { const i = parsePlanIntent(window.location.search); if (i) { setIntent(i); setBillingInterval(i.interval); } }, []);
 
 useEffect(() => {
   async function load() {
@@ -154,14 +158,18 @@ async function openBillingPortal() {
 }
   function planButton(p: { code: string; name: string; monthlyPrice: number | null; annualMonthlyPrice: number | null }) {
     const price = billingInterval === "annual" ? p.annualMonthlyPrice : p.monthlyPrice;
-    const isCurrent = plan.code === p.code;
+    // Only a paid subscription makes a plan "current"; a free trial can subscribe to its own plan.
+    const subscribed = Boolean(data?.subscription?.linked) && ["active", "trialing", "past_due", "unpaid", "incomplete"].includes(data?.subscription?.status || "");
+    const isCurrent = subscribed && plan.code === p.code;
     return h(
       "button",
       {
         key: p.code,
         type: "button",
-        disabled: isCurrent || actionLoading === p.code,
-        onClick: () => startCheckout(p.code),
+        "data-plan": p.code,
+        "aria-pressed": intent?.plan === p.code ? true : undefined,
+        disabled: isCurrent || actionLoading === p.code || actionLoading === "portal",
+        onClick: () => (subscribed ? openBillingPortal() : startCheckout(p.code)),
         className:
           "flex-1 min-w-[150px] rounded-lg border-2 px-4 py-4 text-left transition " +
           (isCurrent ? "border-[#2d6a2d] bg-green-50 cursor-default" : "border-gray-200 hover:border-green-500"),
@@ -170,7 +178,7 @@ async function openBillingPortal() {
       h("div", { className: "text-sm text-gray-600" }, price == null ? "Custom" : "$" + price + "/mo"),
       isCurrent
       ? h("div", { className: "text-xs text-indigo-600 mt-1 font-medium" }, "Current plan")
-      : h("div", { className: "text-xs text-gray-500 mt-1" }, actionLoading === p.code ? "Redirecting..." : "Choose plan")
+      : h("div", { className: "text-xs text-gray-500 mt-1" }, actionLoading === p.code ? "Redirecting..." : subscribed ? "Switch in Manage billing" : intent?.plan === p.code ? "Your selected plan" : "Choose plan")
       );
   }
 
@@ -308,6 +316,13 @@ return h(
         )
       ),
     actionError ? h("p", { className: "text-sm text-red-600 mb-3" }, actionError) : null,
+    intent && !data?.subscription?.linked
+      ? h("div", { className: "mb-4 rounded-lg border border-green-200 bg-green-50 p-4", "data-testid": "plan-intent" },
+          h("p", { className: "text-sm text-gray-800" }, "You chose ", h("b", { className: "capitalize" }, intent.plan), ", billed ", intent.interval === "annual" ? "yearly" : "monthly", ". ",
+            billing.trialDaysLeft && billing.trialDaysLeft > 0 ? "Add your card now and you won't be charged until your free trial ends in " + billing.trialDaysLeft + " day" + (billing.trialDaysLeft === 1 ? "" : "s") + "." : "Start your subscription to keep using Party Rental CRM."),
+          h("button", { type: "button", onClick: () => startCheckout(intent.plan), disabled: Boolean(actionLoading), className: "mt-3 rounded-lg bg-[#2d6a2d] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60" }, actionLoading === intent.plan ? "Redirecting..." : "Start " + intent.plan.charAt(0).toUpperCase() + intent.plan.slice(1) + " (" + (intent.interval === "annual" ? "yearly" : "monthly") + ")"),
+          h("p", { className: "mt-2 text-xs text-gray-500" }, "Secure checkout by Stripe. Cancel anytime from Manage billing."))
+      : null,
     h("div", { className: "flex flex-wrap gap-3" }, checkoutPlans.map(planButton)),
     h(
       "p",
