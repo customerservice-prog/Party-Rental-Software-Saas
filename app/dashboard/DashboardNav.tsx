@@ -29,6 +29,8 @@ const primary:Item[]=[
 const moreGroups:{label:string;items:Item[]}[]=[
  {label:"Orders & Operations",items:[
   item("/orders/new","New Order","plus"),
+  item("/orders/new?mode=price","Quick Price","wallet"),
+  item("/orders/new?mode=walk-in","Walk-in Order","orders"),
   item("/orders","Orders","orders"),
   item("/customers/import","Import customers","users",true),
   item("/operations","Operations","truck"),

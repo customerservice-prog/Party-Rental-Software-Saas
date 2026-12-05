@@ -1,13 +1,15 @@
 import { NextResponse } from "next/server";
 import { requireCurrentOrganization } from "@/lib/tenant";
-import { requireStaffSession, authzErrorResponse } from "@/lib/authz";
+import { requireOwnerSession, authzErrorResponse } from "@/lib/authz";
 import { prisma } from "@/lib/prisma";
 import { logActivity } from "@/lib/audit";
 
 type CustomerExportRow = { firstName: string; lastName: string; email: string; phone: string | null; address: string | null; city: string | null; state: string | null; zip: string | null; leadSource: string; createdAt: Date; _count: { orders: number } };
 
 function escapeCsv(value: string | null | undefined): string {
-  const str = value == null ? "" : String(value);
+  const raw = value == null ? "" : String(value);
+  // Prevent spreadsheet formulas in imported customer-controlled text.
+  const str = /^[\s]*[=+@-]/.test(raw)||/^[\t\r\n]/.test(raw) ? "'"+raw : raw;
   if (/[",\n]/.test(str)) {
     return '"' + str.replace(/"/g, '""') + '"';
   }
@@ -17,7 +19,7 @@ function escapeCsv(value: string | null | undefined): string {
 export async function GET(request: Request) {
   try {
     const organization = await requireCurrentOrganization();
-    const session = await requireStaffSession(organization.id);
+    const session = await requireOwnerSession(organization.id);
 
     const { searchParams } = new URL(request.url);
     const fromParam = searchParams.get("from");

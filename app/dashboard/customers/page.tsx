@@ -13,7 +13,8 @@ const ts=(date:Date|null|undefined)=>date?date.getTime():0;
 export default async function CustomersPage({searchParams:searchParamsPromise}:{searchParams:Promise<{q?:string;from?:string;to?:string;page?:string}>}){
   const searchParams=await searchParamsPromise;
   const org=await requireCurrentOrganization();
-  if(!allowsTenantPage(await readTenantPageAccess(org.id),"customers.view"))return <TenantPageDenied/>;
+  const access=await readTenantPageAccess(org.id);
+  if(!allowsTenantPage(access,"customers.view"))return <TenantPageDenied/>;
   const q=searchParams.q?.trim().slice(0,200)||"",from=searchParams.from?.trim()||"",to=searchParams.to?.trim()||"";
   const dateFilter:{gte?:Date;lte?:Date}={};
   if(from&&!isNaN(+new Date(from)))dateFilter.gte=new Date(from);
@@ -97,7 +98,7 @@ export default async function CustomersPage({searchParams:searchParamsPromise}:{
     <CustomerAutoRefresh/>
     <div className="friendly-admin-head">
       <div><h1>Customers</h1><p>{total} customer{total===1?"":"s"} · Latest payment, quote or incomplete checkout first</p><p className="!mt-1 text-[10px]">Refreshes automatically every 15 seconds. Customers without booking activity appear last.</p></div>
-      <div className="friendly-admin-actions"><CustomerImportLink/><a href={"/api/customers/export?"+filters} className="friendly-admin-secondary">Export CSV</a><Link href="/dashboard/customers/new" className="friendly-admin-primary"><Icon name="plus" className="h-4 w-4"/>Add Customer</Link></div>
+      <div className="friendly-admin-actions"><CustomerImportLink/>{access?.owner&&<a href={"/api/customers/export?"+filters} className="friendly-admin-secondary">Export CSV</a>}{allowsTenantPage(access,"customers.manage")&&<Link href="/dashboard/customers/new" className="friendly-admin-primary"><Icon name="plus" className="h-4 w-4"/>Add Customer</Link>}</div>
     </div>
 
     <section className="friendly-admin-card accent-blue">

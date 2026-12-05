@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireCurrentOrganization } from "@/lib/tenant";
-import { requireOwnerSession, authzErrorResponse } from "@/lib/authz";
+import { requireOwnerSession, requireStaffSession, authzErrorResponse } from "@/lib/authz";
 import { prisma } from "@/lib/prisma";
 import { logActivity } from "@/lib/audit";
 
@@ -30,6 +30,7 @@ function toSafeOrganization(organization: any) {
 
 export async function GET() {
   const organization = await requireCurrentOrganization();
+  try{await requireStaffSession(organization.id)}catch(err){return authzErrorResponse(err)}
   return NextResponse.json({ organization: toSafeOrganization(organization) });
 }
 
