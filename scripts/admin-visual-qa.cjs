@@ -123,6 +123,10 @@ async function main(){
    }
    await page.getByRole('region',{name:'Daily rental tools'}).waitFor();
    await page.getByRole('link',{name:'Daily shortcut: New Order / Quote'}).waitFor();
+   await page.getByRole('link',{name:'Daily shortcut: Walk-in Order'}).waitFor();
+   await page.getByRole('link',{name:'Daily shortcut: Quick Price'}).waitFor();
+   await page.getByRole('link',{name:'Open Employee Hub',exact:true}).waitFor();
+   await page.getByRole('option',{name:'Pickup from event',exact:true}).count().then(n=>assert.equal(n,1));
    const allTools=page.locator('details').filter({hasText:'All tools'});
    await allTools.locator('summary').click();
    await allTools.getByRole('link',{name:'Orders',exact:true}).waitFor();
@@ -132,6 +136,16 @@ async function main(){
    assert.equal(await allTools.getByRole('link',{name:'Orders',exact:true}).count(),0);
    await allTools.getByRole('textbox',{name:'Search all tools'}).fill('');
    report.checks.push(viewport.name+': Friendly-style ten-tab navigation plus Home all-tools hub rendered');
+   await inspect('/dashboard/orders/new?mode=walk-in','tenant-walk-in');
+   await page.getByRole('heading',{name:'Walk-in Order',exact:true}).waitFor();
+   await inspect('/dashboard/orders/new?mode=price','tenant-quick-price');
+   await page.getByRole('heading',{name:'Quick Price',exact:true}).waitFor();
+   await inspect('/dashboard/settings/business#payments','tenant-payment-settings');
+   await inspect('/dashboard/settings/business#business-hours','tenant-business-hours');
+   await inspect('/dashboard/settings/business#email','tenant-email-settings');
+   await inspect('/dashboard/settings/business#sms','tenant-sms-settings');
+   await inspect('/dashboard/settings/business#website','tenant-branding-settings');
+   await inspect('/dashboard/settings/service-areas','tenant-service-areas');
    await page.goto('http://localhost:3000/dashboard/website');
    await page.getByText('Website tools',{exact:true}).waitFor();
    await page.getByRole('link',{name:'Inventory',exact:true}).waitFor();
