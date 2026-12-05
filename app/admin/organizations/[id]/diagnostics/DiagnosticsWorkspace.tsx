@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import ItemAvailabilityCheck from "./ItemAvailabilityCheck";
 import DeliveryQuoteCheck from "./DeliveryQuoteCheck";
 import DoNotRentCheck from "./DoNotRentCheck";
+import OrderLookupCheck from "./OrderLookupCheck";
 
 type Link_ = { label: string; href: string; scope: "admin" | "tenant" };
 type Result = { id: string; group: string; title: string; checked: string; state: "ok" | "warning" | "problem" | "info"; finding: string; meaning?: string; cause?: string; fix?: string; links?: Link_[] };
@@ -53,5 +54,6 @@ export default function DiagnosticsWorkspace({ organizationId }: { organizationI
     </article>; })}</div></section>)}
     <div className="grid gap-5 xl:grid-cols-2"><ItemAvailabilityCheck organizationId={organizationId} /><DeliveryQuoteCheck organizationId={organizationId} /></div>
     <DoNotRentCheck organizationId={organizationId} />
+    <OrderLookupCheck organizationId={organizationId} />
   </div>;
 }
