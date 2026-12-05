@@ -56,10 +56,10 @@ export default async function DashboardHomePage({searchParams:searchParamsPromis
  const monthBuckets=new Map<string,number>();
  for(let i=12;i>=0;i--){const d=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()-i,1));monthBuckets.set(`${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,"0")}`,0);}
  for(const p of paymentHistory){const key=`${p.createdAt.getUTCFullYear()}-${String(p.createdAt.getUTCMonth()+1).padStart(2,"0")}`;if(monthBuckets.has(key)){const signed=p.type==="refund"?-p.amount:p.type==="payment"?p.amount:0;monthBuckets.set(key,(monthBuckets.get(key)||0)+signed);}}
- const monthlyPayments=Array.from(monthBuckets,([key,total])=>{const[y,m]=key.split("-").map(Number);return{label:new Date(Date.UTC(y,m-1,1)).toLocaleDateString("en-US",{month:"short",year:"2-digit",timeZone:"UTC"}),total:Math.max(0,total)};});
+ const monthlyPayments=Array.from(monthBuckets,([key,total])=>{const[y,m]=key.split("-").map(Number);return{label:new Date(Date.UTC(y,m-1,1)).toLocaleDateString("en-US",{month:"short",year:"2-digit",timeZone:"UTC"}),total};});
 
  return <div className="phase3-dashboard">
-  <div className="tenant-home-welcome"><div><p>YOUR RENTAL BUSINESS</p><h1>{org.name}</h1><span>Manage bookings, inventory and daily operations.</span></div><div className="tenant-home-date"><Icon name="calendar" className="h-5 w-5"/><span>{dates.today.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",timeZone:"UTC"})}</span></div></div>
+  <div className="tenant-home-identity"><h1>{org.name}</h1><div className="tenant-home-date"><Icon name="calendar" className="h-5 w-5"/><span>{dates.today.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",timeZone:"UTC"})}</span></div></div>
 
   <HomeTools/>
 
@@ -78,7 +78,7 @@ export default async function DashboardHomePage({searchParams:searchParamsPromis
 
    <aside className="phase3-rail">
     {canReports&&<Link href="/dashboard/reports" className="phase3-kpi phase3-kpi-green">
-     <span>Collected Today</span><strong>{money(collectedToday)}</strong><small>Payments less refunds</small>
+     <span>Net Payments Today</span><strong>{money(collectedToday)}</strong><small>Payments less refunds</small>
     </Link>}
 
     {canInventory&&<Link href="/dashboard/inventory" className="phase3-kpi phase3-kpi-blue">
