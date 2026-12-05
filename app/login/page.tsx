@@ -5,6 +5,7 @@ import { signIn, getSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import "../(marketing)/_components/event-interior.css";
+import ContactWidget from "../(marketing)/_components/ContactWidget";
 
 function readCookie(name:string){
   const match=document.cookie.split("; ").find(row=>row.startsWith(name+"="));
@@ -105,5 +106,6 @@ export default function TenantLoginPage(){
         </section>
       </div>
     </div>
+    <ContactWidget/>
   </main>;
 }

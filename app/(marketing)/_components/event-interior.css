@@ -84,3 +84,17 @@
 .event-auth-card form>button[type=submit]:hover,.event-login form>button:hover{background:#f7d995}
 .event-login-story{background:linear-gradient(120deg,#102347ed,#24447bed),url('/catalog-media/tents-20-x-40-pole-tent.webp') center/cover}.event-login-story h1{color:#fff;font-weight:720}.event-login-logo{background:#fff;border-radius:10px;padding:5px 10px;max-width:100%;object-fit:contain}.event-login-card{border-color:#d6e0ef;box-shadow:0 18px 55px #18365e18}
 @media(max-width:639px){.event-resource-heading{padding:35px 20px 40px}.event-resource-body{width:calc(100% - 24px);padding:18px 15px 26px;margin-top:16px;border-radius:12px}.event-resource-body .prose h2{font-size:22px}.event-resource-calculator .event-resource-body>div:first-child>div{padding:17px}.event-auth-story{padding:23px!important;border-radius:15px}.event-auth-story h1{font-size:34px}.event-auth-card{border-radius:15px}.event-auth-logo{max-height:75px;max-width:290px}}
+
+/* Direct call access and the same floating support control on public pages. */
+.event-interior .event-contact-call{justify-content:flex-start;min-width:225px;padding:11px 20px;gap:10px;text-align:left}
+.event-contact-call small,.event-contact-call strong{display:block}
+.event-contact-call small{font-size:9px;letter-spacing:.1em;font-weight:700;color:#dbe6f9;line-height:1.5}
+.event-contact-call strong{font-size:23px;font-weight:750;color:#fff;line-height:1.25;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.event-interior .event-contact-direct{margin:22px 0 25px}
+.event-interior .event-contact-direct a{min-height:76px;padding:14px 17px;border:1px solid #c3d4ed;background:#fff}
+.event-interior .event-contact-direct a:hover{background:#f4f7fd;border-color:#799ace}
+.event-interior .event-contact-direct strong{font-size:18px;color:#1c3c74}
+.event-interior .event-contact-direct a:first-child strong{font-size:23px;font-variant-numeric:tabular-nums}
+.event-interior .event-contact-direct small{font-size:12px;color:#526580}
+.event-interior .event-contact-direct svg{width:24px;height:24px}
+@media(max-width:639px){.event-interior .event-contact-call{min-width:0;justify-content:center;text-align:center}.event-interior .event-contact-direct a:first-child strong{font-size:21px}.event-interior .event-contact-direct strong{font-size:16px}}

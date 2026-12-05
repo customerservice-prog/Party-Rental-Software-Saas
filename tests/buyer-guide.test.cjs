@@ -6,3 +6,14 @@ test('sample cart clamps to fictional stock and computes whole-cent totals',()=>
 test('buyer demo is browser-only and platform contact does not replace tenant branding',()=>{const read=p=>fs.readFileSync(path.join(root,p),'utf8');assert.doesNotMatch(read('app/(marketing)/_components/CustomerBookingDemo.tsx'),/fetch\(|\/api\/checkout|localStorage/);assert.match(read('lib/publicContact.ts'),/hello@partyrentalcrm.com/);assert.match(read('lib/publicContact.ts'),/tel:\+13158841498/);assert.match(read('app/(marketing)/_components/ContactWidget.tsx'),/<ContactForm initialTopic="sales"/);assert.doesNotMatch(read('app/StorefrontNav.tsx'),/PUBLIC_CONTACT|ContactWidget/);assert.ok(fs.existsSync(path.join(root,'app/icon.svg')));});
 
 test('CRM contact stays on its own domain and does not advertise RentSketch',()=>{const source=fs.readFileSync(path.join(root,'lib/publicContact.ts'),'utf8');assert.match(source,/hello@partyrentalcrm\.com/);assert.doesNotMatch(source,/rentsketch\.com/i);assert.match(source,/mailto:`mailto:\$\{email\}`/);});
+
+test('floating support stays on all platform public pages including Contact and login',()=>{
+ const read=p=>fs.readFileSync(path.join(root,p),'utf8');
+ const widget=read('app/(marketing)/_components/ContactWidget.tsx');
+ assert.match(widget,/data-contact-widget="sitewide-v2"/);
+ assert.doesNotMatch(widget,/if\s*\(\s*path\s*===\s*"\/contact"\s*\)\s*return\s+null/);
+ for(const p of ['app/(marketing)/_components/MarketingHeader.tsx','app/signup/page.tsx','app/login/page.tsx'])assert.match(read(p),/<ContactWidget\/>/);
+ assert.match(read('app/(marketing)/contact/page.tsx'),/href=\{contact.tel\}[^>]*data-direct-phone="true"/);
+ assert.match(read('app/(marketing)/contact/page.tsx'),/<strong>\{contact.phone\}<\/strong>/);
+ assert.doesNotMatch(read('app/StorefrontNav.tsx'),/PUBLIC_CONTACT|ContactWidget/);
+});
