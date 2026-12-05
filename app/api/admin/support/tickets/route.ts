@@ -30,7 +30,7 @@ export async function GET(request: Request) {
   const [rows, total, metricRows, admins] = await Promise.all([
     prisma.supportTicket.findMany({ where, orderBy: [{ staffUnread: "desc" }, { updatedAt: "desc" }], skip: (page - 1) * PAGE, take: PAGE }),
     prisma.supportTicket.count({ where }),
-    prisma.supportTicket.findMany({ orderBy: { createdAt: "desc" }, take: 5000, select: { status: true, priority: true, category: true, assignedToUserId: true, staffUnread: true, createdAt: true, firstResponseAt: true, resolvedAt: true, lastTenantMessageAt: true, lastStaffMessageAt: true, satisfaction: true, reopenCount: true } }),
+    prisma.supportTicket.findMany({ orderBy: { createdAt: "desc" }, take: 5000, select: { status: true, priority: true, category: true, assignedToUserId: true, staffUnread: true, createdAt: true, firstResponseAt: true, resolvedAt: true, lastTenantMessageAt: true, lastStaffMessageAt: true, satisfaction: true, reopenCount: true, openedByStaff: true } }),
     supportAssignees(),
   ]);
   const orgs = await prisma.organization.findMany({ where: { id: { in: [...new Set(rows.map((r) => r.organizationId))] } }, select: { id: true, name: true, slug: true, status: true, planTier: true } });

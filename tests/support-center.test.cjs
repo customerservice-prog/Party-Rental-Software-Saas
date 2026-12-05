@@ -69,6 +69,16 @@ test('metrics come only from recorded tickets', () => {
   assert.equal(support.supportMetrics([], now).medianFirstResponseMs, null);
 });
 
+test('tickets support opened for a tenant do not count as instant first responses', () => {
+  const now = Date.parse('2026-02-01T00:00:00Z'), d = (h) => new Date(now - h * H);
+  const base = { priority: 'normal', category: 'inventory', assignedToUserId: null, staffUnread: false, lastTenantMessageAt: null, lastStaffMessageAt: null, satisfaction: null, reopenCount: 0, resolvedAt: null };
+  const staffOpened = { ...base, status: 'pending', openedByStaff: true, createdAt: d(2), firstResponseAt: d(2), lastStaffMessageAt: d(2) };
+  assert.equal(support.supportMetrics([staffOpened], now).medianFirstResponseMs, null);
+  const tenantOpened = { ...base, status: 'pending', openedByStaff: false, createdAt: d(5), firstResponseAt: d(2) };
+  assert.equal(support.supportMetrics([staffOpened, tenantOpened], now).medianFirstResponseMs, 3 * H);
+  assert.equal(support.supportMetrics([staffOpened, tenantOpened], now).createdLast30, 2);
+});
+
 test('owners see all company requests, employees only their own', () => {
   assert.equal(support.tenantCanSeeTicket({ userId: 'u1', role: 'owner' }, { createdByUserId: 'u2' }), true);
   assert.equal(support.tenantCanSeeTicket({ userId: 'u1', role: 'staff' }, { createdByUserId: 'u1' }), true);
