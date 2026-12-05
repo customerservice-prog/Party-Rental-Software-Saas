@@ -1,3 +1,7 @@
+// Friendly Party Rental admin uses Roboto; self-hosted via @fontsource (no external font host).
+import "@fontsource/roboto/400.css";
+import "@fontsource/roboto/500.css";
+import "@fontsource/roboto/700.css";
 import "./tenant.css";
 import { redirect } from "next/navigation";
 import { getTenantContextSession } from "@/lib/sessions";
