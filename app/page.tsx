@@ -3,6 +3,8 @@ import { getStorefrontBasePath } from "@/lib/storefrontScope";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { getOrganizationFromHost } from "@/lib/tenant";
+import { storefrontHiddenFromPublic } from "@/lib/storefrontVisibility";
+import StorefrontUnpublished from "@/app/StorefrontUnpublished";
 import { prisma } from "@/lib/prisma";
 import StorefrontNav from "./StorefrontNav";
 import StorefrontFooter from "./StorefrontFooter";
@@ -48,6 +50,7 @@ export default async function RootPage() {
     return <div className="flex min-h-screen flex-col"><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(softwareSchema)}}/><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(faqSchema)}}/><MarketingHeader/><main className="flex-1"><MarketingHomePage/></main><MarketingFooter/></div>;
   }
 
+  if (await storefrontHiddenFromPublic(organization)) return <StorefrontUnpublished name={organization.name}/>;
   const [categories, website] = await Promise.all([
     prisma.category.findMany({ where: { organizationId: organization.id, displayToCustomer: true }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }] }),
     prisma.website.findUnique({ where: { organizationId: organization.id }, select: { publishedSections: true } }),

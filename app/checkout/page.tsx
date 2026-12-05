@@ -3,6 +3,8 @@ import { getStorefrontBasePath } from "@/lib/storefrontScope";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { requireCurrentOrganization } from "@/lib/tenant";
+import { storefrontHiddenFromPublic } from "@/lib/storefrontVisibility";
+import StorefrontUnpublished from "@/app/StorefrontUnpublished";
 import { prisma } from "@/lib/prisma";
 import CheckoutClient from "./CheckoutClient";
 
@@ -10,6 +12,7 @@ export default async function CheckoutPage({searchParams: searchParamsPromise}:{
   const searchParams = await searchParamsPromise;
 
   const organization=await requireCurrentOrganization();
+  if (await storefrontHiddenFromPublic(organization)) return <StorefrontUnpublished name={organization.name}/>;
   const basePath = await getStorefrontBasePath(organization.slug);
   if(searchParams.resumeOrderId){
     const pending=await prisma.order.findFirst({where:{id:searchParams.resumeOrderId,organizationId:organization.id,status:"pending"},include:{items:{select:{itemId:true}}}});

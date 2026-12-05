@@ -32,7 +32,8 @@ const filters=[
   ["quote","Sent Quotes"],
   ["completed","Completed"],
   ["cancelled","Cancelled"],
-  ["all","All Orders"],
+  ["all","Booked orders (active & completed)"],
+  ["audit","All saved records (audit)"],
 ] as const;
 type Filter=typeof filters[number][0];
 type JobFilter="all"|"delivery"|"pickup"|"collection";
@@ -41,6 +42,7 @@ const months=["January","February","March","April","May","June","July","August",
 
 function matches(order:CalendarOrder,filter:Filter){
   const status=order.status.toLowerCase();
+  if(filter==="audit")return true;
   if(filter==="all")return ["active","confirmed","completed"].includes(status);
   if(filter==="active")return ["confirmed","active"].includes(status);
   if(filter==="active_delivery")return ["confirmed","active"].includes(status)&&order.deliveryType!=="pickup";
@@ -59,14 +61,14 @@ export default function HomeCalendar({year,month,orders,todayKey,closedDates=[],
   const[filter,setFilter]=useState<Filter>(todayKey&&monthKey<todayKey.slice(0,7)?"all":"active");
   const[jobFilter,setJobFilter]=useState<JobFilter>("all");
   const[selectedKey,setSelectedKey]=useState<string|null>(null);
-  const recordFilter=["incomplete","quote","cancelled"].includes(filter);
+  const recordFilter=["incomplete","quote","cancelled","audit"].includes(filter);
   const filtered=useMemo(()=>orders.filter(order=>matches(order,filter)),[orders,filter]);
   const info=useMemo(()=>{
-    const map=new Map<string,{delivery:number;pickup:number;collection:number;records:number}>();
+    const map=new Map<string,{delivery:number;pickup:number;collection:number;records:number;ongoing:number}>();
     // Bounded to the visible month, including orders that began last month.
     const daysInMonth=new Date(year,month+1,0).getDate();
     for(let day=1;day<=daysInMonth;day++){
-      const key=monthKey+"-"+String(day).padStart(2,"0"),value={delivery:0,pickup:0,collection:0,records:0};
+      const key=monthKey+"-"+String(day).padStart(2,"0"),value={delivery:0,pickup:0,collection:0,records:0,ongoing:0};
       for(const order of filtered){
         if(recordFilter){if(jobFilter==="all"&&order.eventDate.slice(0,10)===key)value.records++;continue;}
         if(!matchesRentalJob(order,key,jobFilter))continue;
@@ -74,12 +76,13 @@ export default function HomeCalendar({year,month,orders,todayKey,closedDates=[],
         if(movement.delivery&&(jobFilter==="all"||jobFilter==="delivery"))value.delivery++;
         if(movement.collection&&(jobFilter==="all"||jobFilter==="collection"))value.collection++;
         if(movement.pickup&&(jobFilter==="all"||jobFilter==="pickup"))value.pickup++;
+        if(movement.ongoing&&jobFilter==="all")value.ongoing++;
       }
-      if(value.delivery||value.pickup||value.collection||value.records)map.set(key,value);
+      if(value.delivery||value.pickup||value.collection||value.records||value.ongoing)map.set(key,value);
     }
     return map;
   },[filtered,year,month,monthKey,jobFilter,recordFilter]);
-  const dayOrders=useMemo(()=>selectedKey?filtered.filter(order=>{if(recordFilter)return jobFilter==="all"&&order.eventDate.slice(0,10)===selectedKey;if(rentalCalendarPhase(order,selectedKey)===null||!matchesRentalJob(order,selectedKey,jobFilter))return false;const m=rentalCalendarMovements(order,selectedKey);return m.delivery||m.collection||m.pickup;}):[],[filtered,selectedKey,jobFilter,recordFilter]);
+  const dayOrders=useMemo(()=>selectedKey?filtered.filter(order=>{if(recordFilter)return jobFilter==="all"&&order.eventDate.slice(0,10)===selectedKey;if(rentalCalendarPhase(order,selectedKey)===null||!matchesRentalJob(order,selectedKey,jobFilter))return false;const m=rentalCalendarMovements(order,selectedKey);return m.delivery||m.collection||m.pickup||m.ongoing&&jobFilter==="all";}):[],[filtered,selectedKey,jobFilter,recordFilter]);
   const first=new Date(year,month,1),start=first.getDay(),days=new Date(year,month+1,0).getDate(),count=Math.ceil((start+days)/7)*7;
   const localToday=new Date();
   const today=todayKey||localToday.getFullYear()+"-"+String(localToday.getMonth()+1).padStart(2,"0")+"-"+String(localToday.getDate()).padStart(2,"0");
@@ -115,7 +118,7 @@ export default function HomeCalendar({year,month,orders,todayKey,closedDates=[],
         </div>
         <button type="button" onClick={()=>go(year,month+1)} className="tenant-calendar-arrow" aria-label="Next month">›</button>
       </div>
-      <div className="tenant-calendar-status-row"><select aria-label="Calendar order status" value={filter} onChange={e=>setFilter(e.target.value as Filter)}>{filters.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></div>
+      <div className="tenant-calendar-status-row"><select aria-label="Calendar order status" value={filter} onChange={e=>{setFilter(e.target.value as Filter);setSelectedKey(null);if(["incomplete","quote","cancelled","audit"].includes(e.target.value))setJobFilter("all");}}>{filters.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></div>
       <div className="tenant-calendar-weekdays">{["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(day=><div key={day}>{day}</div>)}</div>
       <div className="tenant-calendar-grid">{cells.map(cell=><button type="button" key={cell.key} disabled={!cell.inMonth} onClick={()=>cell.inMonth&&setSelectedKey(cell.key)} data-calendar-date={cell.inMonth?cell.key:undefined} aria-current={cell.isToday?"date":undefined} aria-label={cell.inMonth?"Open orders for "+cell.key:undefined} className={"tenant-calendar-cell "+(!cell.inMonth?"is-outside ":"")+(cell.isToday?"is-today ":"")+(cell.isClosed?"tenant-calendar-closed":"")}>
         <div className="tenant-calendar-cell-heading"><span className="tenant-calendar-day-number">{cell.inMonth?cell.day:""}</span>{cell.isClosed&&<span className="tenant-calendar-closed-label">Closed</span>}</div>
@@ -123,10 +126,11 @@ export default function HomeCalendar({year,month,orders,todayKey,closedDates=[],
           {cell.info.collection>0&&<span data-job-kind="collection" className="tenant-calendar-dot is-collection" title={cell.info.collection+" pickups from event"} aria-label={cell.info.collection+" pickups from event"}>{cell.info.collection}</span>}
           {cell.info.delivery>0&&<span data-job-kind="delivery" className="tenant-calendar-dot is-delivery" title={cell.info.delivery+" deliveries"} aria-label={cell.info.delivery+" deliveries"}>{cell.info.delivery}</span>}
           {cell.info.pickup>0&&<span data-job-kind="counter" className="tenant-calendar-dot is-counter" title={cell.info.pickup+" customer counter pickups / returns"} aria-label={cell.info.pickup+" customer counter pickups / returns"}>{cell.info.pickup}</span>}
+          {cell.info.ongoing>0&&<span data-job-kind="ongoing" className="tenant-calendar-dot is-ongoing" title={cell.info.ongoing+" rentals in progress"} aria-label={cell.info.ongoing+" rentals in progress"}>{cell.info.ongoing}</span>}
           {cell.info.records>0&&<span data-job-kind="record" className="tenant-calendar-dot is-record" title={cell.info.records+" saved records"} aria-label={cell.info.records+" saved records"}>{cell.info.records}</span>}
         </div>}
       </button>)}</div>
-      <div className="tenant-calendar-legend"><span><i className="tenant-calendar-dot is-delivery"/>Delivery</span><span><i className="tenant-calendar-dot is-collection"/>Pickup from event</span><span><i className="tenant-calendar-dot is-counter"/>Customer pickup / return</span><span><i className="tenant-calendar-dot is-record"/>Unscheduled records</span></div>
+      <div className="tenant-calendar-legend"><span><i className="tenant-calendar-dot is-delivery"/>Delivery</span><span><i className="tenant-calendar-dot is-collection"/>Pickup from event</span><span><i className="tenant-calendar-dot is-counter"/>Customer pickup / return</span><span><i className="tenant-calendar-dot is-ongoing"/>Rental in progress</span><span><i className="tenant-calendar-dot is-record"/>Saved records (audit)</span></div>
     </div>
 
     {selectedKey&&<div className="fixed inset-0 z-[90] flex items-start justify-center overflow-y-auto bg-black/50 p-4" onClick={()=>setSelectedKey(null)}>

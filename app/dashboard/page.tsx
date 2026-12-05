@@ -85,14 +85,14 @@ export default async function DashboardHomePage({searchParams:searchParamsPromis
     </Link>}
 
     {canInventory&&<Link href="/dashboard/inventory" className="phase3-kpi phase3-kpi-blue">
-     <span>Inventory Count</span><strong>{itemCount}</strong>
+     <span>Inventory Count (items)</span><strong>{itemCount}</strong>
     </Link>}
 
     {canOrders&&<HomeTasks/>}
     {canReports&&<section className="tenant-panel home-tip-reference"><div className="flex items-center justify-between gap-2"><h3>Tip Performance</h3><Link href="/dashboard/analytics?tab=tips">Details →</Link></div><p>Recorded payment entries · last 30 days</p><div className="home-tip-values"><div><small>SHARE WITH TIPS</small><strong>{tipStats.payments?(tipStats.tippedPayments/tipStats.payments*100).toFixed(1)+"%":"—"}</strong></div><div><small>RECORDED TIPS</small><strong>{money(tipStats.tips)}</strong></div></div><p>{tipStats.tippedPayments} of {tipStats.payments} recorded payment entries included a tip. Checkout-session conversion is not measured.</p></section>}
 
     {canReports&&canInventory&&<section className="tenant-panel">
-     <SectionHeading title="Best Sellers" description="Last 60 days" href="/dashboard/reports" label="Report"/>
+     <SectionHeading title="Best Sellers (Last 60 Days)" href="/dashboard/reports" label="Report"/>
      <div className="phase3-best">{best.length?<BestSellersChart data={best}/>:<p className="phase3-empty">No booked-item history yet.</p>}</div>
     </section>}
 
@@ -113,7 +113,7 @@ export default async function DashboardHomePage({searchParams:searchParamsPromis
   </div>
 
   {canReports&&<section className="tenant-panel phase3-payments">
-   <SectionHeading title="Monthly Payments Received" description="Recorded payments less refunds over the last 13 months" href="/dashboard/reports/overview?tab=payments" label="Open payments report"/>
+   <SectionHeading title="Net Payments Received by Month" description="Recorded payments less refunds over the last 13 months" href="/dashboard/reports/overview?tab=payments" label="Open payments report"/>
    <div className="phase3-payments-chart"><MonthlyPaymentsChart data={monthlyPayments}/></div>
   </section>}
   <details className="tenant-secondary-directory"><summary>Office screen</summary><HomeScreen/></details>

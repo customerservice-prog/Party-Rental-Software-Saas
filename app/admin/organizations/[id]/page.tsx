@@ -4,5 +4,5 @@ import OrganizationDetailWorkspace from "./OrganizationDetailWorkspace";
 export default async function AdminOrganizationDetailPage(){
  const session=await requirePlatformAdmin("organizations");
  const role=await getPlatformAdminAccess((session.user as {id:string}).id);
- return <OrganizationDetailWorkspace canManage={!!role&&platformAllows(role,"platform")} canSupport={!!role&&platformAllows(role,"support")} canBill={!!role&&platformAllows(role,"billing")}/>;
+ return <OrganizationDetailWorkspace role={role!} canManage={!!role&&platformAllows(role,"platform")} canSupport={!!role&&platformAllows(role,"support")} canBill={!!role&&platformAllows(role,"billing")}/>;
 }

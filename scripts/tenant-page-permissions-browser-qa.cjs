@@ -29,7 +29,9 @@ async function main(){
   await page.getByTestId('staff-home-scope').waitFor();
   assert.equal(await page.getByText('Net Payments Today',{exact:true}).count(),0);
   assert.equal(await page.getByText('Monthly Payments Received',{exact:true}).count(),0);
+  assert.equal(await page.getByText('Net Payments Received by Month',{exact:true}).count(),0);
   assert.equal(await page.getByText('Inventory Count',{exact:true}).count(),0);
+  assert.equal(await page.getByText('Inventory Count (items)',{exact:true}).count(),0);
   await page.goto(base+'/dashboard/orders');await page.getByRole('link',{name:'PERM-ALPHA',exact:true}).waitFor();assert.equal(await page.getByText('PERM-BRAVO',{exact:true}).count(),0);
   for(const route of ['/dashboard/customers','/dashboard/customers/'+a.customer.id,'/dashboard/customers/'+a.customer.id+'/relationships','/dashboard/deliveries','/dashboard/deliveries/packing-list','/dashboard/warehouse','/dashboard/warehouse/orders/'+a.order.id,'/dashboard/returns/orders/'+a.order.id,'/dashboard/operations'])await assertDenied(page,route);
   const foreign=await ctx.request.get(base+'/dashboard/orders/'+b.order.id);assert.ok(foreign.status()<500);assert.doesNotMatch(await foreign.text(),/PERM-BRAVO|PRIVATE-BRAVO/);

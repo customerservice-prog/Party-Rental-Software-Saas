@@ -1,12 +1,15 @@
 import { storefrontHref } from "@/lib/storefrontPaths";
 import { getStorefrontBasePath } from "@/lib/storefrontScope";
 import { requireCurrentOrganization } from "@/lib/tenant";
+import { storefrontHiddenFromPublic } from "@/lib/storefrontVisibility";
+import StorefrontUnpublished from "@/app/StorefrontUnpublished";
 import StorefrontNav from "../StorefrontNav";
 import StorefrontFooter from "../StorefrontFooter";
 import CartView from "./CartView";
 
 export default async function CartPage() {
   const organization = await requireCurrentOrganization();
+  if (await storefrontHiddenFromPublic(organization)) return <StorefrontUnpublished name={organization.name}/>;
   const basePath = await getStorefrontBasePath(organization.slug);
   return <div className="min-h-screen bg-slate-50 text-slate-950">
     <StorefrontNav organizationId={organization.id} activeSlug="cart" />

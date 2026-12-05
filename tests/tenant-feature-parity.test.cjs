@@ -20,8 +20,8 @@ test('tenant inventory exposes dedicated new, item, and category workspaces', ()
   assert.match(inventory, /\/dashboard\/categories/);
   assert.match(inventory, /\/dashboard\/inventory\/"\+item\.id/);
 
-  const nav = read('app/dashboard/DashboardNav.tsx');
-  assert.match(nav, /item\("\/categories","Categories","box"\)/);
+  // Secondary tools live in Home > All tools, as in Friendly's admin.
+  assert.match(read('app/dashboard/HomeTools.tsx'), /href:"\/dashboard\/categories",label:"Categories"/);
 });
 
 test('tenant delivery workspace exposes printable invoices and contracts', () => {

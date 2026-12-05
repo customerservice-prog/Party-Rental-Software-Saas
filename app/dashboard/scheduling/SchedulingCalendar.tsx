@@ -44,7 +44,8 @@ const FILTERS = [
   { key: "incomplete", label: "Incomplete" },
   { key: "quote", label: "Sent Quotes" },
   { key: "canceled", label: "Canceled" },
-  { key: "created", label: "All saved records (audit)" },
+  { key: "created", label: "Orders created (by date created)" },
+  { key: "audit", label: "All saved records (audit)" },
 ] as const;
 
 type FilterKey = typeof FILTERS[number]["key"];
@@ -67,6 +68,7 @@ function matchesFilter(order: OrderLite, filter: FilterKey) {
     case "canceled":
       return order.status === "canceled" || order.status === "cancelled";
     case "created":
+    case "audit":
       return true;
     default:
       return false;
@@ -119,7 +121,7 @@ export default function SchedulingCalendar({
 
   const activeOrders = filter === "created" ? ordersByCreatedAt : ordersByEventDate;
   const groupField = filter === "created" ? "createdAt" : "eventDate";
-  const recordFilter=["created","incomplete","quote","canceled"].includes(filter);
+  const recordFilter=["created","incomplete","quote","canceled","audit"].includes(filter);
 
   const ordersByDay = useMemo(() => {
     const map = new Map<string, OrderLite[]>();
@@ -144,7 +146,7 @@ export default function SchedulingCalendar({
           if(recordFilter){if(jobFilter!=="all")continue;}else{
             if(!matchesRentalJob(order,key,jobFilter))continue;
             const movement=rentalCalendarMovements(order,key);
-            if(!movement.delivery&&!movement.collection&&!movement.pickup)continue;
+            if(!movement.delivery&&!movement.collection&&!movement.pickup&&!(movement.ongoing&&jobFilter==="all"))continue;
           }
           const list = map.get(key) || [];
           list.push(order);
@@ -170,8 +172,8 @@ export default function SchedulingCalendar({
     const isWeekend = dow === 0 || dow === 6;
     const isToday = key === todayKey;
     const dayOrders = ordersByDay.get(key) || [];
-    const counts={delivery:0,collection:0,pickup:0,records:0};
-    for(const order of dayOrders){if(recordFilter){counts.records++;continue;}const m=rentalCalendarMovements(order,key);if(m.delivery&&(jobFilter==="all"||jobFilter==="delivery"))counts.delivery++;if(m.collection&&(jobFilter==="all"||jobFilter==="collection"))counts.collection++;if(m.pickup&&(jobFilter==="all"||jobFilter==="pickup"))counts.pickup++;}
+    const counts={delivery:0,collection:0,pickup:0,records:0,ongoing:0};
+    for(const order of dayOrders){if(recordFilter){counts.records++;continue;}const m=rentalCalendarMovements(order,key);if(m.delivery&&(jobFilter==="all"||jobFilter==="delivery"))counts.delivery++;if(m.collection&&(jobFilter==="all"||jobFilter==="collection"))counts.collection++;if(m.pickup&&(jobFilter==="all"||jobFilter==="pickup"))counts.pickup++;if(m.ongoing&&jobFilter==="all")counts.ongoing++;}
     return { key, cellDate, inMonth, isClosed, isWeekend, isToday, dayOrders, counts };
   });
 
@@ -224,7 +226,7 @@ export default function SchedulingCalendar({
           </div>
           <button type="button" aria-label="Next month" className="tenant-calendar-arrow" onClick={()=>goToMonth(year,month+1)}>›</button>
         </div>
-        <div className="tenant-calendar-status-row"><select aria-label="Calendar order status" value={filter} onChange={e=>{setFilter(e.target.value as FilterKey);setSelectedDay(null);if(["created","incomplete","quote","canceled"].includes(e.target.value))setJobFilter("all");}}>{FILTERS.map(f=><option key={f.key} value={f.key}>{f.label}</option>)}</select></div>
+        <div className="tenant-calendar-status-row"><select aria-label="Calendar order status" value={filter} onChange={e=>{setFilter(e.target.value as FilterKey);setSelectedDay(null);if(["created","incomplete","quote","canceled","audit"].includes(e.target.value))setJobFilter("all");}}>{FILTERS.map(f=><option key={f.key} value={f.key}>{f.label}</option>)}</select></div>
         <div className="tenant-calendar-weekdays">{["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(d=><div key={d}>{d}</div>)}</div>
         <div className="tenant-calendar-grid">{cells.map(cell=><button type="button" key={cell.key} disabled={!cell.inMonth} onClick={()=>setSelectedDay(cell.key)} data-calendar-date={cell.inMonth?cell.key:undefined} aria-current={cell.isToday?"date":undefined} aria-label={cell.inMonth?"Open orders for "+cell.key:undefined} className={"tenant-calendar-cell "+(!cell.inMonth?"is-outside ":"")+(cell.isToday?"is-today ":"")+(cell.isClosed?"tenant-calendar-closed ":"")+(selectedDay===cell.key?"is-selected":"")}>
           <div className="tenant-calendar-cell-heading"><span className="tenant-calendar-day-number">{cell.inMonth?cell.cellDate.getUTCDate():""}</span>{cell.inMonth&&cell.isClosed&&<span className="tenant-calendar-closed-label">Closed</span>}</div>
@@ -232,10 +234,11 @@ export default function SchedulingCalendar({
             {cell.counts.delivery>0&&<span data-job-kind="delivery" className="tenant-calendar-dot is-delivery" title={cell.counts.delivery+" deliveries"}>{cell.counts.delivery}</span>}
             {cell.counts.collection>0&&<span data-job-kind="collection" className="tenant-calendar-dot is-collection" title={cell.counts.collection+" pickups from event"}>{cell.counts.collection}</span>}
             {cell.counts.pickup>0&&<span data-job-kind="counter" className="tenant-calendar-dot is-counter" title={cell.counts.pickup+" customer pickup / return"}>{cell.counts.pickup}</span>}
+            {cell.counts.ongoing>0&&<span data-job-kind="ongoing" className="tenant-calendar-dot is-ongoing" title={cell.counts.ongoing+" rentals in progress"}>{cell.counts.ongoing}</span>}
             {cell.counts.records>0&&<span data-job-kind="record" className="tenant-calendar-dot is-record" title={cell.counts.records+" saved records"}>{cell.counts.records}</span>}
           </div>}
         </button>)}</div>
-        <div className="tenant-calendar-legend"><span><i className="tenant-calendar-dot is-delivery"/>Delivery / drop-off</span><span><i className="tenant-calendar-dot is-collection"/>Pickup from event</span><span><i className="tenant-calendar-dot is-counter"/>Customer pickup / return</span><span><i className="tenant-calendar-dot is-record"/>Unscheduled records</span><p>Only booked delivery, pickup and customer counter movements are colored. Unfinished checkouts, quotes and canceled records require an explicit audit filter.</p></div>
+        <div className="tenant-calendar-legend"><span><i className="tenant-calendar-dot is-delivery"/>Delivery / drop-off</span><span><i className="tenant-calendar-dot is-collection"/>Pickup from event</span><span><i className="tenant-calendar-dot is-counter"/>Customer pickup / return</span><span><i className="tenant-calendar-dot is-ongoing"/>Rental in progress</span><span><i className="tenant-calendar-dot is-record"/>Saved records (audit)</span><p>Only booked delivery, pickup and customer counter movements are colored. Unfinished checkouts, quotes and canceled records require an explicit audit filter.</p></div>
       </div>
 
       {selectedDay && (

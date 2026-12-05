@@ -2,7 +2,6 @@
 import Link from "next/link";
 import FeatureUsageTracker from "./FeatureUsageTracker";
 import TenantCoach from "./TenantCoach";
-import TenantQuickTools from "./TenantQuickTools";
 import {tenantToolVisible} from "@/lib/tenantNavigation";
 import {TenantNavigationContext} from "./TenantNavigationContext";
 import {usePathname} from "next/navigation";
@@ -24,47 +23,6 @@ const primary:Item[]=[
  item("/reports","Reports","bars"),
  item("/analytics","Analytics","trend"),
  item("/marketing","Marketing","megaphone"),
-];
-
-const moreGroups:{label:string;items:Item[]}[]=[
- {label:"Orders & Operations",items:[
-  item("/orders/new","New Order","plus"),
-  item("/orders/new?mode=price","Quick Price","wallet"),
-  item("/orders/new?mode=walk-in","Walk-in Order","orders"),
-  item("/orders","Orders","orders"),
-  item("/customers/import","Import customers","users",true),
-  item("/operations","Operations","truck"),
-  item("/dispatch","Dispatch","calendar"),
-  item("/warehouse","Warehouse","box"),
-  item("/returns","Returns & damage","shield"),
-  item("/inventory","Inventory","box"),
-  item("/inventory/packages","Rental packages","box"),
-  item("/inventory/bulk-pricing","Bulk pricing","wallet"),
-  item("/categories","Categories","box"),
-  item("/tasks","Tasks","check"),
-  item("/workforce","Workforce","users"),
-  item("/drivers","Drivers","truck",true),
- ]},
- {label:"Business",items:[
-  item("/marketing/campaigns","Email campaigns","mail"),
-  item("/marketing/audiences","Audience consent & exclusions","shield"),
-  item("/automations","Automations","clock"),
-  item("/automations/schedule","Scheduled delivery","clock",true),
-  item("/messages","Messages","mail",true),
-  item("/rainchecks","Rainchecks","wallet"),
-  item("/coupons","Coupons","wallet"),
-  item("/pages","Website pages","orders"),
- ]},
- {label:"Account",items:[
-  item("/launch","Business Setup Center","check",true),
-  item("/training","Training Academy","sparkle"),
-  item("/staff","Staff accounts","users",true),
-  item("/roles","Roles & permissions","shield",true),
-  item("/message-templates","Message templates","mail",true),
-  item("/activity","Activity log","clock",true),
-  item("/settings/billing","Plan & billing","wallet",true),
-  item("/sessions","Sign-in sessions","shield"),
- ]},
 ];
 
 export default function DashboardNav({showSettings,orgName="Your rental business",logoUrl,storefrontHref="/",userName="Account",role="User",permissions=[],children,supportBanner}:{showSettings:boolean;orgName?:string;logoUrl?:string|null;storefrontHref?:string;userName?:string;role?:string;permissions?:string[];children?:ReactNode;supportBanner?:ReactNode}){
@@ -110,7 +68,7 @@ export default function DashboardNav({showSettings,orgName="Your rental business
    </header>
   </div>
 
-  <main id="tenant-main" tabIndex={-1} className={"tenant-content "+(pathname==="/dashboard"?"tenant-content-home":"tenant-friendly-surface")}>{children}<details className="tenant-home-extra-tools tenant-secondary-directory"><summary>Additional account tools</summary><TenantQuickTools primary={visiblePrimary} groups={moreGroups} owner={showSettings} permissions={permissions}/></details></main>
+  <main id="tenant-main" tabIndex={-1} className={"tenant-content "+(pathname==="/dashboard"?"tenant-content-home":"tenant-friendly-surface")}>{children}</main>
   <TenantCoach pathname={pathname} owner={showSettings}/>
  </div></TenantNavigationContext.Provider>;
 }

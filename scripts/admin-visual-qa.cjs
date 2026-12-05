@@ -56,7 +56,24 @@ async function main(){
    await page.getByRole('navigation',{name:'Tenant review filters'}).waitFor();
    if(viewport.width<640){assert.equal(await page.locator('table').first().getAttribute('data-admin-cards'),'true');assert.ok(await page.locator('td[data-label="Organization"]').count()>0);report.checks.push(`${viewport.name}: organization table has labeled mobile cards`);}
    const phase4TenantRow=page.locator('tbody tr').filter({hasText:'CI DEMO Rental 01'}).first();
-   await phase4TenantRow.getByRole('button',{name:'View as tenant',exact:true}).click();await page.waitForURL('**/dashboard');
+   const accountHref=await phase4TenantRow.getByRole('link',{name:'CI DEMO Rental 01',exact:true}).getAttribute('href');
+   assert.ok(accountHref&&accountHref.startsWith('/admin/organizations/'));
+   await inspect(accountHref+'/support','platform-tenant-support-v2');
+   await page.getByTestId('support-workspace-v2').waitFor();
+   const accountNav=page.getByRole('navigation',{name:'Tenant account controls'});
+   await accountNav.getByRole('link',{name:/Billing & invoices/}).click();
+   await page.waitForURL('**/admin/billing/*');
+   await page.getByRole('button',{name:'Read subscription & invoices from Stripe'}).waitFor();
+   await page.screenshot({path:out+'/'+viewport.name+'-platform-tenant-billing.png',fullPage:true,animations:'disabled'});
+   await accountNav.getByRole('link',{name:/Feature access/}).click();
+   await page.getByRole('heading',{name:'Feature assignments',exact:true}).waitFor();
+   await page.screenshot({path:out+'/'+viewport.name+'-platform-tenant-features.png',fullPage:true,animations:'disabled'});
+   await accountNav.getByRole('link',{name:/Users & support/}).click();
+   await page.getByRole('button',{name:'View as tenant owner'}).waitFor();
+   await page.getByRole('button',{name:'Reset password',exact:true}).first().click();
+   await page.getByLabel('Temporary password',{exact:true}).waitFor();
+   await page.getByRole('button',{name:'Cancel',exact:true}).click();
+   await page.getByRole('button',{name:'View as tenant owner'}).click();await page.waitForURL('**/dashboard');
    for(const [route,label] of [
     ['/dashboard','workspace'],
     ['/dashboard/orders','orders'],
