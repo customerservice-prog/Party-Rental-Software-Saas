@@ -15,15 +15,15 @@ const item=(path:string,label:string,icon:IconName,owner=false):Item=>({href:"/d
 
 const primary:Item[]=[
  item("","Home","home"),
- item("/website","Edit Website","globe"),
+ item("/website","Edit Website","layout"),
  item("/settings","Admin","settings",true),
  item("/scheduling","Scheduling","calendar"),
  item("/customers","Customers","users"),
- item("/do-not-rent","Do Not Rent","shield"),
+ item("/do-not-rent","Do Not Rent","ban"),
  item("/deliveries","Delivery","truck"),
- item("/reports","Reports","chart"),
- item("/analytics","Analytics","chart"),
- item("/marketing","Marketing","sparkle"),
+ item("/reports","Reports","bars"),
+ item("/analytics","Analytics","trend"),
+ item("/marketing","Marketing","megaphone"),
 ];
 
 const moreGroups:{label:string;items:Item[]}[]=[
@@ -83,8 +83,8 @@ export default function DashboardNav({showSettings,orgName="Your rental business
   <div className="sticky top-0 z-50">
    {supportBanner}
    <header className="tenant-parity-nav">
-    <Link href={storefrontHref} target="_blank" rel="noopener noreferrer" className="tenant-parity-brand" data-coach="home-brand" aria-label={"Open "+orgName+" website"}>
-     {logoUrl?<span className="tenant-parity-logo"><img src={logoUrl} alt=""/></span>:<span className="tenant-parity-mark"><Icon name="box" className="h-5 w-5"/></span>}<span className="tenant-parity-name">{orgName}</span>
+    <Link href={storefrontHref} target="_blank" rel="noopener noreferrer" className={"tenant-parity-brand "+(logoUrl?"has-logo":"no-logo")} data-coach="home-brand" aria-label={"Open "+orgName+" website"}>
+     {logoUrl?<span className="tenant-parity-logo"><img src={logoUrl} alt={orgName}/></span>:<><span className="tenant-parity-mark"><Icon name="box" className="h-5 w-5"/></span><span className="tenant-parity-name">{orgName}</span></>}
     </Link>
 
     <nav className="tenant-parity-desktop" aria-label="Tenant navigation">
@@ -108,10 +108,10 @@ export default function DashboardNav({showSettings,orgName="Your rental business
       <button type="button" onClick={logout} className="tenant-parity-mobile-logout">Logout</button>
     </div>}
    </header>
-   <TenantQuickTools primary={visiblePrimary} groups={moreGroups} owner={showSettings} permissions={permissions}/>
+   {pathname!=="/dashboard"&&<TenantQuickTools primary={visiblePrimary} groups={moreGroups} owner={showSettings} permissions={permissions}/>}
   </div>
 
-  <main id="tenant-main" tabIndex={-1} className={"tenant-content "+(pathname==="/dashboard"?"tenant-content-home":"tenant-friendly-surface")}>{children}</main>
+  <main id="tenant-main" tabIndex={-1} className={"tenant-content "+(pathname==="/dashboard"?"tenant-content-home":"tenant-friendly-surface")}>{children}{pathname==="/dashboard"&&<div className="tenant-home-extra-tools"><TenantQuickTools primary={visiblePrimary} groups={moreGroups} owner={showSettings} permissions={permissions}/></div>}</main>
   <TenantCoach pathname={pathname} owner={showSettings}/>
  </div></TenantNavigationContext.Provider>;
 }
