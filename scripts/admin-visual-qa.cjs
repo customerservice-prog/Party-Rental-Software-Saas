@@ -100,10 +100,12 @@ async function main(){
    await page.getByRole('link',{name:'Tips',exact:true}).click();
    await page.getByRole('heading',{name:'Tip Performance',exact:true}).waitFor();
    await page.goto('http://localhost:3000/dashboard/marketing');
+   await page.locator('.friendly-admin-page.marketing-reference-page').waitFor();
    await page.getByRole('heading',{name:'Marketing command center',exact:true}).waitFor();
    await page.getByRole('heading',{name:'Daily sending queue',exact:true}).waitFor();
    await page.getByRole('link',{name:'Review queue',exact:true}).click();
    await page.getByRole('heading',{name:'Daily sending queue',exact:true}).waitFor();
+   await page.locator('.friendly-admin-page.marketing-reference-page').waitFor();
    await page.goto('http://localhost:3000/dashboard/deliveries');
    await page.getByRole('img',{name:"QR code for this company's driver sign-in"}).waitFor();
    await page.getByRole('combobox',{name:'Delivery calendar filter'}).selectOption('active:collection');
