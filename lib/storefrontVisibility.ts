@@ -11,7 +11,7 @@ export const STOREFRONT_REQUIRE_PUBLISH_FLAG = "storefront_require_publish";
 export async function storefrontHiddenFromPublic(org: { id: string; planTier: string }) {
   const site = await prisma.website.findUnique({ where: { organizationId: org.id }, select: { publishedAt: true } });
   if (site?.publishedAt) return false;
-  const required = await platformFeatureEnabled(STOREFRONT_REQUIRE_PUBLISH_FLAG, org.id, org.planTier, false).catch(() => false);
+  const required = await platformFeatureEnabled(STOREFRONT_REQUIRE_PUBLISH_FLAG, org.id, org.planTier, false).catch(() => true);
   if (!required) return false;
   // The tenant's own signed-in staff may preview their unpublished site.
   const session = await getTenantContextSession().catch(() => null);
