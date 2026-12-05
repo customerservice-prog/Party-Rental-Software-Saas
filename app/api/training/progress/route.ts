@@ -1,6 +1,5 @@
 import {NextResponse} from "next/server";
-import {getServerSession} from "next-auth";
-import {authOptions} from "@/lib/auth";
+import { getTenantContextSession } from "@/lib/sessions";
 import {getCurrentOrganization} from "@/lib/tenant";
 import {resolveTenantViewer} from "@/lib/tenantViewer";
 import {prisma} from "@/lib/prisma";
@@ -8,7 +7,7 @@ import topics from "../../../dashboard/coach-topics.json";
 import {z} from "zod";
 
 async function viewerContext(){
- const session=await getServerSession(authOptions);
+ const session=await getTenantContextSession();
  const viewer=await resolveTenantViewer(session?.user as any);
  if(!viewer||viewer.forcePasswordReset||viewer.organization.status==="suspended")return null;
  const organization=await getCurrentOrganization();

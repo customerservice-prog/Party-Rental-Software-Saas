@@ -1,7 +1,6 @@
 import { headers } from "next/headers";
-import { getServerSession } from "next-auth";
 import { prisma } from "./prisma";
-import { authOptions } from "./auth";
+import { getTenantContextSession } from "./sessions";
 import { resolveTenantViewer } from "./tenantViewer";
 
 /**
@@ -15,7 +14,7 @@ import { resolveTenantViewer } from "./tenantViewer";
  * from the authenticated request context.
  */
 export async function getCurrentOrganization() {
-  const session = await getServerSession(authOptions);
+  const session = await getTenantContextSession();
   const sessionUser = session?.user as any;
   if (sessionUser?.role === "platform_admin") {
     const viewer = await resolveTenantViewer(sessionUser);

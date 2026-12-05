@@ -6,8 +6,21 @@ import {getCurrentOrganization} from './tenant';
 import {decryptTotpSecret,verifyTotp} from './totp';
 import {createRegisteredSession,validateRegisteredSession,signOutRegisteredSession} from './sessionRegistry.cjs';
 import {getClientIp,isLoginBurstLimited,isLoginLocked,noteLoginAttemptStart,noteLoginFailure,clearLoginFailures,LOGIN_LOCK_MESSAGE,LOGIN_BURST_MESSAGE} from './loginSecurity';
-export const authOptions:NextAuthOptions={
- session:{strategy:'jwt',maxAge:30*24*60*60},pages:{signIn:'/login'},
+export type AuthScope='tenant'|'platform';
+// Tenant staff and platform administrators sign in through separate NextAuth
+// endpoints with separate cookies (/api/auth and /api/platform-auth), so the
+// owner can stay signed into the platform console and a tenant workspace in
+// the same browser. Each endpoint only issues and only honors its own scope.
+const secureCookies=(process.env.NEXTAUTH_URL||'').startsWith('https://');
+const platformCookies={
+ sessionToken:{name:`${secureCookies?'__Secure-':''}prcrm-platform.session-token`,options:{httpOnly:true,sameSite:'lax' as const,path:'/',secure:secureCookies}},
+ callbackUrl:{name:`${secureCookies?'__Secure-':''}prcrm-platform.callback-url`,options:{httpOnly:true,sameSite:'lax' as const,path:'/',secure:secureCookies}},
+ csrfToken:{name:`${secureCookies?'__Host-':''}prcrm-platform.csrf-token`,options:{httpOnly:true,sameSite:'lax' as const,path:'/',secure:secureCookies}},
+};
+function scopeAllowsRole(scope:AuthScope,role:string|undefined|null){return scope==='platform'?role==='platform_admin':role!=='platform_admin';}
+function buildAuthOptions(scope:AuthScope):NextAuthOptions{return{
+ session:{strategy:'jwt',maxAge:30*24*60*60},pages:{signIn:scope==='platform'?'/platform-login':'/login'},
+ ...(scope==='platform'?{cookies:platformCookies}:{}),
  providers:[CredentialsProvider({
   name:'Credentials',credentials:{username:{label:'Username',type:'text'},password:{label:'Password',type:'password'},tenantSlug:{label:'Business subdomain',type:'text'},loginScope:{label:'Login scope',type:'text'},mfaCode:{label:'Authenticator code',type:'text'}},
   async authorize(credentials,req){
@@ -17,7 +30,7 @@ export const authOptions:NextAuthOptions={
    await noteLoginAttemptStart(ip);
    if(await isLoginLocked(ip))throw new Error(LOGIN_LOCK_MESSAGE);
    let user;
-   if(credentials.loginScope==='platform'){
+   if(scope==='platform'){
     user=await prisma.user.findFirst({where:{username:credentials.username,role:'platform_admin'}});
    }else{
     const org=credentials.tenantSlug?await prisma.organization.findUnique({where:{slug:credentials.tenantSlug.trim().toLowerCase()}}):await getCurrentOrganization();
@@ -25,6 +38,7 @@ export const authOptions:NextAuthOptions={
     user=await prisma.user.findUnique({where:{organizationId_username:{organizationId:org.id,username:credentials.username}}});
     if(user?.role==='platform_admin'){await noteLoginFailure(ip);return null;}
    }
+   if(user&&!scopeAllowsRole(scope,user.role)){await noteLoginFailure(ip);return null;}
    if(!user||!user.isActive||!await bcrypt.compare(credentials.password,user.password)){await noteLoginFailure(ip);return null;}
    if(user.role==='platform_admin'&&user.mfaEnabled){
     let valid=false;
@@ -47,7 +61,7 @@ export const authOptions:NextAuthOptions={
     token.registryKey=signed.registryKey;token.registryId=signed.registryId;
    }else if(token.id){
     const current=await prisma.user.findUnique({where:{id:token.id as string},select:{sessionVersion:true,isActive:true,role:true,organizationId:true}}).catch(()=>null);
-    let valid=Boolean(current?.isActive)&&current?.sessionVersion===(token.sessionVersion??0);
+    let valid=Boolean(current?.isActive)&&current?.sessionVersion===(token.sessionVersion??0)&&scopeAllowsRole(scope,current?.role);
     if(valid&&token.registryKey){valid=await validateRegisteredSession(prisma,token.registryKey,token.id,token.sessionVersion??0).catch(()=>false);}
     else if(valid){
      // Pre-release signed cookies remain compatible but may not gain unlimited
@@ -67,4 +81,7 @@ export const authOptions:NextAuthOptions={
   }
  },
  events:{async signOut(message){if('token' in message)await signOutRegisteredSession(prisma,message.token?.registryKey).catch(()=>{console.error('Session sign-out registry update failed.');});}}
-};
+};}
+
+export const authOptions:NextAuthOptions=buildAuthOptions('tenant');
+export const platformAuthOptions:NextAuthOptions=buildAuthOptions('platform');
