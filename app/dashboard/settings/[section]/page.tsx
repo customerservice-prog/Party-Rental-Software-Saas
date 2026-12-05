@@ -1,5 +1,7 @@
 import Link from "next/link";
 import {redirect,notFound} from "next/navigation";
+import {settingKind} from "@/lib/tenantSettingKinds";
+import SettingsList from "./SettingsList";
 
 type RouteConfig={target?:string;title:string;description:string};
 
@@ -38,6 +40,7 @@ const routes:Record<string,RouteConfig>={
   "visual-builder":{target:"/dashboard/website",title:"Visual Builder",description:"Tenant website visual editor."},
   "general-images":{target:"/dashboard/settings/business#website",title:"General Images",description:"Logo and website imagery supported by the tenant website."},
   "navigation-editor":{target:"/dashboard/pages",title:"Navigation Editor",description:"Website page visibility and navigation are managed from Website Pages."},
+  "payment-processing":{target:"/dashboard/payments",title:"Payment Processing",description:"Party Rental CRM Payments: card payments, refunds and direct deposit."},
   "premium-features":{target:"/dashboard/settings/billing",title:"Premium Features",description:"Tenant plan and feature access."},
   "responsive-editor":{target:"/dashboard/website",title:"Responsive Editor",description:"Tenant website editor with responsive preview."},
 
@@ -47,32 +50,24 @@ const routes:Record<string,RouteConfig>={
   "aweber":{title:"AWeber",description:"AWeber is not connected in the tenant CRM yet."},
   "constant-contact":{title:"Constant Contact",description:"Constant Contact is not connected in the tenant CRM yet."},
   "api-info":{title:"API Info",description:"A tenant-facing API credential/control screen is not implemented yet."},
-  "company-types":{title:"Company Types",description:"Company-type configuration is not implemented in the tenant CRM yet."},
   "highlevel-connect":{title:"HighLevel Connect",description:"HighLevel integration is not implemented in the tenant CRM yet."},
-  "references":{title:"References",description:"Order reference configuration is not implemented yet."},
-  "setup-surfaces":{title:"Setup Surfaces",description:"Dedicated setup-surface rules are not implemented yet."},
   "service-areas":{title:"Service Areas",description:"Dedicated service-area rules are not implemented yet."},
-  "loyalty-credit-types":{title:"Loyalty & Credit Types",description:"Loyalty and credit type configuration is not implemented yet."},
-  "general-documents":{title:"General Documents",description:"A general document library is not implemented yet."},
   "source-code":{title:"Source Code",description:"Tenant source-code editing is intentionally not exposed in this CRM."},
-  "setup-surveys":{title:"Setup Surveys",description:"Setup surveys are not implemented yet."},
   "sorting":{target:"/dashboard/categories",title:"Category sorting",description:"Use the existing category arrow controls to set the customer-facing category order."},
-  "schedule-profiles":{title:"Schedule Profiles",description:"Schedule profiles are not implemented yet."},
   "bulk-pricing":{target:"/dashboard/inventory/bulk-pricing",title:"Bulk pricing",description:"Review and change the selected rental prices as one transaction."},
-  "product-sharing":{title:"Product Sharing",description:"Cross-account product sharing is not implemented yet."},
-  "register-setup":{title:"Register Setup",description:"Point-of-sale register setup is not implemented yet."},
-  "auto-charge":{title:"Auto Charge",description:"Automatic customer card charging is not implemented yet."},
-  "recurring-profiles":{title:"Recurring Profiles",description:"Recurring rental profiles are not implemented yet."},
-  "adjustments":{title:"Adjustments",description:"A separate adjustment rules engine is not implemented yet."},
-  "pricing-tiers":{title:"Price Rule Sets",description:"Advanced price rule sets are not implemented yet."},
-  "special-request-fees":{title:"Special Request Fees",description:"Dedicated special-request fee rules are not implemented yet."},
-  "availability-rule-sets":{title:"Availability Rule Sets",description:"Advanced availability rule sets are not implemented yet."},
+  "auto-charge":{title:"Auto Charge",description:"Charging saved cards automatically before events is not available yet. Staff can charge a customer's saved card from the order's Payments section."},
+  "capital-advance":{title:"Capital Advance",description:"Business financing offers are not available in Party Rental CRM yet."},
   "gallery":{title:"Gallery",description:"A dedicated tenant photo gallery is not implemented yet."},
-  "conversion-booster":{title:"Conversion Booster",description:"A separate conversion-booster module is not implemented yet."},
 };
 
 export default async function FriendlySettingRoute({params:paramsPromise}:{params:Promise<{section:string}>}){
   const {section}=await paramsPromise;
+  const kind=settingKind(section);
+  if(kind)return <div className="friendly-admin-page">
+    <div className="mb-4"><Link href="/dashboard/settings" className="text-xs font-semibold text-[#1a6fd4] hover:underline">← Settings</Link></div>
+    <div className="friendly-admin-head"><div><h1>{kind.title}</h1><p>{kind.description}</p></div></div>
+    <SettingsList kind={kind}/>
+  </div>;
   const config=routes[section];
   if(!config)notFound();
   if(config.target)redirect(config.target);
