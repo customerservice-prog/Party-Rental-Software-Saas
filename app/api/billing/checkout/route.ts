@@ -6,6 +6,10 @@ import { stripe, getPlatformPrice } from "@/lib/stripe";
 import { normalizePlanCode } from "@/lib/plans";
 import { getEffectivePlanCommercial } from "@/lib/platformPlans";
 import type { BillingInterval } from "@/lib/plans";
+import { subscriptionTrial } from "@/lib/billingTrial";
+
+const LIVE_SUBSCRIPTION_STATES = new Set(["active", "trialing", "past_due", "unpaid", "incomplete"]);
+
 
 export async function POST(request: NextRequest) {
   const organization = await requireCurrentOrganization();
@@ -58,6 +62,12 @@ const existingSubscription = await prisma.platformSubscription.findUnique({
   where: { organizationId: organization.id },
 });
 
+// One subscription per company: plan and interval changes go through the
+// billing portal so a second checkout can never bill the company twice.
+if (existingSubscription?.stripeSubId && LIVE_SUBSCRIPTION_STATES.has(existingSubscription.status)) {
+  return NextResponse.json({ error: "You already have a subscription. Use Manage billing to change your plan or billing interval.", code: "use_billing_portal" }, { status: 409 });
+}
+
 let customerId = existingSubscription?.stripeCustomerId || undefined;
 
 if (customerId) {
@@ -99,7 +109,9 @@ try {
     customer: customerId,
     line_items: [{ price: price.id, quantity: 1 }],
     subscription_data: {
-      trial_period_days: commercial.trialDays,
+      // The free trial started at signup; a subscription started during it
+      // keeps the same end date instead of restarting the trial.
+      ...subscriptionTrial(organization.trialEndsAt, existingSubscription?.stripeSubId ? null : commercial.trialDays),
       metadata: { organizationId: organization.id, planCode },
     },
     success_url: `${appUrl}/dashboard/settings/billing?checkout=success`,
