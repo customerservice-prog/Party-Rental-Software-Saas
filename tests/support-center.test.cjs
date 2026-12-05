@@ -187,7 +187,7 @@ test('support tables are created additively and covered by tenant export and del
   assert.match(ensure, /ON CONFLICT \("slug"\) DO NOTHING/);
   assert.match(read('scripts/prepare-production.cjs'), /ensure-support-schema\.cjs/);
   const erasure = read('lib/tenantErasure.cjs');
-  assert.match(erasure, /const DIRECT=\[\n 'SupportTicket',/);
+  assert.match(erasure, /const DIRECT=\[[^\]]*'SupportTicket',/);
   assert.match(erasure, /SupportAttachment:\['SupportTicket','ticketId'\],SupportMessage:\['SupportTicket','ticketId'\]/);
 });
 
