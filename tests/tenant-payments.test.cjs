@@ -136,3 +136,42 @@ test('Merchant Services requires billing access; approving the fee requires a pl
   for (const t of ['MerchantAccount', 'MerchantCharge', 'MerchantDispute', 'PaymentsWebhookReceipt']) assert.match(read('lib/tenantErasure.cjs'), new RegExp("'" + t + "'"), t);
   assert.match(read('scripts/prepare-production.cjs'), /ensure-payments-schema\.cjs/);
 });
+
+
+test('provider readiness is read-only and distinguishes capability from configuration', async () => {
+  const { checkPaymentProvider } = load('lib/paymentProviderProbe.ts');
+  const env = { STRIPE_SECRET_KEY: 'sk_live_unit_only', STRIPE_CONNECT_WEBHOOK_SECRET: 'whsec_unit', STRIPE_PLATFORM_WEBHOOK_SECRET: 'invalid' };
+  const keys = ['starter', 'growth', 'pro'].flatMap(plan => ['monthly', 'annual'].map(interval => plan + '_' + interval));
+  const rows = keys.map(key => ({ lookup_key: key, active: true, livemode: true, currency: 'usd', unit_amount: 100, recurring: { interval: key.endsWith('_annual') ? 'year' : 'month', interval_count: 1 } }));
+  const paths = [];
+  const probe = await checkPaymentProvider(async (p, secret) => {
+    paths.push(p); assert.equal(secret, env.STRIPE_SECRET_KEY);
+    if (p === 'account') return { object: 'account', id: 'acct_private', charges_enabled: true, payouts_enabled: false };
+    if (p === 'accounts?limit=1') return { object: 'list', data: [{ id: 'acct_merchant_private' }] };
+    assert.match(p, /^prices\?/); return { object: 'list', data: rows, has_more: false };
+  }, env);
+  assert.equal(paths.length, 3);
+  assert.equal(probe.account, 'verified');
+  assert.equal(probe.platformChargesEnabled, true);
+  assert.equal(probe.platformPayoutsEnabled, false);
+  assert.equal(probe.connectRead, 'verified');
+  assert.equal(probe.verifiedPriceCount, 6);
+  assert.equal(probe.subscriptionPrices, 'verified');
+  assert.equal(probe.connectSigningSecretValid, true);
+  assert.equal(probe.subscriptionSigningSecretValid, false);
+  assert.doesNotMatch(JSON.stringify(probe), /acct_|sk_live|whsec_/);
+  const down = await checkPaymentProvider(async () => { throw Error('secret provider error'); }, env);
+  assert.equal(down.account, 'unverified');
+  assert.equal(down.platformChargesEnabled, null);
+  assert.equal(down.connectRead, 'unverified');
+  assert.equal(down.subscriptionPrices, 'unverified');
+  assert.doesNotMatch(JSON.stringify(down), /secret provider error/);
+  let called = false;
+  const absent = await checkPaymentProvider(async () => { called = true; }, {});
+  assert.equal(called, false); assert.equal(absent.account, 'not_configured');
+  const badPrices = await checkPaymentProvider(async p => p.startsWith('prices?') ? { object: 'list', has_more: false, data: rows.map((row, i) => i === 0 ? { ...row, livemode: false } : row) } : null, env);
+  assert.equal(badPrices.subscriptionPrices, 'attention'); assert.equal(badPrices.verifiedPriceCount, 5);
+  const api = read('app/api/admin/payments/route.ts');
+  assert.ok(api.indexOf('isAdminRequestOriginAllowed(request)', api.indexOf('export async function POST')) < api.indexOf('action === "provider.check"'));
+  assert.match(api, /probe: await checkPaymentProvider\(\)/);
+});
