@@ -78,7 +78,7 @@ async function main(){
 
   // 4. The owner sees the reply but never the internal note, then resolves and rates.
   await owner.goto(base+'/dashboard/help');
-  await owner.getByText('NEW REPLY').waitFor();
+  await owner.getByText('NEW REPLY',{exact:true}).waitFor();
   await owner.getByText(SUBJECT).click();
   await owner.locator('ol > li').filter({hasText:REPLY}).waitFor();
   assert.equal(await owner.getByText(NOTE).count(),0,'internal notes never reach the tenant');
