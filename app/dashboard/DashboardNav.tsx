@@ -30,6 +30,7 @@ const moreGroups:{label:string;items:Item[]}[]=[
  {label:"Orders & Operations",items:[
   item("/orders/new","New Order","plus"),
   item("/orders","Orders","orders"),
+  item("/customers/import","Import customers","users",true),
   item("/operations","Operations","truck"),
   item("/dispatch","Dispatch","calendar"),
   item("/warehouse","Warehouse","box"),

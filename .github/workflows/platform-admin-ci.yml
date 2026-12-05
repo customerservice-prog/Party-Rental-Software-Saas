@@ -90,6 +90,8 @@ jobs:
         run: node scripts/redeploy-safety-qa.cjs
       - name: Premium public website and private inquiry inbox QA
         run: node scripts/premium-public-browser-qa.cjs
+      - name: Isolated customer CSV migration and tenant separation
+        run: node scripts/customer-import-browser-qa.cjs
       - name: Disposable database backup and restore drill
         run: bash scripts/restore-drill.sh
       - name: Preserve validation evidence
