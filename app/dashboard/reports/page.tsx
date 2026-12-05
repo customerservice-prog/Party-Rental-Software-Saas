@@ -3,6 +3,8 @@ import {requireCurrentOrganization} from "@/lib/tenant";
 import {prisma} from "@/lib/prisma";
 import {requirePermission,readTenantPageAccess,allowsTenantPage} from "@/lib/authz";
 import {dashboardDates} from "@/lib/dashboardDates";
+import {reportingDayStart} from "@/lib/reportingDates";
+import {tenantToolVisible} from "@/lib/tenantNavigation";
 import ReportLibrary,{type TenantReportLink} from "./ReportLibrary";
 import ReportSearch from "./ReportSearch";
 
@@ -15,13 +17,14 @@ export default async function ReportsPage(){
   const access=await readTenantPageAccess(organization.id);
   const canOrders=allowsTenantPage(access,"orders.view"),canCustomers=allowsTenantPage(access,"customers.view");
   const now=new Date(),dates=dashboardDates(now,organization.timezone);
-  const startOfMonth=dates.monthStart,sevenDays=dates.weekEnd;
+  const monthKey=dates.monthStart.toISOString().slice(0,10);
+  const startOfMonth=reportingDayStart(monthKey,organization.timezone)||dates.monthStart,sevenDays=dates.weekEnd;
   const bookedStatuses=["active","confirmed","completed"];
   const [monthOrders,monthPayments,allOpen,newCustomers,upcoming7,inventoryCount,statusGroups,fulfillmentGroups]=await Promise.all([
-    prisma.order.aggregate({where:{organizationId:organization.id,createdAt:{gte:startOfMonth},status:{in:bookedStatuses}},_sum:{totalAmount:true},_count:{_all:true}}),
+    prisma.order.aggregate({where:{organizationId:organization.id,createdAt:{gte:startOfMonth,lte:now},status:{in:bookedStatuses}},_sum:{totalAmount:true},_count:{_all:true}}),
     prisma.payment.groupBy({by:["type"],where:{organizationId:organization.id,createdAt:{gte:startOfMonth,lte:now},type:{in:["payment","refund"]}},_sum:{amount:true}}),
     prisma.order.findMany({where:{organizationId:organization.id,status:{in:bookedStatuses},amountPaid:{lt:prisma.order.fields.totalAmount}},select:{id:true,totalAmount:true,amountPaid:true,orderNumber:true,eventDate:true,customer:{select:{firstName:true,lastName:true}}}}),
-    prisma.customer.count({where:{organizationId:organization.id,createdAt:{gte:startOfMonth}}}),
+    prisma.customer.count({where:{organizationId:organization.id,createdAt:{gte:startOfMonth,lte:now}}}),
     prisma.order.count({where:{organizationId:organization.id,eventDate:{gte:dates.today,lt:sevenDays},status:{in:["active","confirmed"]}}}),
     prisma.item.count({where:{organizationId:organization.id}}),
     prisma.order.groupBy({by:["status"],where:{organizationId:organization.id},_count:{_all:true},orderBy:{status:"asc"}}),
@@ -31,7 +34,7 @@ export default async function ReportsPage(){
   const balances=allOpen.map(order=>({...order,balance:Math.max(0,order.totalAmount-order.amountPaid)})).filter(order=>order.balance>0.009).sort((a,b)=>b.balance-a.balance||a.orderNumber.localeCompare(b.orderNumber));
   const outstanding=balances.reduce((sum,order)=>sum+order.balance,0),outstandingCount=balances.length;
   const netReceived=monthPayments.reduce((sum,row)=>sum+(row.type==="refund"?-1:1)*(row._sum.amount||0),0);
-  const from=startOfMonth.toISOString().slice(0,10),to=now.toISOString().slice(0,10);
+  const from=monthKey,to=dates.today.toISOString().slice(0,10);
 
   const quick:TenantReportLink[]=[
     {title:"Outstanding Balances",description:"Open balances still owed on active orders.",category:"Sales & Revenue",href:"/dashboard/reports/overview?tab=payments#receivables",icon:"💰"},
@@ -63,10 +66,12 @@ export default async function ReportsPage(){
     {title:"Activity Log",description:"Administrative changes recorded for this rental business.",category:"System",href:"/dashboard/activity"},
   ];
 
+  const allowed=(report:TenantReportLink)=>access&&tenantToolVisible(report.href,access);
+  const visibleQuick=quick.filter(allowed),visibleLibrary=library.filter(allowed);
   return <div className="friendly-admin-page is-wide">
     <div className="friendly-admin-head reports-parity-head"><div><h1>Reports</h1><p>Find, run and export detailed business reports.</p></div><div className="friendly-admin-actions"><Link href="/dashboard/reports/overview" className="friendly-admin-primary">Detailed Report Dashboard</Link></div></div>
 
-    <ReportSearch reports={library}/>
+    <ReportSearch reports={visibleLibrary}/>
 
     <section className="mb-8 grid grid-cols-2 gap-3 md:grid-cols-5">
       <div className="friendly-admin-kpi"><small>Booked sales this month</small><strong>{money(monthOrders._sum.totalAmount||0)}</strong></div>
@@ -79,7 +84,7 @@ export default async function ReportsPage(){
     <section className="mb-7">
       <h2 className="mb-3 text-base font-bold text-slate-900">Quick Reports</h2>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {quick.map(report=><Link key={report.title} href={report.href} className="friendly-admin-card !mb-0 flex min-h-[110px] flex-col justify-between !p-4 hover:border-green-700">
+        {visibleQuick.map(report=><Link key={report.title} href={report.href} className="friendly-admin-card !mb-0 flex min-h-[110px] flex-col justify-between !p-4 hover:border-green-700">
           <div className="flex items-center justify-between"><span className="text-xl">{report.icon}</span><span className="text-slate-300">→</span></div>
           <div><div className="text-sm font-semibold text-slate-900">{report.title}</div><div className="mt-1 line-clamp-1 text-xs text-slate-500">{report.description}</div></div>
         </Link>)}
@@ -92,7 +97,7 @@ export default async function ReportsPage(){
     </div>
     <section>
       <h2 className="mb-3 text-base font-bold text-slate-900">Report Library</h2>
-      <ReportLibrary reports={library} showSearch={false}/>
+      <ReportLibrary reports={visibleLibrary} showSearch={false}/>
     </section>
   </div>;
 }
