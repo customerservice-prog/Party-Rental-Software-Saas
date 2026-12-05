@@ -103,7 +103,7 @@ async function main(){
    await recent.waitFor({state:'detached'});
    report.checks.push(viewport.name+': permitted report history persists, ignores unrelated account history, and clears');
    await page.goto('http://localhost:3000/dashboard');
-   const populatedDay=page.getByRole('button',{name:/Open orders for/}).filter({has:page.locator('text=1 delivery')}).first();
+   const populatedDay=page.getByRole('button',{name:/Open orders for/}).filter({has:page.locator('[data-job-kind="delivery"]')}).first();
    if(await populatedDay.count()){
      await populatedDay.click();
      await page.getByRole('heading',{name:/Orders for/}).waitFor();
@@ -135,14 +135,23 @@ async function main(){
      await page.getByRole('button',{name:'Toggle menu'}).click();
    }
    await page.getByRole('region',{name:'Daily rental tools'}).waitFor();
-   await page.getByRole('link',{name:'Daily shortcut: New Order / Quote'}).waitFor();
+   assert.equal(await page.getByRole('region',{name:'Daily rental tools'}).getByRole('link').count(),2,'Friendly Home has exactly two booking actions');
    await page.getByRole('link',{name:'Daily shortcut: Walk-in Order'}).waitFor();
    await page.getByRole('link',{name:'Daily shortcut: Quick Price'}).waitFor();
    await page.getByRole('link',{name:'Open Employee Hub',exact:true}).waitFor();
    assert.equal(await page.locator('select[aria-label="Calendar job type"] option[value="collection"]').textContent(),'Pickup from event');
+   assert.equal(await page.locator('.tenant-home-identity').count(),0,'No extra Home welcome header');
+   assert.equal(await page.locator('.tenant-parity-nav + .tenant-quick-tools').count(),0,'No extra toolbar directly under the Friendly Home navigation');
+   assert.equal(await page.locator('.tenant-calendar-toolbar').count(),1);
+   assert.equal(await page.locator('.tenant-calendar-status-row select').count(),1);
+   const layout=await page.evaluate(()=>{const rect=s=>document.querySelector(s).getBoundingClientRect();return {actions:rect('.tenant-home-counter-actions').bottom,tools:rect('.tenant-home-all-tools').bottom,calendar:rect('.tenant-reference-calendar').top,railLeft:rect('.phase3-rail').left,calendarRight:rect('.phase3-calendar').right}});
+   assert.ok(layout.actions<=layout.tools&&layout.tools<=layout.calendar,'Calendar follows booking actions and tools');
+   if(viewport.width>=1024)assert.ok(layout.railLeft>=layout.calendarRight,'Desktop KPI rail stays right of calendar');
+   await page.screenshot({path:out+'/'+viewport.name+'-tenant-home-reference-layout.png',fullPage:true,animations:'disabled'});
    const allTools=page.locator('details').filter({hasText:'All tools'});
    await allTools.locator('summary').click();
    await allTools.getByRole('link',{name:'Orders',exact:true}).waitFor();
+   await allTools.getByRole('link',{name:'New Order / Quote',exact:true}).waitFor();
    await allTools.getByRole('link',{name:'Items',exact:true}).waitFor();
    await allTools.getByRole('textbox',{name:'Search all tools'}).fill('Packing Lists');
    await allTools.getByRole('link',{name:'Packing Lists',exact:true}).waitFor();
