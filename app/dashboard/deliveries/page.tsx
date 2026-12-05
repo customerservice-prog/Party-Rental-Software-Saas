@@ -45,7 +45,7 @@ export default async function DeliveriesPage({searchParams:searchParamsPromise}:
       orderBy:{eventDate:"asc"},
       include:{customer:true,deliveryDriver:true,pickupDriver:true,driverRunStops:{include:{driverRun:{include:{driver:true}}},orderBy:{stopOrder:"asc"}}},
     }),
-    prisma.driver.findMany({where:{organizationId:organization.id,isActive:true},orderBy:{name:"asc"}}),
+    prisma.driver.findMany({where:{organizationId:organization.id,isActive:true},select:{id:true,name:true},orderBy:{name:"asc"}}),
     prisma.closedDate.findMany({where:{organizationId:organization.id,date:{gte:monthStart,lt:monthEnd}},orderBy:{date:"asc"}}),
   ]);
 
@@ -138,7 +138,7 @@ export default async function DeliveriesPage({searchParams:searchParamsPromise}:
             </div>
             <div className="text-right"><div className="text-sm font-extrabold">{money(order.totalAmount)}</div><div className={"text-[10px] font-bold "+(due>0?"text-red-600":"text-green-700")}>{due>0?money(due)+" due":"Paid in full"}</div><Link href={"/dashboard/orders/"+order.id} className="mt-2 inline-flex text-xs font-semibold text-[#1a6fd4] hover:underline">Open order →</Link></div>
           </div>
-          <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3">{allowed("/dashboard/dispatch")&&movement.delivery&&!canceled&&<><label className="text-[10px] font-bold text-slate-500">Delivery driver</label><AssignDriverSelect orderId={order.id} drivers={drivers} currentDriverId={order.deliveryDriverId}/></>}{allowed("/dashboard/dispatch")&&bookedOrder&&<Link href={"/dashboard/dispatch?date="+selectedDate} className="text-[10px] font-bold text-[#1a6fd4] hover:underline">Route order & live status →</Link>}</div>
+          <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3">{allowed("/dashboard/dispatch")&&movement.delivery&&!canceled&&<><AssignDriverSelect key={order.id+"-delivery-"+order.deliveryDriverId} orderId={order.id} drivers={drivers} currentDriverId={order.deliveryDriverId}/></>}{allowed("/dashboard/dispatch")&&movement.collection&&!canceled&&<AssignDriverSelect key={order.id+"-collection-"+order.pickupDriverId} orderId={order.id} drivers={drivers} currentDriverId={order.pickupDriverId} leg="collection"/>}{allowed("/dashboard/dispatch")&&bookedOrder&&<Link href={"/dashboard/dispatch?date="+selectedDate} className="text-[10px] font-bold text-[#1a6fd4] hover:underline">Route order & live status →</Link>}</div>
         </div>;
       })}</div>:<div className="friendly-admin-empty">No orders match this day and filter.</div>}
     </section>:<div className="friendly-admin-info">Choose a date on the calendar to open that day&apos;s delivery and pickup schedule.</div>}
