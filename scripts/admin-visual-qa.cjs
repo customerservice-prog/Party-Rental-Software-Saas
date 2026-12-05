@@ -93,6 +93,21 @@ async function main(){
     await page.goto('http://localhost:3000'+route);
     assert.equal(await page.locator('.tenant-parity-nav + .tenant-quick-tools').count(),0,route+' must start directly under shared navigation');
    }
+   await page.goto('http://localhost:3000/dashboard/analytics');
+   await page.getByRole('heading',{name:'Business Pulse',exact:true}).waitFor();
+   await page.getByRole('button',{name:'Orders',exact:true}).click();
+   assert.equal(await page.getByRole('button',{name:'Orders',exact:true}).getAttribute('aria-pressed'),'true');
+   await page.getByRole('link',{name:'Tips',exact:true}).click();
+   await page.getByRole('heading',{name:'Tip Performance',exact:true}).waitFor();
+   await page.goto('http://localhost:3000/dashboard/marketing');
+   await page.getByRole('heading',{name:'Marketing command center',exact:true}).waitFor();
+   await page.getByRole('heading',{name:'Daily sending queue',exact:true}).waitFor();
+   await page.getByRole('link',{name:'Review queue',exact:true}).click();
+   await page.getByRole('heading',{name:'Daily sending queue',exact:true}).waitFor();
+   await page.goto('http://localhost:3000/dashboard/deliveries');
+   await page.getByRole('img',{name:"QR code for this company's driver sign-in"}).waitFor();
+   await page.getByRole('combobox',{name:'Delivery calendar filter'}).selectOption('active:collection');
+   await page.waitForURL(url=>url.searchParams.get('type')==='collection');
    await page.goto('http://localhost:3000/dashboard/scheduling');
    await page.getByRole('heading',{name:'Scheduling',exact:true}).waitFor();
    assert.equal(await page.getByRole('link',{name:'+ BOOK',exact:true}).count(),1);
@@ -186,7 +201,11 @@ async function main(){
    await inspect('/dashboard/settings/service-areas','tenant-service-areas');
    await page.goto('http://localhost:3000/dashboard/website');
    await page.getByText('Website tools',{exact:true}).waitFor();
+   await page.locator('.website-reference-tools > summary').click();
    await page.getByRole('link',{name:'Inventory',exact:true}).waitFor();
+   await page.getByRole('combobox',{name:'Preview zoom'}).selectOption('65');
+   await page.getByRole('button',{name:'▯ Mobile',exact:true}).click();
+   assert.equal(await page.locator('.website-reference-preview').evaluate(el=>el.style.width),'390px');
    report.checks.push(viewport.name+': website builder exposes real management tools');
    await page.goto('http://localhost:3000/dashboard/orders');
    const orderHref=await page.getByRole('link',{name:'CI-ORDER-1001',exact:true}).getAttribute('href');

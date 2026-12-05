@@ -82,16 +82,16 @@ export default async function CustomersPage({searchParams:searchParamsPromise}:{
   const filters=new URLSearchParams({...q?{q}:{},...from?{from}:{},...to?{to}:{}});
   const pageUrl=(p:number)=>"/dashboard/customers?"+new URLSearchParams({...Object.fromEntries(filters),page:String(p)});
 
-  return <div className="friendly-admin-page">
+  return <div className="friendly-admin-page is-wide customers-reference-page">
     <CustomerAutoRefresh/>
     <div className="friendly-admin-head">
       <div><h1>Customers</h1><p>{total} customer{total===1?"":"s"} · Latest payment, quote or incomplete checkout first</p><p className="!mt-1 text-[10px]">Refreshes automatically every 15 seconds. Customers without booking activity appear last.</p></div>
-      <div className="friendly-admin-actions"><CustomerImportLink/>{access?.owner&&<a href={"/api/customers/export?"+filters} className="friendly-admin-secondary">Export CSV</a>}{allowsTenantPage(access,"customers.manage")&&<Link href="/dashboard/customers/new" className="friendly-admin-primary"><Icon name="plus" className="h-4 w-4"/>Add Customer</Link>}</div>
+      <details className="customers-reference-actions"><summary>Customer tools</summary><div><CustomerImportLink/>{access?.owner&&<a href={"/api/customers/export?"+filters} className="friendly-admin-secondary">Export CSV</a>}{allowsTenantPage(access,"customers.manage")&&<Link href="/dashboard/customers/new" className="friendly-admin-primary"><Icon name="plus" className="h-4 w-4"/>Add Customer</Link>}</div></details>
     </div>
 
     <section className="friendly-admin-card accent-blue">
       <form method="get" className="friendly-admin-filters">
-        <label className="min-w-[240px] flex-1"><span>Search</span><input type="search" name="q" defaultValue={q} placeholder="Search by name, email, phone, or order #..." className="w-full"/></label>
+        <label className="customers-reference-search"><span className="sr-only">Search</span><input aria-label="Search customers" type="search" name="q" defaultValue={q} placeholder="Search by name, email, phone, or order #..." className="w-full"/></label>
         <button className="friendly-admin-secondary" type="submit">Search</button>
         <details className="customer-more-filters">
           <summary className="friendly-admin-secondary cursor-pointer list-none">More filters</summary>

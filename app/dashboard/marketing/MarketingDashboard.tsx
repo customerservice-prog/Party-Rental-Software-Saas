@@ -40,7 +40,8 @@ export default async function MarketingDashboard({view="overview",segment="",cam
  const preview=draft?evaluateMarketingAudience(customers,consents,restrictions,{leadSource:draft.leadSource,excludeUpcoming:draft.excludeUpcoming,excludedEmails:draft.excludedEmails},today):null;
  const selectedSegment=segmentRows.find(s=>s.key===segment);
  const sent=messageGroups.find(r=>r.status==="sent")?._count._all||0,queued=messageGroups.find(r=>r.status==="queued")?._count._all||0,failed=messageGroups.find(r=>r.status==="failed")?._count._all||0;
- const dateLabel=(d:Date)=>d.toLocaleString("en-US",{timeZone:organization.timezone,month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"});
+ let displayZone=organization.timezone;try{new Intl.DateTimeFormat("en-US",{timeZone:displayZone});}catch{displayZone="UTC";}
+ const dateLabel=(d:Date)=>d.toLocaleString("en-US",{timeZone:displayZone,month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"});
  const connected=Boolean(organization.resendApiKey&&organization.senderEmail);
  const ready=[
   {name:"Email connection",ok:connected,detail:connected?"Tenant email provider and sender are configured; provider verification is separate.":"Connect this tenant's email provider and sending address."},
