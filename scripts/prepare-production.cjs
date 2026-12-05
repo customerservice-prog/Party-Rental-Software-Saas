@@ -14,6 +14,7 @@ async function main(){
  script('ensure-contact-schema.cjs');
  script('ensure-delivery-schema.cjs');
  script('ensure-support-schema.cjs');
+ script('ensure-payments-schema.cjs');
  const columns=await db.$queryRawUnsafe(`SELECT table_name,column_name FROM information_schema.columns WHERE table_schema=current_schema()`);
  const present=new Set(columns.map(c=>c.table_name+'.'+c.column_name)),missing=[];
  for(const model of Prisma.dmmf.datamodel.models)for(const field of model.fields)if(field.kind!=='object'&&!present.has((model.dbName||model.name)+'.'+(field.dbName||field.name)))missing.push(model.name+'.'+field.name);
