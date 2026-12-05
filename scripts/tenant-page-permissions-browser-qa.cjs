@@ -68,6 +68,32 @@ async function main(){
   assert.equal((await ownerContext.request.patch(base+'/api/orders/'+a.order.id+'/assign-driver',{data:{driverId:b.driver.id,leg:'collection'}})).status(),404);
   assert.equal((await ownerContext.request.patch(base+'/api/orders/'+b.order.id+'/assign-driver',{data:{driverId:a.driver.id}})).status(),404);
   assert.equal((await ownerContext.request.patch(base+'/api/orders/'+a.order.id+'/assign-driver',{data:{driverId:a.driver.id,leg:'invalid'}})).status(),400);
+  // The same-day fixture has two distinct assignment legs. Verify actual calendar counts,
+  // selected row controls, navigation, and fail-closed foreign roster IDs.
+  const driverFilter=ownerPage.getByRole('combobox',{name:'Order-assigned driver filter'});
+  const day=ownerPage.getByRole('link',{name:'Open deliveries for 2026-12-10',exact:true});
+  assert.equal(await driverFilter.locator('option').filter({hasText:'Fixture driver bravo'}).count(),0);
+  await driverFilter.selectOption(a.driver.id);
+  await ownerPage.waitForURL(url=>url.searchParams.get('driver')===a.driver.id);
+  await delivery.waitFor();
+  assert.equal(await collection.count(),0);
+  assert.equal(await day.locator('[data-job-kind="delivery"]').textContent(),'1');
+  assert.equal(await day.locator('[data-job-kind="collection"]').count(),0);
+  assert.ok((await ownerPage.getByRole('link',{name:'Next',exact:true}).getAttribute('href')).includes('driver='+a.driver.id));
+  await driverFilter.selectOption(a.collectionDriver.id);
+  await ownerPage.waitForURL(url=>url.searchParams.get('driver')===a.collectionDriver.id);
+  await collection.waitFor();assert.equal(await delivery.count(),0);
+  assert.equal(await day.locator('[data-job-kind="collection"]').textContent(),'1');
+  assert.equal(await day.locator('[data-job-kind="delivery"]').count(),0);
+  const jobFilter=ownerPage.getByRole('combobox',{name:'Delivery calendar filter'});
+  await jobFilter.selectOption('active:delivery');
+  await ownerPage.waitForURL(url=>url.searchParams.get('type')==='delivery'&&url.searchParams.get('driver')===a.collectionDriver.id);
+  await ownerPage.getByText('No orders match this day and filter.',{exact:true}).waitFor();
+  await ownerPage.goto(base+'/dashboard/deliveries?month=11&year=2026&date=2026-12-10&driver='+b.driver.id);
+  await ownerPage.getByText('No orders match this day and filter.',{exact:true}).waitFor();
+  assert.equal(await day.locator('[data-job-kind]').count(),0);
+  assert.equal(await driverFilter.inputValue(),'__unavailable');
+  await ownerPage.goto(base+'/dashboard/deliveries?month=11&year=2026&date=2026-12-10');
   await assignLeg(collection,'','collection');
   assert.equal((await db.order.findUniqueOrThrow({where:{id:a.order.id}})).deliveryDriverId,a.driver.id);
   assert.equal((await db.order.findUniqueOrThrow({where:{id:b.order.id}})).deliveryDriverId,null);

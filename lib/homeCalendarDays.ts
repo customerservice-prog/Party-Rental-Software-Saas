@@ -22,3 +22,11 @@ export function matchesRentalJob(order:RentalDateRange&{deliveryType:string},key
  const movements=rentalCalendarMovements(order,key);
  return filter==="all"?rentalCalendarPhase(order,key)!==null:movements[filter];
 }
+
+// Filter actual order-level assignments independently; route runs do not override these.
+// Counter movements have no assigned driver. A foreign/unavailable selection matches nothing.
+export function filterAssignedDriverMovements(movements:ReturnType<typeof rentalCalendarMovements>,deliveryDriverId:string|null,pickupDriverId:string|null,driver:string){
+ if(driver==="all")return movements;
+ if(driver==="__unavailable")return {delivery:false,collection:false,pickup:false,ongoing:false};
+ return {delivery:movements.delivery&&deliveryDriverId===driver,collection:movements.collection&&pickupDriverId===driver,pickup:false,ongoing:false};
+}

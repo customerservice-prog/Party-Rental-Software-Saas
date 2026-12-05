@@ -14,3 +14,18 @@ test('Friendly-style scheduled movements distinguish drop-off, event collection 
  const counter={...rental,deliveryType:'pickup'};assert.equal(matchesRentalJob(counter,'2026-12-30','pickup'),true);assert.equal(matchesRentalJob(counter,'2027-01-02','pickup'),true);assert.equal(matchesRentalJob(counter,'2027-01-01','pickup'),false);
  const same={...rental,eventEndDate:null};assert.equal(matchesRentalJob(same,'2026-12-30','delivery'),true);assert.equal(matchesRentalJob(same,'2026-12-30','collection'),true);
 });
+
+test('driver calendar filters same-day delivery and pickup independently, excluding counter and unavailable drivers',()=>{
+ const {rentalCalendarMovements,filterAssignedDriverMovements}=mod.exports;
+ const order={eventDate:'2026-12-10T00:00:00Z',eventEndDate:null,deliveryType:'delivery'};
+ const m=rentalCalendarMovements(order,'2026-12-10');
+ const filter=(driver,drop='drop',pickup='collect')=>filterAssignedDriverMovements(m,drop,pickup,driver);
+ assert.deepEqual(filter('all'),m);
+ assert.deepEqual(filter('drop'),{delivery:true,collection:false,pickup:false,ongoing:false});
+ assert.deepEqual(filter('collect'),{delivery:false,collection:true,pickup:false,ongoing:false});
+ assert.deepEqual(filter('drop','drop','drop'),m);
+ assert.deepEqual(filter('__unavailable'),{delivery:false,collection:false,pickup:false,ongoing:false});
+ assert.deepEqual(filter('foreign'),{delivery:false,collection:false,pickup:false,ongoing:false});
+ assert.equal(filterAssignedDriverMovements(rentalCalendarMovements({...order,deliveryType:'pickup'},'2026-12-10'),'drop',null,'drop').pickup,false);
+ assert.equal(filter('drop',null,'collect').delivery,false);
+});
