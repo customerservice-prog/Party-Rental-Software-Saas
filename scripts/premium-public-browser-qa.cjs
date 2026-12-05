@@ -17,8 +17,10 @@ async function main(){
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+'px overflow on '+route);
     if(width!==360&&width!==1280)await page.screenshot({path:out+'/'+width+'-'+label+'.png',fullPage:true,animations:'disabled'});
    }
-   await page.goto(base+'/');await page.locator('[data-public-design="studio-v3"]').waitFor();
-   const logo=page.locator('.crm-public-logo[data-brand-size="large-v2"] img');await logo.waitFor();await page.waitForFunction(()=>{const img=document.querySelector('.crm-public-logo img');return img&&img.complete&&img.naturalWidth>0});const logoBox=await logo.boundingBox();assert.ok(logoBox&&logoBox.height>=(width>=1321?92:width>=1200?86:width>=640?83:69),'Header logo height too small');assert.ok(logoBox.width>=(width>=1321?340:width>=1200?300:width>=640?285:170),'Header logo width too small');
+   await page.goto(base+'/');await page.locator('[data-public-design="event-showcase-v4"]').waitFor();
+   const logo=page.locator('.crm-public-logo[data-brand-size="large-v3"] img');await logo.waitFor();await page.waitForFunction(()=>{const img=document.querySelector('.crm-public-logo img');return img&&img.complete&&img.naturalWidth>0});const logoBox=await logo.boundingBox();assert.ok(logoBox&&logoBox.height>=(width>=1440?118:width>=1200?108:width>=640?96:83),'Header logo height too small');assert.ok(logoBox.width>=(width>=1440?420:width>=1200?380:width>=640?330:240),'Header logo width too small');
+   const atmosphere=await page.evaluate(()=>getComputedStyle(document.querySelector('.event-atmosphere')).backgroundImage);assert.ok(atmosphere.includes('tents-20-x-40-pole-tent.webp'),'Event hero backdrop missing');
+   const backdrop=await context.request.get(base+'/catalog-media/tents-20-x-40-pole-tent.webp');assert.equal(backdrop.status(),200);
    const primary=page.locator('.pp-home-copy a[href="/signup"]');assert.ok(await primary.isVisible());
    const box=await primary.boundingBox();assert.ok(box&&box.y+box.height<=900,'Homepage primary action is below the first screen');
    const tour=page.getByRole('navigation',{name:'Explore product chapters'});await tour.getByRole('button',{name:'Inventory',exact:true}).click();await page.getByRole('heading',{name:'Organize what you rent'}).waitFor();
