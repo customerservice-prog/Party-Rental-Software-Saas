@@ -123,6 +123,6 @@ export default function SupportWorkspace({organizationId,role}:{organizationId:s
         </div>
       </div>
     </section>
-    <div className="!mt-0"><TenantSupportHelper key={organization.id} organizationId={organization.id} organizationName={organization.name} milestones={setup} hints={hints} expired={expired} refreshing={refreshing||busy} onRefresh={load}/></div>
+    <div className="!mt-0"><TenantSupportHelper key={organization.id} organizationId={organization.id} organizationName={organization.name} milestones={setup} hints={hints} expired={expired} refreshing={refreshing||busy} error={error} onRefresh={load}/></div>
   </div>;
 }
