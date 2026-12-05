@@ -388,7 +388,7 @@ test('order search supports full customer names, status, balance, and bounded pa
 test('order CSV export preserves the visible search and balance filters',async()=>{
   let listing;
   const api=load('app/api/orders/export/route.ts',{
-    '@/lib/tenant':{requireCurrentOrganization:async()=>({id:'tenant-1'})},'@/lib/authz':{requireStaffSession:async()=>({id:'admin-1'}),authzErrorResponse:e=>{throw e;}},'@/lib/audit':{logActivity:async()=>{}},
+    '@/lib/tenant':{requireCurrentOrganization:async()=>({id:'tenant-1'})},'@/lib/authz':{requirePermission:async(_id,code)=>{assert.equal(code,'orders.export');return{id:'admin-1'}},authzErrorResponse:e=>{throw e;}},'@/lib/audit':{logActivity:async()=>{}},
     '@/lib/prisma':{prisma:{order:{fields:{totalAmount:'total-field'},findMany:async args=>{listing=args;return [];}}}},
   });
   const response=await api.GET(new Request('http://localhost/api/orders/export?q=Jane+Doe&status=active&balance=unpaid'));
@@ -398,7 +398,7 @@ test('order CSV export preserves the visible search and balance filters',async()
 test('customer CSV export respects the directory full-name and date filters',async()=>{
   let listing;
   const api=load('app/api/customers/export/route.ts',{
-    '@/lib/tenant':{requireCurrentOrganization:async()=>({id:'tenant-1'})},'@/lib/authz':{requireStaffSession:async()=>({id:'admin-1'}),authzErrorResponse:e=>{throw e;}},'@/lib/audit':{logActivity:async()=>{}},
+    '@/lib/tenant':{requireCurrentOrganization:async()=>({id:'tenant-1'})},'@/lib/authz':{requireOwnerSession:async()=>({id:'admin-1'}),authzErrorResponse:e=>{throw e;}},'@/lib/audit':{logActivity:async()=>{}},
     '@/lib/prisma':{prisma:{customer:{findMany:async args=>{listing=args;return [];}}}},
   });
   const response=await api.GET(new Request('http://localhost/api/customers/export?q=Jane+Doe&from=2026-09-01&to=2026-09-19'));

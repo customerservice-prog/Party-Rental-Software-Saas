@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireCurrentOrganization } from "@/lib/tenant";
-import { requireOwnerSession, requireStaffSession, authzErrorResponse } from "@/lib/authz";
+import { requireOwnerSession, requirePermission, authzErrorResponse } from "@/lib/authz";
 import { prisma } from "@/lib/prisma";
 import { logActivity } from "@/lib/audit";
 
 export async function GET(request: NextRequest) {
     const organization = await requireCurrentOrganization();
     try {
-        await requireStaffSession(organization.id);
+        await requirePermission(organization.id,"customers.view");
     } catch (err) {
         return authzErrorResponse(err);
     }
@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
     const organization = await requireCurrentOrganization();
     try {
-        await requireStaffSession(organization.id);
+        await requirePermission(organization.id,"customers.manage");
     } catch (err) {
         return authzErrorResponse(err);
     }

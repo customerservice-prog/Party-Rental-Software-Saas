@@ -10,7 +10,9 @@ import {StatusBadge,money,eventDateLabel} from "../components/TenantUI";
 export default async function OrdersPage({searchParams:searchParamsPromise}:{searchParams:Promise<{status?:string;q?:string;page?:string;balance?:string}>}){
  const searchParams=await searchParamsPromise;
  const org=await requireCurrentOrganization();
- if(!allowsTenantPage(await readTenantPageAccess(org.id),"orders.view"))return <TenantPageDenied/>;
+ const access=await readTenantPageAccess(org.id);
+ if(!allowsTenantPage(access,"orders.view"))return <TenantPageDenied/>;
+ const canPrice=allowsTenantPage(access,"orders.manage","inventory.view"),canBook=canPrice&&allowsTenantPage(access,"customers.view");
  const q=searchParams.q?.trim().slice(0,200)||"";
  const status=ORDER_STATUSES.includes(searchParams.status as any)?searchParams.status!:"";
  const unpaid=searchParams.balance==="unpaid";
@@ -23,7 +25,7 @@ export default async function OrdersPage({searchParams:searchParamsPromise}:{sea
  return <div className="friendly-admin-page">
   <div className="friendly-admin-head">
    <div><h1>Orders</h1><p>{total} matching {total===1?"order":"orders"}</p></div>
-   <div className="friendly-admin-actions"><a href={"/api/orders/export?"+exportParams} className="friendly-admin-secondary">Export CSV</a><Link href="/dashboard/orders/new" className="friendly-admin-primary"><Icon name="plus" className="h-4 w-4"/>New Order</Link></div>
+   <div className="friendly-admin-actions">{allowsTenantPage(access,"orders.export")&&<a href={"/api/orders/export?"+exportParams} className="friendly-admin-secondary">Export CSV</a>}{canPrice&&<Link href="/dashboard/orders/new?mode=price" className="friendly-admin-secondary">Quick Price</Link>}{canBook&&<><Link href="/dashboard/orders/new?mode=walk-in" className="friendly-admin-secondary">Walk-in Order</Link><Link href="/dashboard/orders/new" className="friendly-admin-primary"><Icon name="plus" className="h-4 w-4"/>New Order</Link></>}</div>
   </div>
 
   <div className="friendly-admin-card accent-blue">

@@ -1,0 +1,46 @@
+const assert=require('node:assert/strict'),{PrismaClient}=require('@prisma/client'),bcrypt=require('bcryptjs'),{chromium}=require('playwright');
+if(process.env.CI!=='true'||process.env.DATABASE_URL!=='postgresql://test:test@localhost:5432/test'||process.env.NEXTAUTH_URL!=='http://localhost:3000'||process.env.STRIPE_SECRET_KEY)throw Error('Isolated localhost CI only.');
+const db=new PrismaClient(),base='http://localhost:3000',password='isolated-counter-fixture-password';
+async function main(){
+ const browser=await chromium.launch({headless:true});
+ try{
+  const hash=await bcrypt.hash(password,10);
+  const org=await db.organization.create({data:{name:'CI Counter Rental',slug:'ci-counter-rental',status:'active',planTier:'growth',taxRate:8,flatDeliveryFee:75,autoConfirmationEnabled:false,autoReminderEnabled:false,autoBalanceReminderEnabled:false,deliveryPolicy:{enabled:true,outside:'contact',zones:[{name:'Counter local',zipCodes:['13039'],feeCents:9900}]},users:{create:{name:'Counter owner',username:'owner',role:'owner',password:hash}}}});
+  const cat=await db.category.create({data:{organizationId:org.id,name:'Counter inventory',slug:'counter'}});
+  const item=await db.item.create({data:{organizationId:org.id,categoryId:cat.id,name:'Counter tent',slug:'counter-tent',cost:100,quantity:3,status:'available'}});
+  await db.depositRule.create({data:{organizationId:org.id,type:'percentage',amount:25,isActive:true}});
+  const role=await db.tenantRole.create({data:{organizationId:org.id,name:'Counter price only',slug:'counter-price',permissions:['orders.view','orders.manage','inventory.view']}});
+  await db.user.create({data:{organizationId:org.id,name:'Counter price employee',username:'price-staff',role:'staff',password:hash,tenantRoleId:role.id}});
+  async function login(ctx,username){const page=await ctx.newPage();await page.goto(base+'/login?business='+org.slug);await page.locator('input[autocomplete=username]').fill(username);await page.locator('input[type=password]').fill(password);await page.getByRole('button',{name:'Sign in to my business'}).click();await page.waitForURL('**/dashboard');return page;}
+  const ctx=await browser.newContext({viewport:{width:390,height:844}}),page=await login(ctx,'owner');
+  const date=new Date(Date.now()+60*86400000).toISOString().slice(0,10),input={items:[{itemId:item.id,quantity:2}],eventDate:date,eventEndDate:date,deliveryType:'delivery',deliveryAddress:'12 Fixture Road, NY 13039'};
+  const result=await ctx.request.post(base+'/api/orders',{data:{action:'preview',...input,amountPaid:900,firstName:'Never',lastName:'Save',email:'never-save@example.invalid',status:'confirmed'}});
+  assert.equal(result.status(),200,await result.text());const estimate=await result.json();assert.equal(estimate.preview,true);assert.equal(estimate.subtotal,200);assert.equal(estimate.deliveryFee,99);assert.equal(estimate.taxAmount,16);assert.equal(estimate.totalAmount,315);assert.equal(estimate.deposit,78.75);
+  assert.equal(await db.customer.count({where:{organizationId:org.id}}),0);assert.equal(await db.order.count({where:{organizationId:org.id}}),0);assert.equal(await db.payment.count({where:{organizationId:org.id}}),0);
+  const conflict=await ctx.request.post(base+'/api/orders',{data:{action:'preview',...input,items:[{itemId:item.id,quantity:4}]}});assert.equal(conflict.status(),409);
+  await page.goto(base+'/dashboard/orders/new?mode=price&date='+date);await page.getByRole('heading',{name:'Quick Price',exact:true}).waitFor();
+  assert.equal(await page.locator('[data-coach="order-customer"]').count(),0);
+  await page.getByRole('button',{name:'+ Add item',exact:true}).click();
+  await page.getByLabel('Fulfillment',{exact:true}).selectOption('pickup');
+  await page.getByRole('button',{name:'Check price & availability',exact:true}).click();await page.getByTestId('checked-price').waitFor();
+  assert.equal((await page.getByTestId('order-estimated-total').innerText()).trim(),'$108.00');
+  await page.getByRole('button',{name:'Continue to customer & booking',exact:true}).click();await page.locator('[data-coach="order-customer"]').waitFor();
+  assert.equal((await page.getByTestId('order-estimated-total').innerText()).trim(),'$108.00');
+  assert.equal(await db.order.count({where:{organizationId:org.id}}),0);
+  await page.goto(base+'/dashboard/orders/new?mode=walk-in&date='+date);await page.getByRole('heading',{name:'Walk-in Order',exact:true}).waitFor();
+  assert.equal(await page.getByLabel('Fulfillment',{exact:true}).inputValue(),'pickup');
+  await page.getByRole('button',{name:'New',exact:true}).click();await page.getByPlaceholder('First name',{exact:true}).fill('Counter');await page.getByPlaceholder('Last name',{exact:true}).fill('Customer');await page.getByPlaceholder('Email',{exact:true}).fill('counter-customer@example.invalid');
+  await page.getByRole('button',{name:'+ Add item',exact:true}).click();await page.getByRole('button',{name:'Create walk-in booking',exact:true}).click();
+  await page.waitForURL(url=>url.pathname.startsWith('/dashboard/orders/')&&!url.pathname.endsWith('/new'));
+  const order=await db.order.findFirstOrThrow({where:{organizationId:org.id}});assert.equal(order.status,'confirmed');assert.equal(order.deliveryType,'pickup');assert.equal(order.totalAmount,108);assert.equal(order.amountPaid,0);assert.equal(await db.payment.count({where:{organizationId:org.id}}),0);
+  const staffContext=await browser.newContext(),staffPage=await login(staffContext,'price-staff');
+  for(const endpoint of ['/api/customers','/api/customers/export','/api/orders/export'])assert.equal((await staffContext.request.get(base+endpoint)).status(),403,endpoint);
+  assert.equal((await staffContext.request.post(base+'/api/customers',{data:{firstName:'Denied',lastName:'Create',email:'denied@example.invalid'}})).status(),403);
+  await staffPage.goto(base+'/dashboard/orders/new?mode=price&date='+date);await staffPage.getByRole('heading',{name:'Quick Price',exact:true}).waitFor();assert.equal(await staffPage.locator('[data-coach="order-customer"]').count(),0);
+  const staffEstimate=await staffContext.request.post(base+'/api/orders',{data:{action:'preview',...input,items:[{itemId:item.id,quantity:1}]}});assert.equal(staffEstimate.status(),200,await staffEstimate.text());
+  const staffCreate=await staffContext.request.post(base+'/api/orders',{data:{...input,items:[{itemId:item.id,quantity:1}],customerId:order.customerId,status:'quote'}});assert.equal(staffCreate.status(),403);
+  assert.equal(await db.order.count({where:{organizationId:org.id}}),1);assert.equal(await db.sentMessage.count({where:{organizationId:org.id}}),0);
+  await staffContext.close();await ctx.close();console.log('Quick pricing, no-write estimates, counter booking, tenant-role restrictions and export denial passed.');
+ }finally{await browser.close()}
+}
+main().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>db.$disconnect());
