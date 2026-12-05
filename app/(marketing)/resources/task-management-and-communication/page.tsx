@@ -10,13 +10,13 @@ export const metadata = pageMetadata({
 
 export default function TaskManagementAndCommunicationPage() {
   return (
-    <article className="mx-auto max-w-3xl px-6 py-16">
+    <article className="event-resource-detail event-resource-article" data-interior-design="event-v1"><header className="event-resource-heading"><p className="event-resource-kicker">RENTAL BUSINESS FIELD GUIDE</p>
       <Link href="/resources" className="text-sm text-orange-600 hover:underline">
         ← Back to Resources
       </Link>
       <h1 className="mt-4 text-3xl font-bold text-gray-900">
         Why Task Lists and Message Templates Keep a Rental Team on the Same Page
-      </h1>
+      </h1></header><div className="event-resource-body">
       <p className="mt-6 text-gray-700">
         A rental business runs on a dozen small commitments a day: call a customer
         back about a delivery window, follow up on a damaged linen, confirm a
@@ -61,6 +61,6 @@ export default function TaskManagementAndCommunicationPage() {
         </Link>{" "}
         keep the right people doing the right things.
       </p>
-    </article>
+    </div></article>
   );
 }

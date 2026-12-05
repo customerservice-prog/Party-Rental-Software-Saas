@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { signIn, getSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import "../(marketing)/_components/event-interior.css";
 
 function readCookie(name:string){
   const match=document.cookie.split("; ").find(row=>row.startsWith(name+"="));
@@ -55,11 +56,11 @@ export default function TenantLoginPage(){
     finally {setLoading(false);}
   }
 
-  return <main className="min-h-screen bg-slate-50">
+  return <main className="event-auth event-login min-h-screen" data-interior-design="event-v1">
     <div className="mx-auto flex min-h-screen max-w-6xl items-center px-5 py-10 sm:px-8">
-      <div className="grid w-full overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl shadow-slate-200/50 lg:grid-cols-[.95fr_1.05fr]">
-        <section className="hidden bg-gradient-to-br from-blue-700 via-blue-600 to-indigo-700 p-10 text-white lg:block">
-          <Link href="/" className="inline-block"><img src="/logo.png" alt="Party Rental CRM" className="h-8 w-auto brightness-0 invert"/></Link>
+      <div className="event-login-card grid w-full overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl shadow-slate-200/50 lg:grid-cols-[.95fr_1.05fr]">
+        <section className="event-login-story hidden p-10 text-white lg:block">
+          <Link href="/" className="inline-block"><img src="/logo.png" alt="Party Rental CRM" className="event-login-logo h-20 w-auto max-w-full"/></Link>
           <div className="mt-14 text-xs font-black uppercase tracking-[.18em] text-blue-100">Rental Business Workspace</div>
           <h1 className="mt-3 text-4xl font-black leading-tight tracking-tight">Run your rental company from one place.</h1>
           <p className="mt-4 max-w-md text-sm leading-6 text-blue-100">Orders, inventory, customers, delivery, warehouse, staff, contracts and reporting for your organization.</p>
@@ -69,7 +70,7 @@ export default function TenantLoginPage(){
         </section>
 
         <section className="p-6 sm:p-10 lg:p-12">
-          <div className="lg:hidden"><img src="/logo.png" alt="Party Rental CRM" className="h-8 w-auto"/></div>
+          <div className="lg:hidden"><Link href="/"><img src="/logo.png" alt="Party Rental CRM" className="h-16 w-auto max-w-full"/></Link></div>
           <div className="mt-6 lg:mt-0">
             <div className="text-xs font-black uppercase tracking-[.18em] text-blue-600">Tenant Login</div>
             <h2 className="mt-2 text-3xl font-black tracking-tight text-slate-950">Rental company sign in</h2>
@@ -98,7 +99,7 @@ export default function TenantLoginPage(){
             <button disabled={loading} className="w-full rounded-xl bg-blue-600 px-4 py-3.5 text-sm font-black text-white transition hover:bg-blue-700 disabled:opacity-50">{loading?"Signing in…":"Sign in to my business"}</button>
           </form>
 
-          <div className="mt-7 border-t border-slate-100 pt-5 text-center text-xs text-slate-500">
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-sm"><Link href="/contact?topic=support" className="font-semibold text-blue-700 underline">Need sign-in help?</Link><Link href="/signup" className="font-semibold text-blue-700 underline">Create an account</Link></div><div className="mt-7 border-t border-slate-100 pt-5 text-center text-xs text-slate-500">
             Party Rental CRM platform staff? <Link href="/platform-login" className="font-black text-slate-800 underline decoration-slate-300 underline-offset-4">Platform Admin Login</Link>
           </div>
         </section>

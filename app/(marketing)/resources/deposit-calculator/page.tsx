@@ -11,7 +11,7 @@ export const metadata = pageMetadata({
 
 export default function DepositCalculatorPage() {
   return (
-    <main className="mx-auto max-w-3xl px-6 py-16">
+    <main className="event-resource-detail event-resource-calculator" data-interior-design="event-v1"><header className="event-resource-heading"><p className="event-resource-kicker">FREE RENTAL PLANNING TOOL</p>
       <Link href="/resources" className="text-sm font-medium text-orange-600">
         &larr; Back to Resources
       </Link>
@@ -24,7 +24,7 @@ export default function DepositCalculatorPage() {
         at booking and the balance still owed before the event. This is a
         general planning guide, not a quote, actual deposit terms vary by
         contract.
-      </p>
+      </p></header><div className="event-resource-body">
 
       <div className="mt-10">
         <DepositCalculator />
@@ -47,6 +47,6 @@ export default function DepositCalculatorPage() {
           .
         </p>
       </div>
-    </main>
+    </div></main>
   );
 }

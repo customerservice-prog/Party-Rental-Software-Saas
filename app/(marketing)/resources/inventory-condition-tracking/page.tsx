@@ -10,13 +10,13 @@ export const metadata = pageMetadata({
 
 export default function InventoryConditionTrackingPage() {
   return (
-    <article className="mx-auto max-w-3xl px-6 py-16">
+    <article className="event-resource-detail event-resource-article" data-interior-design="event-v1"><header className="event-resource-heading"><p className="event-resource-kicker">RENTAL BUSINESS FIELD GUIDE</p>
       <Link href="/resources" className="text-sm text-orange-600 hover:underline">
         ← Back to Resources
       </Link>
       <h1 className="mt-4 text-3xl font-bold text-gray-900">
         How Inventory Condition Tracking Prevents Bad Rental Days
-      </h1>
+      </h1></header><div className="event-resource-body">
       <p className="mt-6 text-gray-700">
         A tent with a broken pole or a chocolate fountain that was never cleaned after
         the last event is worse than not having the item at all. It shows up at the
@@ -62,6 +62,6 @@ export default function InventoryConditionTrackingPage() {
         </Link>{" "}
         keeps bookings and inventory in sync.
       </p>
-    </article>
+    </div></article>
   );
 }

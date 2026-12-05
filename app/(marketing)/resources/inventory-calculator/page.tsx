@@ -11,7 +11,7 @@ export const metadata = pageMetadata({
 
 export default function InventoryCalculatorPage() {
   return (
-    <main className="mx-auto max-w-3xl px-6 py-16">
+    <main className="event-resource-detail event-resource-calculator" data-interior-design="event-v1"><header className="event-resource-heading"><p className="event-resource-kicker">FREE RENTAL PLANNING TOOL</p>
       <Link href="/resources" className="text-sm font-medium text-orange-600">
         &larr; Back to Resources
       </Link>
@@ -23,7 +23,7 @@ export default function InventoryCalculatorPage() {
         Enter a guest count to get a starting estimate for tables, chairs,
         and linens. This is a general planning guide, not a quote, actual
         needs vary by seating style and event layout.
-      </p>
+      </p></header><div className="event-resource-body">
 
       <div className="mt-10">
         <InventoryCalculator />
@@ -42,6 +42,6 @@ export default function InventoryCalculatorPage() {
           .
         </p>
       </div>
-    </main>
+    </div></main>
   );
 }

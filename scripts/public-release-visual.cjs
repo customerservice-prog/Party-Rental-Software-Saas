@@ -13,7 +13,7 @@ async function main(){
  try{
   const probe=await browser.newContext();let ready=false;
   for(let n=0;n<36;n++){
-   try{const r=await probe.request.get(origin+'/',{timeout:15000,headers:{'Cache-Control':'no-cache'}});const html=await r.text();if(r.status()===200&&html.includes('data-public-design="event-showcase-v4"')&&html.includes('data-buyer-experience="v1"')&&html.includes('data-brand-size="large-v3"')&&html.includes('mailto:hello@partyrentalcrm.com')&&!html.includes('mailto:hello@rentsketch.com')){ready=true;break;}}catch{}
+   try{const r=await probe.request.get(origin+'/',{timeout:15000,headers:{'Cache-Control':'no-cache'}});const html=await r.text();if(r.status()===200&&html.includes('data-public-design="event-showcase-v4"')&&html.includes('data-public-shell="event-v1"')&&html.includes('data-buyer-experience="v1"')&&html.includes('data-brand-size="large-v3"')&&html.includes('mailto:hello@partyrentalcrm.com')&&!html.includes('mailto:hello@rentsketch.com')){ready=true;break;}}catch{}
    await new Promise(resolve=>setTimeout(resolve,10000));
   }
   assert.ok(ready,'The premium homepage marker did not appear before the deployment wait expired.');
@@ -25,11 +25,12 @@ async function main(){
    const context=await browser.newContext({viewport,reducedMotion:'reduce'}),page=await context.newPage();
    page.on('pageerror',error=>report.errors.push(`${viewport.width}px: ${error.message}`));
    page.on('response',response=>{if(new URL(response.url()).origin===origin&&response.status()>=500)report.errors.push(`${viewport.width}px: HTTP ${response.status()} ${response.url()}`);});
-   for(const [route,label] of [['/','homepage'],['/pricing','pricing'],['/features','features'],['/solutions','solutions'],['/demo','tour'],['/contact','contact'],['/about','about'],['/security','security'],['/resources','resources'],['/signup','signup'],['/login','tenant-login'],['/platform-login','platform-login']]){
+   for(const [route,label] of [['/','homepage'],['/pricing','pricing'],['/features','features'],['/solutions','solutions'],['/solutions/bounce-house-rental','inflatables'],['/solutions/tent-event-rental','tents'],['/solutions/party-supply-rental','furniture'],['/buyer-guide','buyer-guide'],['/resources/inventory-calculator','inventory-calculator'],['/resources/deposit-calculator','deposit-calculator'],['/resources/deposits-and-coupons','field-guide'],['/demo','tour'],['/contact','contact'],['/about','about'],['/security','security'],['/resources','resources'],['/signup','signup'],['/login','tenant-login'],['/platform-login','platform-login']]){
     const response=await page.goto(origin+route,{waitUntil:'domcontentloaded',timeout:30000});assert.ok(response&&response.status()<400,`${route}: HTTP ${response?.status()}`);
     await page.waitForTimeout(700);
     const dimensions=await page.evaluate(()=>({width:innerWidth,document:document.documentElement.scrollWidth}));assert.ok(dimensions.document<=dimensions.width+1,`${viewport.width}px overflow on ${route}`);
     if(route==='/'){const brand=page.locator('.crm-public-logo[data-brand-size="large-v3"] img');await brand.waitFor();const box=await brand.boundingBox();assert.ok(box&&box.height>=(viewport.width>=1440?118:viewport.width>=1200?108:88),'Live logo is not enlarged');assert.ok(box.width>=(viewport.width>=1440?420:viewport.width>=1200?380:240),'Live logo width is too small');report.checks.push('Enlarged public header logo verified');}
+    if(route!=='/'&&route!=='/platform-login'){await page.locator('[data-interior-design="event-v1"]').waitFor();report.checks.push(route+' has the new event design');}
     await page.screenshot({path:`${out}/${viewport.width}-${label}.png`,fullPage:true,animations:'disabled'});
     report.checks.push(`${viewport.width}px: ${route} rendered without document overflow`);
    }
