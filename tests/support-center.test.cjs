@@ -262,3 +262,10 @@ test('alerts queue raises urgent and unanswered support requests without exposin
   for (const hidden of ['subject', 'messages', 'body', 'satisfactionComment']) assert.equal(fields.includes(hidden), false, hidden);
   assert.match(src, /requirePlatformAdmin\('operations'\)/);
 });
+
+test('tenant confirmations survive the reload after resolve, rate, reopen and reply', () => {
+  const page = read('app/dashboard/help/page.tsx');
+  assert.match(page, /await openTicket\(selected\.ticket\.id\); setNotice\(message\);/);
+  assert.match(page, /await openTicket\(selected\.ticket\.id\); setNotice\(b\.reopened/);
+  assert.doesNotMatch(page, /setNotice\([^)]*\); await openTicket/);
+});

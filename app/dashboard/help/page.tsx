@@ -46,12 +46,12 @@ export default function HelpSupportPage() {
   }
   async function sendReply(e: React.FormEvent) {
     e.preventDefault(); if (!selected || !reply.trim() || busy) return; setBusy(true); setError(""); setNotice("");
-    try { const fd = new FormData(); fd.set("body", reply); for (const f of Array.from(replyFiles.current?.files || [])) fd.append("files", f); const r = await fetch("/api/support/tickets/" + selected.ticket.id, { method: "POST", body: fd }), b = await r.json(); if (!r.ok) throw Error(b.error || "Unable to send your reply."); if (replyFiles.current) replyFiles.current.value = ""; setNotice(b.reopened ? "Your request was reopened and support has been notified." : "Reply sent."); await openTicket(selected.ticket.id); }
+    try { const fd = new FormData(); fd.set("body", reply); for (const f of Array.from(replyFiles.current?.files || [])) fd.append("files", f); const r = await fetch("/api/support/tickets/" + selected.ticket.id, { method: "POST", body: fd }), b = await r.json(); if (!r.ok) throw Error(b.error || "Unable to send your reply."); if (replyFiles.current) replyFiles.current.value = ""; await openTicket(selected.ticket.id); setNotice(b.reopened ? "Your request was reopened and support has been notified." : "Reply sent."); }
     catch (err) { setError(err instanceof Error ? err.message : "Unable to send your reply."); } finally { setBusy(false); }
   }
   async function action(payload: Record<string, unknown>, message: string) {
     if (!selected || busy) return; setBusy(true); setError(""); setNotice("");
-    try { const r = await fetch("/api/support/tickets/" + selected.ticket.id, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }), b = await r.json(); if (!r.ok) throw Error(b.error || "Request failed."); setNotice(message); await openTicket(selected.ticket.id); }
+    try { const r = await fetch("/api/support/tickets/" + selected.ticket.id, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }), b = await r.json(); if (!r.ok) throw Error(b.error || "Request failed."); await openTicket(selected.ticket.id); setNotice(message); }
     catch (err) { setError(err instanceof Error ? err.message : "Request failed."); } finally { setBusy(false); }
   }
   function startRequest(cat: string) { setCategory(cat); setMode("new"); setError(""); setNotice(""); }
