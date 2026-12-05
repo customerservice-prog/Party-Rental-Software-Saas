@@ -3,6 +3,7 @@ export type AdminDestination={href:string;label:string;icon:IconName;description
 export const adminNavigation:{name:string;links:AdminDestination[]}[]=[
  {name:'Business',links:[
   {href:'/admin',label:'Overview',icon:'home',description:'Your platform at a glance'},
+  {href:'/admin/support',label:'Support Center',icon:'mail',description:'Tenant tickets, conversations, help articles and response times'},
   {href:'/admin/organizations',label:'Organizations',icon:'box',description:'Tenant accounts and support workspaces'},
   {href:'/admin/users',label:'Tenant users',icon:'users',description:'Find owners, staff and account access'},
   {href:'/admin/billing',label:'Billing & revenue',icon:'wallet',description:'Subscriptions and Stripe invoice inspection'},

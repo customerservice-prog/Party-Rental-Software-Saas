@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import FeatureUsageTracker from "./FeatureUsageTracker";
+import HelpNavLink from "./HelpNavLink";
 import TenantCoach from "./TenantCoach";
 import {tenantToolVisible} from "@/lib/tenantNavigation";
 import {TenantNavigationContext} from "./TenantNavigationContext";
@@ -51,6 +52,7 @@ export default function DashboardNav({showSettings,orgName="Your rental business
 
     <div className="tenant-parity-account">
      <span>Signed in as <strong>{userName}</strong> ({roleLabel})</span>
+     <HelpNavLink className="tenant-parity-help"/>
      <button type="button" onClick={logout}>Logout</button>
     </div>
 
@@ -62,6 +64,7 @@ export default function DashboardNav({showSettings,orgName="Your rental business
       <div className="tenant-parity-mobile-links">
        {visiblePrimary.map(i=><Link key={i.href} href={i.href} onClick={()=>setMobileOpen(false)} aria-current={active(i)?"page":undefined} className={active(i)?"is-active":""}><Icon name={i.icon} className="h-5 w-5"/><span>{i.label}</span></Link>)}
       </div>
+      <HelpNavLink className="tenant-parity-mobile-help" onClick={()=>setMobileOpen(false)}/>
       <div className="tenant-parity-mobile-account">Signed in as <strong>{userName}</strong> ({roleLabel})</div>
       <button type="button" onClick={logout} className="tenant-parity-mobile-logout">Logout</button>
     </div>}

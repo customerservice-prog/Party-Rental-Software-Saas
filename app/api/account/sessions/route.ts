@@ -1,3 +1,4 @@
+import { platformOrigins } from '@/lib/platformHosts';
 import {NextResponse} from 'next/server';
 import { getTenantContextSession } from "@/lib/sessions";
 import {prisma} from '@/lib/prisma';
@@ -13,8 +14,7 @@ export async function POST(request:Request){
  const user=await identity();if(!user)return NextResponse.json({error:'Use your own tenant login to manage your sessions.'},{status:401});
  // Relative, same-origin browser calls only; custom tenant hosts are supported.
  const site=request.headers.get('sec-fetch-site');const origin=request.headers.get('origin');
- const expected=new Set([new URL(request.url).origin]);
- for(const key of ['NEXTAUTH_URL','PUBLIC_BASE_URL'])try{if(process.env[key])expected.add(new URL(process.env[key]!).origin);}catch{}
+ const expected=new Set([new URL(request.url).origin,...platformOrigins()]);
  const org=await prisma.user.findUnique({where:{id:user.id},select:{organization:{select:{customDomain:true,slug:true}}}});
  if(org?.organization.customDomain)expected.add('https://'+org.organization.customDomain);
  if(org?.organization.slug&&process.env.NEXT_PUBLIC_ROOT_DOMAIN)expected.add('https://'+org.organization.slug+'.'+process.env.NEXT_PUBLIC_ROOT_DOMAIN);

@@ -829,3 +829,88 @@ model PlatformContactInquiry {
   @@index([email, createdAt])
   @@index([status, createdAt])
 }
+
+// ---------------------------------------------------------------------------
+// SUPPORT CENTER
+// Tenant support tickets handled from the platform console. Tickets belong to
+// one tenant (organizationId); messages and screenshots belong to a ticket.
+// Articles and saved responses are platform-owned and contain no tenant data.
+// Tables are also created additively by scripts/ensure-support-schema.cjs.
+// ---------------------------------------------------------------------------
+model SupportTicket {
+  id                  String    @id
+  number              Int       @unique @default(autoincrement())
+  organizationId      String
+  createdByUserId     String?
+  createdByName       String
+  openedByStaff       Boolean   @default(false)
+  subject             String
+  category            String
+  area                String?
+  priority            String    @default("normal")
+  status              String    @default("open")
+  assignedToUserId    String?
+  tenantUnread        Boolean   @default(false)
+  staffUnread         Boolean   @default(true)
+  firstResponseAt     DateTime?
+  lastTenantMessageAt DateTime?
+  lastStaffMessageAt  DateTime?
+  resolvedAt          DateTime?
+  closedAt            DateTime?
+  reopenCount         Int       @default(0)
+  satisfaction        Int?
+  satisfactionComment String?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+  @@index([organizationId, createdAt])
+  @@index([status, updatedAt])
+  @@index([assignedToUserId, status])
+}
+
+model SupportMessage {
+  id           String   @id
+  ticketId     String
+  authorType   String
+  authorUserId String?
+  authorName   String
+  body         String   @db.Text
+  internal     Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  @@index([ticketId, createdAt])
+}
+
+model SupportAttachment {
+  id          String   @id
+  ticketId    String
+  messageId   String
+  fileName    String
+  contentType String
+  size        Int
+  data        Bytes
+  createdAt   DateTime @default(now())
+  @@index([ticketId])
+  @@index([messageId])
+}
+
+model SupportSavedResponse {
+  id        String   @id
+  title     String
+  body      String   @db.Text
+  createdBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model SupportArticle {
+  id        String   @id
+  slug      String   @unique
+  title     String
+  category  String
+  summary   String
+  body      String   @db.Text
+  published Boolean  @default(false)
+  createdBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([published, category])
+}
