@@ -15,7 +15,6 @@ import HomeTools from "./HomeTools";
 import TenantSetupEntry from "./TenantSetupEntry";
 import BestSellersChart from "./BestSellersChart";
 import MonthlyPaymentsChart from "./MonthlyPaymentsChart";
-import Icon from "./components/Icon";
 import {SectionHeading,money} from "./components/TenantUI";
 
 export default async function DashboardHomePage({searchParams:searchParamsPromise}:{searchParams:Promise<{year?:string;month?:string}>}){
@@ -59,16 +58,15 @@ export default async function DashboardHomePage({searchParams:searchParamsPromis
  const monthlyPayments=Array.from(monthBuckets,([key,total])=>{const[y,m]=key.split("-").map(Number);return{label:new Date(Date.UTC(y,m-1,1)).toLocaleDateString("en-US",{month:"short",year:"2-digit",timeZone:"UTC"}),total};});
 
  return <div className="phase3-dashboard">
-  <div className="tenant-home-identity"><h1>{org.name}</h1><div className="tenant-home-date"><Icon name="calendar" className="h-5 w-5"/><span>{dates.today.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",timeZone:"UTC"})}</span></div></div>
+  <h1 className="sr-only">{org.name} admin home</h1>
 
   <HomeTools/>
 
-  {access.owner&&<TenantSetupEntry organizationId={org.id} emptyCatalog={itemCount===0}/>}
   {!access.owner&&<div className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-xs text-green-900" data-testid="staff-home-scope">Your workspace shows the tools and summaries permitted by your company role. Ask your owner about additional access.</div>}
 
   <div className="phase3-main">
    <div className="phase3-primary-column">
-    {canOrders?<section data-coach="home-calendar" className="tenant-panel phase3-calendar">
+    {canOrders?<section data-coach="home-calendar" className="phase3-calendar">
      <HomeCalendar year={dates.year} month={dates.month} todayKey={dates.today.toISOString().slice(0,10)} closedDates={closedDates.map(d=>d.date.toISOString().slice(0,10))} closedWeekdays={businessHours.filter(h=>h.isClosed).map(h=>h.dayOfWeek)} orders={monthOrders.map(o=>({id:o.id,orderNumber:o.orderNumber,status:o.status,deliveryType:o.deliveryType,eventDate:o.eventDate.toISOString(),eventEndDate:o.eventEndDate?.toISOString()||null,totalAmount:o.totalAmount,amountPaid:o.amountPaid,deliveryAddress:o.deliveryAddress,customerName:(o.customer.firstName+" "+o.customer.lastName).trim(),customerEmail:o.customer.email,customerPhone:o.customer.phone,items:o.items.map(line=>({id:line.id,name:line.item.name,quantity:line.quantity,price:line.price}))}))}/>
     </section>:<section className="tenant-panel p-5"><h2 className="font-bold">Your daily workspace</h2><p className="mt-2 text-sm text-slate-600">Use the tools above that your company has made available to you.</p><Link href="/dashboard/training" className="mt-3 inline-block text-sm font-bold text-green-800 underline">Open Training Academy →</Link></section>}
 
@@ -78,11 +76,11 @@ export default async function DashboardHomePage({searchParams:searchParamsPromis
 
    <aside className="phase3-rail">
     {canReports&&<Link href="/dashboard/reports" className="phase3-kpi phase3-kpi-green">
-     <span>Net Payments Today</span><strong>{money(collectedToday)}</strong><small>Payments less refunds</small>
+     <span>Net Payments Today</span><strong>{money(collectedToday)}</strong>
     </Link>}
 
     {canInventory&&<Link href="/dashboard/inventory" className="phase3-kpi phase3-kpi-blue">
-     <span>Inventory Count</span><strong>{itemCount}</strong><small>Rental catalog items</small>
+     <span>Inventory Count</span><strong>{itemCount}</strong>
     </Link>}
 
     {canOrders&&<HomeTasks/>}
@@ -111,5 +109,6 @@ export default async function DashboardHomePage({searchParams:searchParamsPromis
    <SectionHeading title="Monthly Payments Received" description="Recorded payments less refunds over the last 13 months" href="/dashboard/reports/overview?tab=payments" label="Open payments report"/>
    <div className="phase3-payments-chart"><MonthlyPaymentsChart data={monthlyPayments}/></div>
   </section>}
+  {access.owner&&<div className="tenant-home-setup"><TenantSetupEntry organizationId={org.id} emptyCatalog={itemCount===0}/></div>}
  </div>;
 }
