@@ -24,7 +24,7 @@ export default async function StorefrontNav({ organizationId, activeSlug }: { or
         <nav className="hidden items-center gap-1 md:flex">
           <Link href={storefrontHref(basePath,"/")} className={linkClass("")}>Home</Link>
           <Link href={storefrontHref(basePath,"/book")} className={linkClass("book")}>Rentals</Link>
-          <Link href={storefrontHref(basePath,"/order-status")} className={linkClass("order-status")}>Track Order</Link>
+          <Link href={storefrontHref(basePath,"/order-status")} className={linkClass("order-status")}>Track Order</Link><Link href={storefrontHref(basePath,"/inquiry")} className={linkClass("inquiry")}>Ask a Question</Link>
           {pages.map((page: { id: string; slug: string; navLabel: string | null; title: string }) => <Link key={page.id} href={storefrontHref(basePath,`/${page.slug}`)} className={linkClass(page.slug)}>{page.navLabel || page.title}</Link>)}
         </nav>
 
@@ -34,7 +34,7 @@ export default async function StorefrontNav({ organizationId, activeSlug }: { or
         </div>
       </div>
       <nav className="flex gap-1 overflow-x-auto border-t border-slate-100 px-3 py-2 md:hidden">
-        <Link href={storefrontHref(basePath,"/")} className={linkClass("")}>Home</Link><Link href={storefrontHref(basePath,"/book")} className={linkClass("book")}>Rentals</Link><Link href={storefrontHref(basePath,"/order-status")} className={linkClass("order-status")}>Track Order</Link>{pages.map((page: { id: string; slug: string; navLabel: string | null; title: string }) => <Link key={page.id} href={storefrontHref(basePath,`/${page.slug}`)} className={`${linkClass(page.slug)} whitespace-nowrap`}>{page.navLabel || page.title}</Link>)}
+        <Link href={storefrontHref(basePath,"/")} className={linkClass("")}>Home</Link><Link href={storefrontHref(basePath,"/book")} className={linkClass("book")}>Rentals</Link><Link href={storefrontHref(basePath,"/order-status")} className={linkClass("order-status")}>Track Order</Link><Link href={storefrontHref(basePath,"/inquiry")} className={linkClass("inquiry")}>Ask a Question</Link>{pages.map((page: { id: string; slug: string; navLabel: string | null; title: string }) => <Link key={page.id} href={storefrontHref(basePath,`/${page.slug}`)} className={`${linkClass(page.slug)} whitespace-nowrap`}>{page.navLabel || page.title}</Link>)}
       </nav>
     </header>
   );

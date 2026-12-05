@@ -1027,6 +1027,25 @@ model PaymentsWebhookReceipt {
   @@index([organizationId, receivedAt])
 }
 
+// Questions submitted from a rental company's website (Friendly's "Planning
+// inquiries"). Stored for that company only; nothing is sent automatically.
+model WebsiteInquiry {
+  id             String    @id
+  organizationId String
+  name           String
+  email          String
+  phone          String?
+  eventDate      String?
+  message        String
+  status         String    @default("new")
+  reviewedAt     DateTime?
+  reviewedBy     String?
+  createdAt      DateTime  @default(now())
+
+  @@index([organizationId, status, createdAt])
+  @@index([organizationId, email, createdAt])
+}
+
 // Friendly-parity settings lists (special request fees, company types,
 // references, ...) per rental company. Fields per list live in
 // lib/tenantSettingKinds.ts and are validated before saving.
