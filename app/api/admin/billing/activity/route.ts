@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
 import { requirePlatformAdmin } from "@/lib/admin";
-import { stripeKeyMode } from "@/lib/stripeMode";
+import { describeStripeSecret, stripeKeyMode } from "@/lib/stripeMode";
 import { summarizeActivity } from "@/lib/billingActivity";
 
 // Live, read-only subscription billing activity from Stripe for the platform
@@ -11,7 +11,7 @@ import { summarizeActivity } from "@/lib/billingActivity";
 export async function GET() {
   await requirePlatformAdmin("billing");
   const mode = stripeKeyMode();
-  if (!mode) return NextResponse.json({ configured: false }, { headers: { "Cache-Control": "private, no-store" } });
+  if (!mode) return NextResponse.json({ configured: false, problem: process.env.STRIPE_SECRET_KEY ? describeStripeSecret().text : null }, { headers: { "Cache-Control": "private, no-store" } });
   const since = Math.floor(Date.now() / 1000) - 30 * 86400, opt = { timeout: 10000 };
   try {
     const [charges, invoices, subscriptions, refunds, payouts, balance] = await Promise.all([

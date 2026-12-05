@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 type Org = { id: string; name: string };
 type Row = { id: string; customer: string | null; organizationId?: string | null; at?: number | null };
 type Data = {
-  configured: boolean; mode?: "live" | "test"; error?: string; truncated?: { charges: boolean; subscriptions: boolean };
+  configured: boolean; problem?: string | null; mode?: "live" | "test"; error?: string; truncated?: { charges: boolean; subscriptions: boolean };
   balance?: { available: number; pending: number }; customers?: Record<string, Org>;
   payments?: { succeededCount: number; succeededCents: number; failedCount: number; failedCents: number; failures: { id: string; amountCents: number; customer: string | null; message: string | null; created: number }[] };
   invoices?: { openCount: number; outstandingCents: number; overdue: number; retrying: number; list: { id: string; number: string | null; customer: string | null; amountRemainingCents: number; dueDate: number | null; attempts: number; nextAttempt: number | null }[] };
@@ -19,7 +19,7 @@ export default function BillingActivity() {
   const [d, setD] = useState<Data | null>(null);
   useEffect(() => { fetch("/api/admin/billing/activity", { cache: "no-store" }).then((r) => r.json()).then(setD).catch(() => setD({ configured: true, error: "Could not load billing activity." })); }, []);
   if (!d) return <section className="platform-panel text-sm text-slate-500">Loading Stripe billing activity…</section>;
-  if (!d.configured) return <section className="platform-panel" data-testid="billing-activity"><h2 className="text-lg font-bold">Stripe billing activity</h2><p className="mt-1 text-sm text-slate-600">Stripe is not configured on this deployment, so there is no confirmed payment activity to show. Locally recorded subscription records above are not Stripe-confirmed.</p></section>;
+  if (!d.configured) return <section className="platform-panel" data-testid="billing-activity"><h2 className="text-lg font-bold">Stripe billing activity</h2><p className="mt-1 text-sm text-slate-600">{d.problem ? "Stripe can't be used yet: " + d.problem + "." : "Stripe is not configured on this deployment, so there is no confirmed payment activity to show."} Locally recorded subscription records above are not Stripe-confirmed.</p></section>;
   if (d.error) return <section className="platform-panel" role="alert">{d.error}</section>;
   const name = (c: string | null | undefined) => (c && d.customers?.[c]?.name) || "Unlinked Stripe customer";
   const list = (rows: Row[] | undefined, empty: string) => rows && rows.length ? <ul className="space-y-1 text-sm">{rows.slice(0, 10).map((r) => <li key={r.id} className="flex justify-between gap-2"><span>{name(r.customer)}</span><span className="text-slate-500">{day(r.at)}</span></li>)}</ul> : <p className="text-sm text-slate-500">{empty}</p>;
