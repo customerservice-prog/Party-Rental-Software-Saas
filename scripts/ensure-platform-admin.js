@@ -1,5 +1,6 @@
 const { PrismaClient } = require("@prisma/client");
 const bcrypt = require("bcryptjs");
+const { runRecovery } = require("./platform-admin-recovery.cjs");
 
 const prisma = new PrismaClient();
 
@@ -10,6 +11,7 @@ async function main() {
 
   if (!username || !password) {
     console.log("Platform admin bootstrap skipped: PLATFORM_ADMIN_USERNAME / PLATFORM_ADMIN_PASSWORD not set.");
+    await runRecovery(prisma);
     return;
   }
   if (password.length < 12) {
@@ -45,6 +47,9 @@ async function main() {
     });
     console.log("Platform admin created from environment variables.");
   }
+
+  // Explicit, one-time owner recovery; see scripts/platform-admin-recovery.cjs.
+  await runRecovery(prisma);
 }
 
 main()
