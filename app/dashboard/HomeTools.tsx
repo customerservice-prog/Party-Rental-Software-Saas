@@ -13,19 +13,18 @@ const groups:{title:string;links:Tool[]}[]=[
  {title:"Website & Admin",links:[{href:"/dashboard/website",label:"Edit Website",icon:"globe"},{href:"/dashboard/pages",label:"Website Pages",icon:"orders"},{href:"/dashboard/tasks",label:"Tasks",icon:"check"},{href:"/dashboard/workforce",label:"Workforce",icon:"users"},{href:"/dashboard/training",label:"Training Academy",icon:"sparkle"},{href:"/dashboard/settings",label:"Settings",icon:"settings",owner:true},{href:"/dashboard/launch",label:"Setup Center",icon:"check",owner:true},{href:"/dashboard/staff",label:"Staff Accounts",icon:"users",owner:true},{href:"/dashboard/roles",label:"Roles & Permissions",icon:"shield",owner:true}]},
 ];
 const quick:Tool[]=[
- {href:"/dashboard/orders/new",label:"New Order / Quote",icon:"plus",description:"Start a reservation or prepare a quote."},
- {href:"/dashboard/orders/new?mode=price",label:"Quick Price",icon:"wallet",description:"Check rental prices without saving a booking."},
- {href:"/dashboard/orders/new?mode=walk-in",label:"Walk-in Order",icon:"orders",description:"Create a counter booking and review payments."},
- {href:"/dashboard/scheduling",label:"Event Calendar",icon:"calendar",description:"Review bookings and plan upcoming work."},
- {href:"/dashboard/deliveries",label:"Delivery Schedule",icon:"truck",description:"Review drop-offs and pickups."},
- {href:"/dashboard/workforce",label:"Open Employee Hub",icon:"users",description:"Coordinate the team and its responsibilities."},
+ {href:"/dashboard/orders/new?mode=walk-in",label:"Walk-in Order",icon:"plus",description:"Choose rentals, record payments and review the contract."},
+ {href:"/dashboard/orders/new?mode=price",label:"Quick Price",icon:"wallet",description:"Price a phone inquiry with items, dates and delivery ZIP."},
+ {href:"/dashboard/orders/new",label:"New Order / Quote",icon:"orders",description:"Start a reservation or prepare a quote."},
 ];
+const employee:Tool={href:"/dashboard/workforce",label:"Open Employee Hub",icon:"users"};
 export default function HomeTools(){
  const access=useTenantNavigation(),[search,setSearch]=useState(""),allowed=(tool:Tool)=>tenantToolVisible(tool.href,access,tool.owner);
  const needle=search.trim().toLowerCase();
  const visible=groups.map(group=>({...group,links:group.links.filter(link=>allowed(link)&&(!needle||(link.label+" "+group.title).toLowerCase().includes(needle)))})).filter(group=>group.links.length);
  const shortcuts=quick.filter(allowed);
- return <div className="space-y-3"><section className="tenant-home-shortcuts" aria-label="Daily rental tools">{shortcuts.map((tool,i)=><Link key={tool.href} href={tool.href} aria-label={"Daily shortcut: "+tool.label} className={"tenant-home-shortcut "+(i===0&&tool.href==="/dashboard/orders/new"?"is-primary":"")}><span className="tenant-home-shortcut-icon"><Icon name={tool.icon}/></span><div><b>{tool.label}</b><small>{tool.description}</small></div><Icon name="arrow" className="tenant-home-shortcut-arrow"/></Link>)}</section>
+ return <div className="space-y-4"><section className="tenant-home-counter-actions" aria-label="Daily rental tools">{shortcuts.map(tool=><Link key={tool.href} href={tool.href} aria-label={"Daily shortcut: "+tool.label} className={"tenant-home-counter-action "+(tool.href.includes("mode=walk-in")?"is-primary":"")}><div><b>{tool.href.includes("mode=walk-in")?"+ ":""}{tool.label}</b><small>{tool.description}</small></div><Icon name="arrow" className="tenant-home-counter-arrow"/></Link>)}</section>
+ {allowed(employee)&&<Link href={employee.href} className="tenant-home-employee-link"><Icon name="arrow" className="h-4 w-4"/>{employee.label}</Link>}
  <details className="friendly-admin-card !mb-0 !p-0 overflow-hidden">
   <summary data-coach="home-all-tools" className="cursor-pointer px-4 py-3 text-sm font-extrabold text-green-800">All tools</summary>
   <div className="border-t border-slate-100 p-4"><div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="font-bold">Rental business tools</h2><p className="mt-1 text-xs text-slate-500">Find the tools available for your role.</p></div><label className="w-full max-w-xs text-xs font-semibold text-slate-600">Search all tools<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Orders, inventory, deliveries…" className="mt-1 block w-full rounded-md border p-2.5 text-sm"/></label></div>
