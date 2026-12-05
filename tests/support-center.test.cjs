@@ -240,3 +240,14 @@ test('diagnostics report a healthy account as healthy and unknown tenants as mis
   const missing = await load('lib/tenantDiagnostics.ts', { './prisma': { prisma: { organization: { findFirst: async () => null } } }, './platformControl': { platformFeatureEnabled: async () => false } }).runTenantDiagnostics('nope');
   assert.equal(missing.tenant, null);
 });
+
+test('alerts queue raises urgent and unanswered support requests without exposing the conversation', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'app/admin/alerts/page.tsx'), 'utf8');
+  assert.match(src, /prisma\.supportTicket\.findMany\(\{where:\{status:\{in:\["open","pending"\]\}\}/);
+  assert.match(src, /isUnanswered\(t,now\.getTime\(\)\)/);
+  assert.match(src, /priority==="urgent"/);
+  const select = src.match(/supportTicket\.findMany\(\{[^]*?select:\{([^}]*)\}/)[1];
+  const fields = select.split(',').map((f) => f.split(':')[0].trim());
+  for (const hidden of ['subject', 'messages', 'body', 'satisfactionComment']) assert.equal(fields.includes(hidden), false, hidden);
+  assert.match(src, /requirePlatformAdmin\('operations'\)/);
+});
