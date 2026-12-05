@@ -27,7 +27,14 @@ test('existing behavior unless the platform flag applies to the tenant',async()=
   const v=visibility({flagOn:false});
   assert.equal(await v.hidden(org),false);
   assert.deepEqual(v.calls[0],['storefront_require_publish','tenant-1','starter',false]);
-  assert.equal(await visibility({flagError:true}).hidden(org),false);
+
+});
+
+test('publication policy lookup failures hide unpublished stores from public and foreign sessions',async()=>{
+  assert.equal(await visibility({flagError:true}).hidden(org),true);
+  assert.equal(await visibility({flagError:true,session:{user:{organizationId:'tenant-2',role:'owner'}}}).hidden(org),true);
+  assert.equal(await visibility({flagError:true,session:{user:{organizationId:'tenant-1',role:'owner'}}}).hidden(org),false);
+  assert.equal(await visibility({flagError:true,publishedAt:new Date()}).hidden(org),false);
 });
 
 test('flagged and never published: hidden from the public',async()=>{
