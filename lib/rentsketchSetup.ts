@@ -1,3 +1,5 @@
+import { tenantSlugProblem } from "./tenantSlug";
+
 // A deliberately locked, non-billing integration. Only the service-to-service
 // API is used; provider IDs, embed keys and provider errors never leave this module.
 export type WorkspaceState = "not_configured" | "missing" | "provisioned" | "active" | "canceled" | "unavailable";
@@ -22,8 +24,7 @@ export function tenantPlannerOrigin(slug: string, env: Env = process.env): strin
   // Do not grant access to unverified custom domains, preview hosts, or the
   // shared platform origin. The first phase supports issued tenant subdomains.
   if (env.NEXT_PUBLIC_ROOT_DOMAIN !== "partyrentalcrm.com"
-    || !/^[a-z0-9][a-z0-9-]{1,46}[a-z0-9]$/.test(slug) || slug.includes("--")
-    || slug === "www") return null;
+    || tenantSlugProblem(slug)) return null;
   return "https://" + slug + ".partyrentalcrm.com";
 }
 
@@ -53,7 +54,10 @@ export async function workspaceStatus(organizationId: string, env: Env = process
       method: "GET", headers: { "x-party-rental-crm-key": config.key },
       redirect: "error", cache: "no-store", signal: AbortSignal.timeout(8000),
     });
-    if (response.status === 404) return "missing";
+    if (response.status === 404) {
+      const missing = await response.json().catch(() => null);
+      return missing?.error === "RentSketch tenant not found." ? "missing" : "unavailable";
+    }
     if (!response.ok) return "unavailable";
     return validatedState(await response.json(), organizationId);
   } catch { return "unavailable"; }
