@@ -150,7 +150,8 @@ test('Rainchecks is a real tenant workspace backed by StoreCredit rain_check row
   assert.match(page,/Active value/);
   assert.match(page,/Apply \/ Manage/);
   assert.match(api,/const type=b\.type==="rain_check"/);
-  assert.match(nav,/item\("\/rainchecks","Rainchecks","wallet"\)/);
+  // Friendly keeps secondary tools out of the top bar; they live in Home > All tools.
+  assert.match(read('app/dashboard/HomeTools.tsx'),/href:"\/dashboard\/rainchecks",label:"Rainchecks"/);
   for(const source of [tools,reports]) assert.match(source,/\/dashboard\/rainchecks/);
 });
 
@@ -298,4 +299,10 @@ test('home matches Friendly: action cards, labels, calendar colors and legend',(
   // Blue counts only delivered rentals ending; customer pickups are always red.
   assert.match(calendar,/if\(order\.deliveryType==="pickup"\)\{if\(jobFilter==="all"\|\|jobFilter==="pickup"\)value\.counter\+\+;continue;\}/);
   assert.match(calendar,/phase==="ends"&&\(jobFilter==="all"\|\|jobFilter==="event_pickup"\)\)value\.eventPickup\+\+/);
+});
+
+test('tenant header is Friendly navigation only (no extra quick-actions row)',()=>{
+  const nav=read('app/dashboard/DashboardNav.tsx');
+  assert.doesNotMatch(nav,/TenantQuickTools/);
+  for(const label of ['Home','Edit Website','Admin','Scheduling','Customers','Do Not Rent','Delivery','Reports','Analytics','Marketing']) assert.ok(nav.includes('"'+label+'"'),label);
 });
