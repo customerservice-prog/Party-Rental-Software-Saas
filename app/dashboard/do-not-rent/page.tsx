@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useState,FormEvent} from "react";
+import {useEffect,useRef,useState,FormEvent} from "react";
 import {useSearchParams} from "next/navigation";
 
 type Restriction={id:string;name:string|null;email:string|null;phone:string|null;address:string|null;reason:string|null;isActive:boolean;createdAt:string};
@@ -13,12 +13,14 @@ export default function DoNotRentManager(){
  const[restrictions,setRestrictions]=useState<Restriction[]>([]);
  const[loading,setLoading]=useState(true),[query,setQuery]=useState(initialQuery),[statusFilter,setStatusFilter]=useState("active"),[showAdd,setShowAdd]=useState(requestedAdd),[error,setError]=useState("");
  const[busy,setBusy]=useState(false),[loadError,setLoadError]=useState("");
+ const requestSequence=useRef(0);
  const[activeCount,setActiveCount]=useState(0),[restrictedAddressCount,setRestrictedAddressCount]=useState(0),[recentBlockedAttempts,setRecentBlockedAttempts]=useState(0);
  const[customerSearch,setCustomerSearch]=useState(""),[customerResults,setCustomerResults]=useState<Customer[]>([]);
  const[reasonCategory,setReasonCategory]=useState(REASON_CATEGORIES[0]);
  const[form,setForm]=useState({name:searchParams.get("name")||"",email:searchParams.get("email")||"",phone:searchParams.get("phone")||"",address:searchParams.get("address")||"",reason:""});
 
  async function loadRestrictions(q=query,status=statusFilter){
+  const requestId=++requestSequence.current;
   setLoading(true);setLoadError("");
   try{
    const params=new URLSearchParams();
@@ -27,14 +29,15 @@ export default function DoNotRentManager(){
    const res=await fetch("/api/do-not-rent?"+params.toString());
    const data=await res.json();
    if(!res.ok)throw new Error(data.error||"Could not load restrictions");
+   if(requestId!==requestSequence.current)return;
    setRestrictions(data.restrictions||[]);
    setActiveCount(data.activeCount||0);
    setRestrictedAddressCount(data.restrictedAddressCount||0);
    setRecentBlockedAttempts(data.recentBlockedAttempts||0);
-  }catch(err){setLoadError(err instanceof Error?err.message:"Could not load restrictions");}finally{setLoading(false);}
+  }catch(err){if(requestId===requestSequence.current)setLoadError(err instanceof Error?err.message:"Could not load restrictions");}finally{if(requestId===requestSequence.current)setLoading(false);}
  }
 
- useEffect(()=>{void loadRestrictions(query,statusFilter);},[initialQuery,statusFilter]);
+ useEffect(()=>{const timer=setTimeout(()=>void loadRestrictions(query,statusFilter),200);return()=>{clearTimeout(timer);requestSequence.current++;};},[query,statusFilter]);
  useEffect(()=>{
   if(!customerSearch.trim()){setCustomerResults([]);return;}
   const timer=setTimeout(()=>{
@@ -89,7 +92,7 @@ export default function DoNotRentManager(){
  async function handleDelete(id:string){if(!confirm("Delete this restriction? This cannot be undone. Deactivate instead to retain the restriction."))return;await mutate("/api/do-not-rent?id="+encodeURIComponent(id),{method:"DELETE"});}
  function handleSearch(e:FormEvent){e.preventDefault();void loadRestrictions(query,statusFilter);}
 
- return <div className="friendly-admin-page">
+ return <div className="friendly-admin-page is-wide dnr-reference-page">
   <div className="friendly-admin-head"><div><h1>Do Not Rent</h1><p>Rental restrictions for customers, contacts, and locations.</p></div><div className="friendly-admin-actions"><button type="button" onClick={()=>setShowAdd(v=>!v)} className="friendly-admin-primary">{showAdd?"Cancel":"+ Add Restriction"}</button></div></div>
 
   <div className="friendly-admin-kpis">
@@ -119,20 +122,18 @@ export default function DoNotRentManager(){
    <div className="mt-4 flex gap-2"><button className="friendly-admin-primary" disabled={busy} type="submit">Create Restriction</button><button type="button" onClick={()=>setShowAdd(false)} className="friendly-admin-secondary">Cancel</button></div>
   </form>}
 
-  <form onSubmit={handleSearch} className="friendly-admin-card accent-blue">
-   <div className="friendly-admin-filters">
-    <label className="min-w-[240px] flex-1"><span>Search</span><input className="w-full" placeholder="Search by name, email, phone, or address..." value={query} onChange={e=>setQuery(e.target.value)}/></label>
-    <label><span>Status</span><select aria-label="Status" value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}><option value="active">Active</option><option value="inactive">Inactive</option><option value="">All</option></select></label>
-    <button type="submit" className="friendly-admin-secondary">Search</button>
-    {query&&<button type="button" className="friendly-admin-secondary" onClick={()=>{setQuery("");void loadRestrictions("",statusFilter);}}>Clear</button>}
-   </div>
+  <form onSubmit={handleSearch} className="dnr-reference-search">
+   <input aria-label="Search restrictions" type="search" placeholder="Search by name, email, phone, or address..." value={query} onChange={e=>setQuery(e.target.value)}/>
+   <select aria-label="Status" value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}><option value="active">Active</option><option value="inactive">Inactive</option><option value="">All</option></select>
+   <button type="submit" className="sr-only">Search</button>
   </form>
-
-  <div className="friendly-admin-card flush">
-   <div className="friendly-admin-table-wrap"><table className="friendly-admin-table"><thead><tr><th>Name</th><th>Contact</th><th>Address</th><th>Reason</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-    {loading?<tr><td colSpan={6} className="friendly-admin-empty">Loading restrictions…</td></tr>:restrictions.map(r=><tr key={r.id}><td>{r.name||"—"}</td><td>{r.email||""}{r.email&&r.phone?" / ":""}{r.phone||""}{!r.email&&!r.phone?"—":""}</td><td>{r.address||"—"}</td><td><details><summary className="cursor-pointer font-medium">{r.reason?.split(":")[0]||"Details"}</summary><p className="mt-1 whitespace-pre-wrap break-words">{r.reason||"No reason recorded"}</p><p className="mt-1 text-xs text-slate-500">Created {new Date(r.createdAt).toLocaleDateString()}</p></details></td><td><button disabled={busy} title={r.isActive?"Deactivate restriction":"Reactivate restriction"} onClick={()=>toggleActive(r)} className={"friendly-admin-badge "+(r.isActive?"red":"gray")}>{r.isActive?"Active":"Inactive"}</button></td><td><button disabled={busy} onClick={()=>handleDelete(r.id)} className="text-xs font-semibold text-red-600 hover:underline">Delete</button></td></tr>)}
-    {!loading&&!loadError&&restrictions.length===0&&<tr><td colSpan={6} className="friendly-admin-empty">No restrictions found.</td></tr>}
-   </tbody></table></div>
+  <div className="dnr-reference-list">
+   {loading?<p className="dnr-reference-empty" role="status">Loading restrictions…</p>:restrictions.map(r=><article className="dnr-reference-record" key={r.id} data-testid="restriction-record">
+    <details className="dnr-reference-details"><summary><div className="dnr-reference-identity"><b>{r.name||r.email||r.phone||"Restricted location"}</b><span>{r.address||""}</span><span>{r.email||r.phone?"Contact":"Address"}{r.email?" · 1 email":""}{r.phone?" · 1 phone":""}</span></div><span className="dnr-reference-reason">{r.reason?.split(":")[0]||"Details"}</span><time dateTime={r.createdAt}>{new Date(r.createdAt).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})}</time><span className={"dnr-status "+(r.isActive?"active":"inactive")}>{r.isActive?"Active":"Inactive"}</span></summary>
+     <div className="dnr-reference-expanded"><dl><dt>Email</dt><dd>{r.email||"—"}</dd><dt>Phone</dt><dd>{r.phone||"—"}</dd><dt>Address</dt><dd>{r.address||"—"}</dd><dt>Reason</dt><dd>{r.reason||"No reason recorded"}</dd></dl><button type="button" disabled={busy} onClick={()=>handleDelete(r.id)} className="text-sm font-semibold text-red-700 hover:underline">Delete</button></div>
+    </details><button type="button" disabled={busy} onClick={()=>toggleActive(r)} className={"dnr-reference-action "+(r.isActive?"deactivate":"reactivate")}>{r.isActive?"Deactivate restriction":"Reactivate restriction"}</button>
+   </article>)}
+   {!loading&&!loadError&&restrictions.length===0&&<p className="dnr-reference-empty">No restrictions found.</p>}
   </div>
  </div>;
 }

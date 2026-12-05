@@ -55,7 +55,7 @@ async function main(){
   await ownerPage.getByLabel('Email',{exact:true}).fill('synthetic-restriction@example.invalid');
   await ownerPage.getByLabel('Internal notes').fill('Isolated browser fixture');
   await ownerPage.getByRole('button',{name:'Create Restriction'}).click();
-  const restrictionRow=ownerPage.getByRole('row').filter({hasText:'Synthetic restriction'});
+  const restrictionRow=ownerPage.getByTestId('restriction-record').filter({hasText:'Synthetic restriction'});
   await restrictionRow.waitFor();
   const restriction=await db.doNotRentRestriction.findFirstOrThrow({where:{organizationId:a.org.id,email:'synthetic-restriction@example.invalid'}});
   assert.equal(await ownerPage.getByText('Foreign restriction',{exact:true}).count(),0);
@@ -64,13 +64,16 @@ async function main(){
   const missingReason=await ownerContext.request.patch(base+'/api/do-not-rent',{data:{id:restriction.id,isActive:false}});
   assert.equal(missingReason.status(),400);
   ownerPage.once('dialog',d=>d.accept('Fixture issue resolved'));
-  await restrictionRow.getByRole('button',{name:'Active',exact:true}).click();
+  await restrictionRow.getByText('Active',{exact:true}).waitFor();
+  await restrictionRow.getByRole('button',{name:'Deactivate restriction',exact:true}).click();
   await restrictionRow.waitFor({state:'detached'});
   await ownerPage.getByLabel('Status',{exact:true}).selectOption('inactive');
-  await restrictionRow.getByRole('button',{name:'Inactive',exact:true}).click();
+  await restrictionRow.getByText('Inactive',{exact:true}).waitFor();
+  await restrictionRow.getByRole('button',{name:'Reactivate restriction',exact:true}).click();
   await restrictionRow.waitFor({state:'detached'});
   await ownerPage.getByLabel('Status',{exact:true}).selectOption('active');
   await restrictionRow.waitFor();
+  await restrictionRow.getByText('Payment Issue',{exact:true}).click();
   ownerPage.once('dialog',d=>d.accept());
   await restrictionRow.getByRole('button',{name:'Delete',exact:true}).click();
   await restrictionRow.waitFor({state:'detached'});

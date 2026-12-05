@@ -1,5 +1,6 @@
 import Link from "next/link";
 import {redirect,notFound} from "next/navigation";
+import MarketingDashboard from "../MarketingDashboard";
 
 const routes:Record<string,{title:string;target?:string;description:string}>={
   audiences:{title:"Audiences",target:"/dashboard/marketing/audiences",description:"Tenant consent records and exclusions."},
@@ -15,8 +16,9 @@ const routes:Record<string,{title:string;target?:string;description:string}>={
   "campaigns-gallery":{title:"Campaign Gallery",target:"/dashboard/marketing/campaigns",description:"Starter campaign ideas and saved drafts."},
 };
 
-export default async function MarketingSectionPage({params:paramsPromise}:{params:Promise<{section:string}>}){
+export default async function MarketingSectionPage({params:paramsPromise,searchParams}:{params:Promise<{section:string}>;searchParams:Promise<{segment?:string;campaign?:string}>}){
   const {section}=await paramsPromise;
+  if(["automations","performance","history","first-send","review-queue","calendar","settings"].includes(section)){const q=await searchParams;return <MarketingDashboard view={section} segment={q.segment} campaignId={q.campaign}/>;}
   const config=routes[section];
   if(!config)notFound();
   if(config.target)redirect(config.target);

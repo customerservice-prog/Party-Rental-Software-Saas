@@ -156,7 +156,7 @@ test('Rainchecks is a real tenant workspace backed by StoreCredit rain_check row
 
 
 test('Marketing uses Friendly-style module destinations without fabricating campaign features',()=>{
-  const page=read('app/dashboard/marketing/page.tsx');
+  const page=read('app/dashboard/marketing/MarketingDashboard.tsx')+read('app/dashboard/marketing/MarketingNav.tsx');
   const routes=read('app/dashboard/marketing/[section]/page.tsx');
   for(const slug of ['campaigns','audiences','automations','performance','history','scheduler','calendar','settings']) assert.ok(page.includes('/dashboard/marketing/'+slug));
   assert.match(routes,/campaigns-builder/);
