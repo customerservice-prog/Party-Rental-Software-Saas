@@ -9,6 +9,10 @@ const ts = require('typescript');
 // Exercise the real route handlers and auth callbacks with an isolated data
 // adapter. These tests never connect to production or send customer messages.
 const root = path.resolve(__dirname, '..');
+// Tenant and platform sessions now use separate cookies (lib/sessions.ts).
+// Tests that mock next-auth's getServerSession keep their single-session
+// semantics: every scope resolves to that mocked session.
+function sessionsFromNextAuth(mocks){const g=mocks['next-auth']&&mocks['next-auth'].getServerSession;return g?{getTenantSession:()=>g(),getPlatformSession:()=>g(),getTenantContextSession:()=>g()}:null;}
 function load(file, mocks = {}) {
   const filename = path.join(root, file);
   const output = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
@@ -18,6 +22,7 @@ function load(file, mocks = {}) {
   const nativeRequire = createRequire(filename);
   const localRequire = name => {
     if (Object.hasOwn(mocks, name)) return mocks[name];
+    if ((name === './sessions' || name === '@/lib/sessions') && sessionsFromNextAuth(mocks)) return sessionsFromNextAuth(mocks);
     if (name.endsWith('.css')) return {};
     if(name.startsWith('./')||name.startsWith('../')) {
       const resolved=path.resolve(path.dirname(filename),name);
@@ -402,7 +407,7 @@ test('customer CSV export respects the directory full-name and date filters',asy
     '@/lib/prisma':{prisma:{customer:{findMany:async args=>{listing=args;return [];}}}},
   });
   const response=await api.GET(new Request('http://localhost/api/customers/export?q=Jane+Doe&from=2026-09-01&to=2026-09-19'));
-  assert.equal(response.status,200);assert.equal(listing.where.organizationId,'tenant-1');assert.equal(listing.where.AND.length,2);assert.equal(listing.where.createdAt.lte.toISOString(),'2026-09-19T23:59:59.999Z');
+  assert.equal(response.status,200);assert.equal(listing.where.organizationId,'tenant-1');assert.equal(listing.where.AND.length,2);assert.equal(listing.where.AND[0].OR[4].orders.some.organizationId,'tenant-1');assert.equal(listing.where.AND[0].OR[4].orders.some.orderNumber.contains,'Jane');assert.equal(listing.where.createdAt.lte.toISOString(),'2026-09-19T23:59:59.999Z');
 });
 
 test('signup field validation always produces readable text instead of a React object error',()=>{

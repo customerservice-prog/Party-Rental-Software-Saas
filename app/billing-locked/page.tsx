@@ -1,7 +1,6 @@
 import { createElement as h } from "react";
-import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
-import { authOptions } from "@/lib/auth";
+import { getTenantContextSession } from "@/lib/sessions";
 import { getCurrentOrganization } from "@/lib/tenant";
 import { getBillingStatus } from "@/lib/billing";
 import { resolveTenantViewer } from "@/lib/tenantViewer";
@@ -14,7 +13,7 @@ import PlatformSupportBanner from "@/app/dashboard/PlatformSupportBanner";
 // gets caught by the same billing gate it exists to display.
 
 export default async function BillingLockedPage() {
-  const session = await getServerSession(authOptions);
+  const session = await getTenantContextSession();
   if (!session) {
     redirect("/login");
   }

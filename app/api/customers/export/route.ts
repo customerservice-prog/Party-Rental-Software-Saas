@@ -3,6 +3,7 @@ import { requireCurrentOrganization } from "@/lib/tenant";
 import { requireOwnerSession, authzErrorResponse } from "@/lib/authz";
 import { prisma } from "@/lib/prisma";
 import { logActivity } from "@/lib/audit";
+import { customerDirectorySearch } from "@/lib/customerDirectory";
 
 type CustomerExportRow = { firstName: string; lastName: string; email: string; phone: string | null; address: string | null; city: string | null; state: string | null; zip: string | null; leadSource: string; createdAt: Date; _count: { orders: number } };
 
@@ -39,7 +40,7 @@ export async function GET(request: Request) {
     const dateWhere = (dateFilter.gte || dateFilter.lte) ? { createdAt: dateFilter } : {};
 
     const q=(searchParams.get("q")||"").trim().slice(0,200);
-    const searchWhere=q?{AND:q.split(/\s+/).slice(0,8).map(word=>({OR:[{firstName:{contains:word,mode:"insensitive" as const}},{lastName:{contains:word,mode:"insensitive" as const}},{email:{contains:word,mode:"insensitive" as const}},{phone:{contains:word,mode:"insensitive" as const}}]}))}:{};
+    const searchWhere=customerDirectorySearch(q,organization.id);
     const customers: CustomerExportRow[] = await prisma.customer.findMany({
       where: { organizationId: organization.id, ...dateWhere, ...searchWhere },
       orderBy: { createdAt: "desc" },

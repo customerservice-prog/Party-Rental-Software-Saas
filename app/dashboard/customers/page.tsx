@@ -6,6 +6,7 @@ import {prisma} from "@/lib/prisma";
 import Icon from "../components/Icon";
 import CustomerAutoRefresh from "./CustomerAutoRefresh";
 import CustomerImportLink from "./CustomerImportLink";
+import {customerDirectorySearch,customerDirectoryAmounts} from "@/lib/customerDirectory";
 
 const money=(value:number)=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(value);
 const ts=(date:Date|null|undefined)=>date?date.getTime():0;
@@ -20,20 +21,10 @@ export default async function CustomersPage({searchParams:searchParamsPromise}:{
   if(from&&!isNaN(+new Date(from)))dateFilter.gte=new Date(from);
   if(to&&!isNaN(+new Date(to)))dateFilter.lte=new Date(new Date(to).setUTCHours(23,59,59,999));
 
-  const orderCustomerIds=q?(await prisma.order.findMany({where:{organizationId:org.id,orderNumber:{contains:q,mode:"insensitive"}},select:{customerId:true},distinct:["customerId"],take:500})).map(row=>row.customerId):[];
-  const words=q.split(/\s+/).filter(Boolean).slice(0,8);
   const where={
     organizationId:org.id,
     ...(Object.keys(dateFilter).length?{createdAt:dateFilter}:{}),
-    ...(q?{OR:[
-      {id:{in:orderCustomerIds.length?orderCustomerIds:["__none__"]}},
-      ...words.flatMap(word=>[
-        {firstName:{contains:word,mode:"insensitive" as const}},
-        {lastName:{contains:word,mode:"insensitive" as const}},
-        {email:{contains:word,mode:"insensitive" as const}},
-        {phone:{contains:word,mode:"insensitive" as const}},
-      ]),
-    ]}:{}),
+    ...customerDirectorySearch(q,org.id),
   };
 
   const [rows,restrictions]=await Promise.all([
@@ -41,6 +32,7 @@ export default async function CustomersPage({searchParams:searchParamsPromise}:{
       where,
       include:{
         orders:{
+          where:{organizationId:org.id},
           select:{
             id:true,status:true,totalAmount:true,amountPaid:true,eventDate:true,createdAt:true,
             payments:{select:{createdAt:true,type:true,amount:true},orderBy:{createdAt:"desc"}},
@@ -65,15 +57,11 @@ export default async function CustomersPage({searchParams:searchParamsPromise}:{
       const convertedDraft=(status==="incomplete"||status==="pending")&&order.amountPaid<=0&&paidBookingDates.has(order.eventDate.toISOString().slice(0,10));
       return !convertedDraft;
     });
-    const bookingIds=new Set(bookingOrders.map(order=>order.id));
     const excludedDraftCount=nonCanceled.length-bookingOrders.length;
-    let totalPaid=0,balance=0,lastOrder:Date|null=null,latestAt=customer.createdAt,latestType="Customer added";
+    const {totalPaid,balance,openCart}=customerDirectoryAmounts(bookingOrders);
+    let lastOrder:Date|null=null,latestAt=customer.createdAt,latestType="Customer added";
     for(const order of customer.orders){
       const status=order.status.toLowerCase();
-      if(bookingIds.has(order.id)){
-        totalPaid+=Math.max(0,order.amountPaid);
-        balance+=Math.max(0,order.totalAmount-order.amountPaid);
-      }
       if(!lastOrder||ts(order.eventDate)>ts(lastOrder))lastOrder=order.eventDate;
       if(ts(order.createdAt)>ts(latestAt)){
         latestAt=order.createdAt;
@@ -86,7 +74,7 @@ export default async function CustomersPage({searchParams:searchParamsPromise}:{
     const emailRestricted=customer.email&&restrictionEmails.has(customer.email.trim().toLowerCase());
     const phoneRestricted=customer.phone&&restrictionPhones.has(customer.phone.replace(/\D/g,""));
     const addressRestricted=customer.address&&restrictionAddresses.has(customer.address.trim().toLowerCase());
-    return {...customer,orderCount:bookingOrders.length,totalPaid,balance,excludedDraftCount,lastOrder,latestAt,latestType,restricted:Boolean(emailRestricted||phoneRestricted),addressRestricted:Boolean(!emailRestricted&&!phoneRestricted&&addressRestricted)};
+    return {...customer,orderCount:bookingOrders.length,totalPaid,balance,openCart,excludedDraftCount,lastOrder,latestAt,latestType,restricted:Boolean(emailRestricted||phoneRestricted),addressRestricted:Boolean(!emailRestricted&&!phoneRestricted&&addressRestricted)};
   }).sort((a,b)=>ts(b.latestAt)-ts(a.latestAt)||a.lastName.localeCompare(b.lastName)||a.firstName.localeCompare(b.firstName));
 
   const total=customers.length,pages=Math.max(1,Math.ceil(total/50)),page=Math.min(pages,Math.max(1,Math.floor(Number(searchParams.page)||1)));
@@ -119,14 +107,14 @@ export default async function CustomersPage({searchParams:searchParamsPromise}:{
     <section className="friendly-admin-card flush">
       <div className="friendly-admin-table-wrap">
         <table className="friendly-admin-table">
-          <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th className="numeric"># Orders</th><th className="numeric">Total Paid</th><th className="numeric">Balance Due</th><th>Latest Activity</th></tr></thead>
+          <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th className="numeric"># Orders</th><th className="numeric">Total Paid</th><th className="numeric">Booked Balance Due</th><th>Latest Activity</th></tr></thead>
           <tbody>{pageCustomers.map(customer=><tr key={customer.id}>
             <td><Link href={"/dashboard/customers/"+customer.id}>{customer.firstName} {customer.lastName}</Link>{customer.restricted&&<span className="ml-2 friendly-admin-badge red">Do Not Rent</span>}{customer.addressRestricted&&<span className="ml-2 friendly-admin-badge yellow">Restricted Address</span>}</td>
             <td>{customer.email||"—"}</td>
             <td>{customer.phone||"—"}</td>
             <td className="numeric">{customer.orderCount}</td>
             <td className="numeric">{money(customer.totalPaid)}</td>
-            <td className={"numeric "+(customer.balance>0?"!text-red-600 font-semibold":"")}>{money(customer.balance)}{customer.excludedDraftCount>0&&<div className="mt-1 text-[9px] font-normal text-slate-400">{customer.excludedDraftCount} converted checkout{customer.excludedDraftCount===1?"":"s"} excluded</div>}</td>
+            <td className={"numeric "+(customer.balance>0?"!text-red-600 font-semibold":"")}>{money(customer.balance)}{customer.openCart>0&&<div className="mt-1 text-[10px] font-normal text-amber-700">Unpaid cart estimates: {money(customer.openCart)} (not owed)</div>}{customer.excludedDraftCount>0&&<div className="mt-1 text-[9px] font-normal text-slate-400">{customer.excludedDraftCount} converted checkout{customer.excludedDraftCount===1?"":"s"} excluded</div>}</td>
             <td><div className="font-medium text-slate-700">{customer.latestType}</div><time dateTime={customer.latestAt.toISOString()} className="text-[10px] text-slate-400">{customer.latestAt.toLocaleString("en-US",{timeZone:org.timezone||"America/New_York",month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"})}</time></td>
           </tr>)}
           {!pageCustomers.length&&<tr><td colSpan={7} className="friendly-admin-empty">No customers found.</td></tr>}</tbody>
