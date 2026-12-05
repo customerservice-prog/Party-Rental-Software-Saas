@@ -5,7 +5,7 @@ export function signupErrorMessage(data:unknown):string{
   const details=error as {formErrors?:unknown;fieldErrors?:Record<string,unknown>};
   if(Array.isArray(details.formErrors)&&typeof details.formErrors[0]==="string")return details.formErrors[0];
   for(const [field,messages]of Object.entries(details.fieldErrors||{})){
-   if(Array.isArray(messages)&&typeof messages[0]==="string")return `${({businessName:"Business name",slug:"Business address",ownerName:"Your name",contactEmail:"Email",username:"Username",password:"Password"} as Record<string,string>)[field]||field}: ${messages[0]}`;
+   if(Array.isArray(messages)&&typeof messages[0]==="string")return `${({businessName:"Business name",slug:"Business address",ownerName:"Your name",contactEmail:"Email",username:"Username",password:"Password",requestedDomain:"Existing domain"} as Record<string,string>)[field]||field}: ${messages[0]}`;
   }
  }
  return "Your account could not be created. Please try again.";
