@@ -83,7 +83,6 @@ export default async function SchedulingPage({
       <div className="friendly-admin-head">
         <div>
           <h1>Scheduling</h1>
-          <p>Calendar view of event dates, deliveries, pickups, and closed days.</p>
         </div>
         <div className="friendly-admin-actions">
           <Link href="/dashboard/orders/new" className="friendly-admin-primary">+ BOOK</Link>

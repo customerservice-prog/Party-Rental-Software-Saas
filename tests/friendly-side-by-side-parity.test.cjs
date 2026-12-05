@@ -19,7 +19,9 @@ test('dashboard parity adds Friendly all-tools hub and independent calendar job 
 
 test('scheduling has independent Friendly-style job filter',()=>{
   const source=read('app/dashboard/scheduling/SchedulingCalendar.tsx');
-  assert.match(source,/type JobFilter="all"\|"delivery"\|"pickup"/);
+  assert.match(source,/type JobFilter="all"\|"delivery"\|"event_pickup"\|"pickup"/);
+  assert.match(source,/Booked orders \(active & completed\)/);
+  assert.match(source,/Pickup from event/);
   assert.match(source,/>Job type/);
   assert.match(source,/jobFilter==="pickup"/);
 });

@@ -35,21 +35,25 @@ type BusinessHour = {
 };
 
 const FILTERS = [
-  { key: "all", label: "All Orders" },
+  { key: "booked", label: "Booked orders (active & completed)" },
   { key: "active", label: "Active" },
-  { key: "active-deliver", label: "Active - Deliver" },
-  { key: "active-pickup", label: "Active - Customer Pickup" },
+  { key: "active-deliver", label: "Active-Deliver" },
+  { key: "active-pickup", label: "Active-Customer Pickup" },
   { key: "incomplete", label: "Incomplete" },
   { key: "quote", label: "Sent Quotes" },
   { key: "canceled", label: "Canceled" },
-  { key: "created", label: "Orders Created" },
+  { key: "created", label: "Orders created (by date created)" },
+  { key: "all", label: "All saved records (audit)" },
 ] as const;
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 
 type FilterKey = typeof FILTERS[number]["key"];
-type JobFilter="all"|"delivery"|"pickup";
+type JobFilter="all"|"delivery"|"event_pickup"|"pickup";
 
 function matchesFilter(order: OrderLite, filter: FilterKey) {
   switch (filter) {
+    case "booked":
+      return ["active","confirmed","completed"].includes(order.status);
     case "all":
       return true;
     case "active":
@@ -97,7 +101,7 @@ export default function SchedulingCalendar({
   ordersByCreatedAt: OrderLite[];
 }) {
   const router = useRouter();
-  const [filter, setFilter] = useState<FilterKey>("all");
+  const [filter, setFilter] = useState<FilterKey>("booked");
   const [jobFilter,setJobFilter]=useState<JobFilter>("all");
   const [selectedDay, setSelectedDay] = useState<string | null>(initialSelectedDay);
   const [taskDrafts, setTaskDrafts] = useState<Record<string, string>>({});
@@ -159,14 +163,26 @@ export default function SchedulingCalendar({
     const isWeekend = dow === 0 || dow === 6;
     const isToday = key === todayKey;
     const dayOrders = ordersByDay.get(key) || [];
-    const hasBalanceDue = dayOrders.some((o) => o.amountPaid < o.totalAmount);
-    return { key, cellDate, inMonth, isClosed, isWeekend, isToday, dayOrders, hasBalanceDue };
+    // Friendly colors: green delivery starts, blue delivered rental ends
+    // (pickup from event), red customer pickup / return. Created-date view
+    // and in-between rental days fall back to a neutral count.
+    const counts = { delivery: 0, eventPickup: 0, counter: 0, other: 0 };
+    for (const o of dayOrders) {
+      const first = dateKey(o.eventDate), last = dateKey(o.eventEndDate || o.eventDate);
+      if (groupField === "createdAt") { counts.other++; continue; }
+      if (o.deliveryType === "pickup") { if (key === first || key === last) { if (jobFilter === "all" || jobFilter === "pickup") counts.counter++; } else counts.other++; continue; }
+      if (key === first) { if (jobFilter === "all" || jobFilter === "delivery") counts.delivery++; }
+      else if (key === last) { if (jobFilter === "all" || jobFilter === "event_pickup") counts.eventPickup++; }
+      else counts.other++;
+    }
+    return { key, cellDate, inMonth, isClosed, isWeekend, isToday, dayOrders, counts };
   });
 
-  function goToMonth(delta: number) {
-    const next = new Date(year, month + delta, 1);
+  function goTo(nextYear: number, nextMonth: number) {
+    const next = new Date(nextYear, nextMonth, 1);
     router.push("/dashboard/scheduling?year=" + next.getFullYear() + "&month=" + next.getMonth());
   }
+  function goToMonth(delta: number) { goTo(year, month + delta); }
 
   async function addTask(order: OrderLite) {
     const title = taskDrafts[order.id];
@@ -193,96 +209,67 @@ export default function SchedulingCalendar({
 
   return (
     <div>
-      <div className="flex items-start justify-between mb-4 gap-3">
-        <div>
-          <label className="mb-2 block text-xs font-semibold text-gray-600">Job type
-            <select data-coach="calendar-filter" value={jobFilter} onChange={e=>setJobFilter(e.target.value as JobFilter)} className="ml-2 rounded border bg-white px-3 py-2 text-sm">
-              <option value="all">All jobs</option>
-              <option value="delivery">Delivery / drop-off</option>
-              <option value="pickup">Customer pickup</option>
-            </select>
-          </label>
-          <div className="flex flex-wrap gap-2 text-sm">
-          {FILTERS.map((f) => (
+      <label className="mb-3 flex items-center gap-3 text-sm font-semibold text-gray-700">Job type
+        <select data-coach="calendar-filter" aria-label="Scheduling job type" value={jobFilter} onChange={e=>setJobFilter(e.target.value as JobFilter)} className="min-w-[240px] rounded border bg-white px-3 py-2 text-sm">
+          <option value="all">All jobs</option>
+          <option value="delivery">Green · Delivery / drop-off</option>
+          <option value="event_pickup">Blue · Pickup from event</option>
+          <option value="pickup">Red · Customer pickup / return</option>
+        </select>
+      </label>
+
+      <div className="overflow-hidden rounded-lg border bg-white shadow-sm">
+        <div className="flex items-center gap-2 border-b bg-gray-50 px-3 py-3">
+          <button onClick={() => goToMonth(-1)} aria-label="Previous month" className="flex h-9 w-9 items-center justify-center rounded text-xl text-gray-500 hover:bg-white">‹</button>
+          <div className="flex flex-1 flex-wrap items-center justify-center gap-2">
+            <button type="button" onClick={() => { const t = new Date(); goTo(t.getFullYear(), t.getMonth()); }} className="rounded border-2 border-[#2d6a2d] bg-white px-3 py-1.5 text-sm font-bold text-[#2d6a2d]">Today</button>
+            <select aria-label="Scheduling month" value={month} onChange={e=>goTo(year, Number(e.target.value))} className="rounded border bg-white px-3 py-2 text-sm">{MONTHS.map((label, index) => <option key={label} value={index}>{label}</option>)}</select>
+            <select aria-label="Scheduling year" value={year} onChange={e=>goTo(Number(e.target.value), month)} className="rounded border bg-white px-3 py-2 text-sm">{Array.from({ length: 9 }, (_, i) => year - 4 + i).map(v => <option key={v} value={v}>{v}</option>)}</select>
+          </div>
+          <button onClick={() => goToMonth(1)} aria-label="Next month" className="flex h-9 w-9 items-center justify-center rounded text-xl text-gray-500 hover:bg-white">›</button>
+        </div>
+        <div className="border-b px-3 py-2.5">
+          <select aria-label="Scheduling order status" value={filter} onChange={e=>setFilter(e.target.value as FilterKey)} className="w-full rounded border bg-white px-3 py-2 text-sm">{FILTERS.map(f => <option key={f.key} value={f.key}>{f.label}</option>)}</select>
+        </div>
+
+        <div className="grid grid-cols-7">
+          {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
+            <div key={d} className="border-b p-2 text-center text-sm text-gray-600">{d}</div>
+          ))}
+          {cells.map((cell) => (
             <button
-              key={f.key}
-              onClick={() => setFilter(f.key)}
+              key={cell.key}
+              onClick={() => setSelectedDay(cell.key)}
+              aria-label={"Open orders for " + cell.key}
               className={
-                "px-3 py-1 rounded-full border " +
-                (filter === f.key
-                  ? "bg-[#2d6a2d] text-white border-[#2d6a2d]"
-                  : "bg-white text-gray-600 border-gray-300 hover:bg-gray-50")
+                "relative h-24 border-b border-r p-2 text-left align-top text-xs sm:h-28 " +
+                (cell.inMonth ? "bg-white" : "bg-gray-50 text-gray-400") +
+                (cell.isClosed ? " bg-red-50" : "") +
+                (cell.isToday || selectedDay === cell.key ? " outline outline-2 -outline-offset-2 outline-blue-600" : "")
               }
             >
-              {f.label}
+              <div className="text-sm font-medium text-gray-700">{cell.inMonth ? cell.cellDate.getDate() : ""}</div>
+              {cell.isClosed && <div className="mt-1 text-red-500">Closed</div>}
+              {cell.inMonth && (
+                <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                  {cell.counts.delivery > 0 && <span aria-label={cell.counts.delivery + " delivery / drop-off"} className="flex h-6 min-w-6 items-center justify-center rounded-full bg-green-500 px-1.5 text-[11px] font-bold text-white">{cell.counts.delivery}</span>}
+                  {cell.counts.eventPickup > 0 && <span aria-label={cell.counts.eventPickup + " pickup from event"} className="flex h-6 min-w-6 items-center justify-center rounded-full bg-blue-600 px-1.5 text-[11px] font-bold text-white">{cell.counts.eventPickup}</span>}
+                  {cell.counts.counter > 0 && <span aria-label={cell.counts.counter + " customer pickup / return"} className="flex h-6 min-w-6 items-center justify-center rounded-full bg-red-600 px-1.5 text-[11px] font-bold text-white">{cell.counts.counter}</span>}
+                  {cell.counts.other > 0 && <span aria-label={cell.counts.other + (groupField === "createdAt" ? " orders created" : " ongoing rentals")} className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-semibold text-gray-600">{cell.counts.other}{groupField === "createdAt" ? " created" : " ongoing"}</span>}
+                </div>
+              )}
             </button>
           ))}
-          </div>
         </div>
-        <Link
-          href="/dashboard/orders/new"
-          className="friendly-admin-primary whitespace-nowrap"
-        >
-          + New Booking
-        </Link>
-      </div>
 
-      <div className="flex items-center justify-between mb-2">
-        <button onClick={() => goToMonth(-1)} className="text-sm text-gray-600 hover:underline">
-          Previous
-        </button>
-        <div className="font-semibold">{monthLabel}</div>
-        <button onClick={() => goToMonth(1)} className="text-sm text-gray-600 hover:underline">
-          Next
-        </button>
-      </div>
-
-      <div className="flex items-center gap-4 text-xs text-gray-500 mb-2">
-        <span className="inline-flex items-center gap-1">
-          <span className="w-3 h-3 rounded-full bg-green-100 border border-green-400 inline-block" /> Paid in full
-        </span>
-        <span className="inline-flex items-center gap-1">
-          <span className="w-3 h-3 rounded-full bg-red-100 border border-red-400 inline-block" /> Balance due
-        </span>
-        <span className="inline-flex items-center gap-1">
-          <span className="w-3 h-3 rounded-full bg-blue-100 border border-blue-400 inline-block" /> Today
-        </span>
-      </div>
-
-      <div className="grid grid-cols-7 border-t border-l rounded-md overflow-hidden shadow-sm">
-        {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
-          <div key={d} className="border-r border-b bg-gray-700 text-xs font-medium text-white p-2 text-center">
-            {d}
+        <div className="space-y-2 px-3 py-3 text-sm text-gray-600">
+          <div className="flex flex-wrap items-center gap-4">
+            <span className="flex items-center gap-1.5"><i className="h-3.5 w-3.5 border-2 border-green-600" />Delivery / drop-off</span>
+            <span className="flex items-center gap-1.5"><i className="h-3.5 w-3.5 border-2 border-blue-600" />Pickup from event</span>
+            <span className="flex items-center gap-1.5"><i className="h-3.5 w-3.5 border-2 border-red-600" />Customer pickup / return</span>
           </div>
-        ))}
-        {cells.map((cell) => (
-          <button
-            key={cell.key}
-            onClick={() => setSelectedDay(cell.key)}
-            className={
-              "border-r border-b p-2 h-24 text-left align-top text-xs relative " +
-              (cell.inMonth ? (cell.isWeekend ? "bg-slate-50" : "bg-white") : "bg-gray-50 text-gray-400") +
-              (cell.isClosed ? " bg-red-50" : "") +
-              (cell.isToday ? " ring-2 ring-blue-400 ring-inset" : "") +
-              (selectedDay === cell.key ? " ring-2 ring-[#2d6a2d] ring-inset" : "")
-            }
-          >
-            <div className={"font-medium " + (cell.isToday ? "text-blue-600" : "")}>
-              {cell.cellDate.getDate()}
-            </div>
-            {cell.isClosed && <div className="text-red-500 mt-1">Closed</div>}
-            {cell.dayOrders.length > 0 && (
-              <div
-                className={
-                  "mt-1 inline-flex items-center justify-center rounded-full px-2 py-0.5 font-medium " +
-                  (cell.hasBalanceDue ? "bg-red-100 text-red-700" : "bg-green-100 text-green-700")
-                }
-              >
-                {cell.dayOrders.length} booking{cell.dayOrders.length > 1 ? "s" : ""}
-              </div>
-            )}
-          </button>
-        ))}
+          <p>Only booked deliveries, event pickups and customer pickups are colored. Quotes, unfinished checkouts and canceled records appear only when you choose that status.</p>
+        </div>
       </div>
 
       {selectedDay && (
