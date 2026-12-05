@@ -1,6 +1,7 @@
 import {readTenantPageAccess,allowsTenantPage} from "@/lib/authz";
 import TenantPageDenied from "../components/TenantPageDenied";
 import Link from "next/link";
+import DeliveryFilterSelect from "./DeliveryFilterSelect";
 import {requireCurrentOrganization} from "@/lib/tenant";
 import {prisma} from "@/lib/prisma";
 import AssignDriverSelect from "./assign-driver-select";
@@ -80,10 +81,6 @@ export default async function DeliveriesPage({searchParams:searchParamsPromise}:
   return <div className="friendly-admin-page is-wide">
     <div className="friendly-admin-head">
       <div><h1>Delivery Schedule</h1><p>Click a day to view and manage its deliveries and pickups.</p></div>
-      <div className="friendly-admin-actions">
-        <Link href="/driver" target="_blank" className="friendly-admin-secondary">Open Driver App</Link>
-        <Link href="/dashboard/drivers" className="friendly-admin-secondary">Manage Drivers</Link>
-      </div>
     </div>
 
     <section className="friendly-admin-card accent-green">
@@ -95,12 +92,13 @@ export default async function DeliveriesPage({searchParams:searchParamsPromise}:
 
     <div className="mb-4 flex flex-wrap gap-2">
       <Link href="/dashboard/dispatch" className="friendly-admin-secondary">Assign Drivers</Link>
-      <Link href={selectedDate?"/dashboard/deliveries/truck-tracker?date="+selectedDate:"/dashboard/deliveries/truck-tracker"} className="friendly-admin-secondary">Truck / Route Tracker</Link>
+      <Link href={selectedDate?"/dashboard/deliveries/truck-tracker?date="+selectedDate:"/dashboard/deliveries/truck-tracker"} className="friendly-admin-secondary">Truck Tracker</Link>
       <Link href="/dashboard/deliveries/print-contracts" target="_blank" className="friendly-admin-secondary">Print Contracts</Link>
       <Link href="/dashboard/deliveries/print-invoices" target="_blank" className="friendly-admin-secondary">Print Invoices</Link>
       <Link href="/dashboard/deliveries/packing-list" target="_blank" className="friendly-admin-secondary">Packing List</Link>
       <Link href="/dashboard/deliveries/product-status-report" className="friendly-admin-secondary">Product Status Report</Link>
       <Link href="/dashboard/deliveries/product-attention-report" className="friendly-admin-secondary">Product Attention Report</Link>
+      <Link href="/dashboard/drivers" className="friendly-admin-secondary">Manage Drivers</Link>
     </div>
 
     <section className="friendly-admin-card !p-0 overflow-hidden">
@@ -114,17 +112,8 @@ export default async function DeliveriesPage({searchParams:searchParamsPromise}:
           <strong className="min-w-[150px] text-center text-sm">{MONTHS[month]} {year}</strong>
           <Link href={queryHref(nextMonth,nextYear,undefined,type,status)} className="friendly-admin-secondary !min-h-0 !px-3 !py-1">Next</Link>
           <Link href={queryHref(now.getMonth(),now.getFullYear(),undefined,type,status)} className="friendly-admin-secondary !min-h-0 !px-3 !py-1">This Month</Link>
+          <DeliveryFilterSelect value={status+":"+type} options={[["active","all","Active - All"],["active","delivery","Active - Deliveries"],["active","pickup","Active - Customer Pickup"],["all","all","All statuses"],["cancelled","all","Canceled"]].map(([st,ty,label])=>({value:st+":"+ty,label,href:queryHref(month,year,selectedDate||undefined,ty,st)}))}/>
         </div>
-        <div className="flex flex-wrap gap-2 text-xs">
-          <span className="rounded bg-blue-50 px-2 py-1 font-semibold text-blue-700">{deliveryCount} deliveries</span>
-          <span className="rounded bg-amber-50 px-2 py-1 font-semibold text-amber-700">{pickupCount} pickups</span>
-        </div>
-      </div>
-
-      <div className="flex flex-wrap gap-2 border-b border-slate-200 px-4 py-3">
-        {["all","delivery","pickup"].map(value=><Link key={value} href={queryHref(month,year,selectedDate,value,status)} className={"friendly-admin-secondary !min-h-0 !px-3 !py-1 "+(type===value?"!border-green-700 !bg-green-50 !text-green-800":"")}>{value==="all"?"All":value==="delivery"?"Deliveries":"Pickups"}</Link>)}
-        <span className="mx-1 h-8 w-px bg-slate-200"/>
-        {["active","all","cancelled"].map(value=><Link key={value} href={queryHref(month,year,selectedDate,type,value)} className={"friendly-admin-secondary !min-h-0 !px-3 !py-1 "+(status===value?"!border-green-700 !bg-green-50 !text-green-800":"")}>{value==="active"?"Active":value==="all"?"All statuses":"Canceled"}</Link>)}
       </div>
 
       <div className="grid grid-cols-7 border-b border-green-800 bg-[#2d6a2d]">{WEEKDAYS.map((label,index)=><div key={index} className="py-2 text-center text-[10px] font-extrabold text-white">{label}</div>)}</div>
@@ -132,13 +121,18 @@ export default async function DeliveriesPage({searchParams:searchParamsPromise}:
         {cells.map((cell,index)=>{
           if(!cell)return <div key={"blank-"+index} className="min-h-[88px] border-b border-r border-slate-100 bg-slate-50/40"/>;
           const summary=calByDate.get(cell.dateKey),closed=closedSet.has(cell.dateKey),selected=selectedDate===cell.dateKey,today=cell.dateKey===dayKey(now,organization.timezone||"America/New_York");
-          return <Link key={cell.dateKey} href={queryHref(month,year,cell.dateKey,type,status)} className={"min-h-[88px] border-b border-r border-slate-100 p-2 transition hover:bg-blue-50/40 "+(selected?"bg-green-50 ring-1 ring-inset ring-green-700":"")}>
-            <div className="flex items-center justify-between"><span className={"text-xs font-bold "+(today?"flex h-6 w-6 items-center justify-center rounded-full bg-green-700 text-white":"text-slate-700")}>{cell.day}</span>{closed&&<span className="text-[8px] font-bold uppercase text-red-600">Closed</span>}</div>
-            {summary&&<div className="mt-2 space-y-1">{summary.delivery>0&&<div className="rounded bg-blue-100 px-1.5 py-1 text-[9px] font-bold text-blue-800">{summary.delivery} delivery{summary.delivery===1?"":"s"}</div>}{summary.pickup>0&&<div className="rounded bg-amber-100 px-1.5 py-1 text-[9px] font-bold text-amber-800">{summary.pickup} pickup{summary.pickup===1?"":"s"}</div>}</div>}
+          return <Link key={cell.dateKey} href={queryHref(month,year,cell.dateKey,type,status)} className={"min-h-[88px] border-b border-r border-slate-100 p-2 transition hover:bg-blue-50/40 "+(selected||today?"outline outline-2 -outline-offset-2 outline-blue-600":"")}>
+            <div className="flex items-center justify-between"><span className="text-sm font-medium text-slate-700">{cell.day}</span>{closed&&<span className="text-[8px] font-bold uppercase text-red-600">Closed</span>}</div>
+            {summary&&<div className="mt-2 flex flex-wrap gap-1">{summary.delivery>0&&<span aria-label={summary.delivery+" delivery / drop-off"} className="flex h-6 min-w-6 items-center justify-center rounded-full bg-green-500 px-1.5 text-[11px] font-bold text-white">{summary.delivery}</span>}{summary.pickup>0&&<span aria-label={summary.pickup+" customer pickup / return"} className="flex h-6 min-w-6 items-center justify-center rounded-full bg-red-600 px-1.5 text-[11px] font-bold text-white">{summary.pickup}</span>}</div>}
           </Link>;
         })}
       </div>
     </section>
+    <div className="-mt-2 mb-4 flex flex-wrap items-center gap-4 text-sm text-slate-600">
+      <span className="flex items-center gap-1.5"><i className="h-3.5 w-3.5 border-2 border-green-600"/>Delivery / drop-off</span>
+      <span className="flex items-center gap-1.5"><i className="h-3.5 w-3.5 border-2 border-red-600"/>Customer pickup / return</span>
+      <span className="text-xs text-slate-500">{deliveryCount} deliveries · {pickupCount} customer pickups this month</span>
+    </div>
 
     {selectedDate?<section className="friendly-admin-card !p-0 overflow-hidden">
       <div className="friendly-admin-subhead"><div><h2>{new Date(selectedDate+"T12:00:00").toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"})}</h2><p>{selectedOrders.length} scheduled order{selectedOrders.length===1?"":"s"}</p></div><Link href={"/dashboard/dispatch?date="+selectedDate} className="friendly-admin-secondary !min-h-0 !px-3 !py-1">Work Route / Dispatch →</Link></div>
