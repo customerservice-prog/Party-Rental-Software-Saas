@@ -1044,6 +1044,8 @@ model WebsiteInquiry {
 
   @@index([organizationId, status, createdAt])
   @@index([organizationId, email, createdAt])
+}
+
 // Friendly-parity settings lists (special request fees, company types,
 // references, ...) per rental company. Fields per list live in
 // lib/tenantSettingKinds.ts and are validated before saving.
