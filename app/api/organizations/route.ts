@@ -12,14 +12,14 @@ function toSafeOrganization(organization: any) {
   const {
     name, slug, logoUrl, primaryColor, tagline, heroImageUrl, seoTitle,
     seoDescription, aboutText, contractTerms, facebookUrl, instagramUrl,
-    showHoursOnSite, flatDeliveryFee, taxRate, contactEmail, contactPhone,
+    showHoursOnSite, flatDeliveryFee, deliveryPolicy, taxRate, contactEmail, contactPhone,
     address, city, state, zip, timezone, resendApiKey, senderEmail, senderName,
     twilioAccountSid, twilioAuthToken, twilioFromNumber,
   } = organization;
   return {
     name, slug, logoUrl, primaryColor, tagline, heroImageUrl, seoTitle,
     seoDescription, aboutText, contractTerms, facebookUrl, instagramUrl,
-    showHoursOnSite, flatDeliveryFee, taxRate, contactEmail, contactPhone,
+    showHoursOnSite, flatDeliveryFee, deliveryPolicy, taxRate, contactEmail, contactPhone,
     address, city, state, zip, timezone, senderEmail, senderName, twilioFromNumber,
     emailProviderConfigured: Boolean(resendApiKey),
     resendApiKeyLast4: resendApiKey ? String(resendApiKey).slice(-4) : "",
