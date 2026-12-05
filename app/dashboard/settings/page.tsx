@@ -1,3 +1,5 @@
+"use client";
+import {useState} from "react";
 import Link from "next/link";
 
 type SettingEntry={label:string;href?:string};
@@ -98,16 +100,21 @@ const disabledSettingLabels=new Set([
 ]);
 
 export default function SettingsPage(){
+  const [search,setSearch]=useState(""),[availableOnly,setAvailableOnly]=useState(false);
+  const needle=search.trim().toLowerCase();
+  const visible=sections.map(section=>({...section,items:section.items.filter(item=>(!availableOnly||!!item.href&&!disabledSettingLabels.has(item.label))&&(!needle||(item.label+" "+section.title).toLowerCase().includes(needle)))})).filter(section=>section.items.length);
+  const available=sections.flatMap(section=>section.items).filter(item=>item.href&&!disabledSettingLabels.has(item.label)).length;
   return <div className="friendly-admin-page">
-    <h1 className="mb-6 text-xl font-bold text-[#1a1a1a]">Settings</h1>
+    <div className="tenant-settings-heading"><div><p>COMPANY ADMINISTRATION</p><h1 className="text-xl font-bold text-[#1a1a1a]">Settings</h1><p>Manage your company, rentals, policies, team and website.</p></div><Link href="/dashboard/launch" className="tenant-button">Business Setup Center →</Link></div><section className="friendly-admin-card"><div className="flex flex-wrap items-end justify-between gap-3"><label className="min-w-0 flex-1 text-xs font-bold text-slate-600">Search settings<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Find deposit rules, website, staff…" className="mt-2 block w-full rounded-md border px-3 py-2.5 text-sm"/></label><label className="flex items-center gap-2 text-xs font-bold"><input type="checkbox" checked={availableOnly} onChange={e=>setAvailableOnly(e.target.checked)}/> Available only</label></div><p className="mt-3 text-xs text-slate-500">{available} linked settings entries. Unavailable features are labeled; no placeholder controls are enabled.</p></section>
 
     <div className="space-y-4">
-      {sections.map(section=><section key={section.title} className="friendly-admin-settings-section">
+      {visible.map(section=><section key={section.title} className="friendly-admin-settings-section">
         <h2>{section.title}</h2>
         <div className="friendly-admin-settings-grid">
-          {section.items.map(item=>item.href&&!disabledSettingLabels.has(item.label)?<Link key={item.label} href={item.href}>{item.label}</Link>:<span key={item.label} title="Not available in this tenant CRM yet">{item.label}</span>)}
+          {section.items.map(item=>item.href&&!disabledSettingLabels.has(item.label)?<Link key={item.label} href={item.href}>{item.label}</Link>:<span key={item.label} title="Not available in this tenant CRM yet">{item.label}<small className="ml-2 text-[9px] uppercase tracking-wide text-slate-500">Unavailable</small></span>)}
         </div>
       </section>)}
+      {!visible.length&&<p className="rounded-lg border bg-white p-4 text-sm text-slate-500">No matching settings.</p>}
     </div>
 
   </div>;

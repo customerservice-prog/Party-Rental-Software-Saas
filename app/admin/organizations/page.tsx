@@ -1,108 +1,46 @@
-import {requirePlatformAdmin} from '@/lib/admin';
+import {requirePlatformAdmin,getPlatformAdminAccess} from "@/lib/admin";
+import {platformAllows} from "@/lib/platformCapabilities";
 import Link from "next/link";
 import ViewAsTenantButton from "@/app/admin/ViewAsTenantButton";
-import { prisma } from "@/lib/prisma";
-import { getPlan } from "@/lib/plans";
-
+import Icon from "@/app/dashboard/components/Icon";
+import {prisma} from "@/lib/prisma";
+import {getPlan} from "@/lib/plans";
+import {directoryParams,knownPlanCode} from "@/lib/adminReadiness";
+import {tenantControlState,CONTROL_FILTERS,matchesControlFilter,type ControlFilter,type TenantControlRecord} from "@/lib/tenantControlCenter";
+import {ConsoleHeader,Metric,Empty} from "../_components/Console";
 export const dynamic="force-dynamic";
 export const revalidate=0;
-
-type OrgRow={
-  id:string;name:string;slug:string;planTier:string;status:string;createdAt:Date;contactEmail:string|null;trialEndsAt:Date|null;
-  subscription:{status:string;planTier:string;billingInterval:string;currentPeriodEnd:Date|null}|null;
-  _count:{users:number;customers:number;orders:number};
-};
-
-function planLabel(code:string){return getPlan(code).name}
-function initials(name:string){return name.split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase()||"PR"}
-
-export default async function OrganizationsPage({searchParams: searchParamsPromise}:{searchParams:Promise<{q?:string;status?:string;plan?:string}>}){
- await requirePlatformAdmin('organizations');
-
-  const searchParams = await searchParamsPromise;
-
-  const q=searchParams.q?.trim()||"";
-  const status=searchParams.status||"";
-  const plan=searchParams.plan||"";
-
-  const rowsRaw=await prisma.organization.findMany({
-    where:{
-      slug:{not:"_platform_internal"},
-      ...(q?{OR:[
-        {name:{contains:q,mode:"insensitive"}},
-        {slug:{contains:q,mode:"insensitive"}},
-        {contactEmail:{contains:q,mode:"insensitive"}},
-      ]}:{}),
-      ...(status?{status}:{}),
-    },
-    orderBy:{createdAt:"desc"},
-    include:{
-      subscription:{select:{status:true,planTier:true,billingInterval:true,currentPeriodEnd:true}},
-      _count:{select:{users:true,customers:true,orders:true}},
-    },
-  });
-  const rows=(rowsRaw as OrgRow[]).filter(org=>!plan||((org.subscription?.planTier||org.planTier)===plan));
-
-  return <div className="space-y-5">
-    <section className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div>
-        <div className="text-[10px] font-black uppercase tracking-[.2em] text-blue-600">Tenant Directory</div>
-        <h1 className="mt-1 text-3xl font-black tracking-[-.035em] text-slate-950">Organizations</h1>
-        <p className="mt-2 text-sm text-slate-500">Search, review, and manage every rental company on Party Rental CRM.</p>
-      </div>
-      <Link href="/admin/organizations/new" className="rounded-xl bg-blue-600 px-4 py-3 text-xs font-black text-white shadow-sm">+ Create organization</Link>
-    </section>
-
-    <section className="rounded-2xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,.04)]">
-      <form className="grid gap-3 border-b border-slate-100 p-4 sm:grid-cols-[minmax(220px,1fr)_160px_160px_auto] sm:p-5" method="get">
-        <div className="relative">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.4-3.4"/></svg>
-          <input name="q" defaultValue={q} placeholder="Search name, subdomain, or email…" className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-sm outline-none transition focus:border-blue-400 focus:bg-white focus:ring-4 focus:ring-blue-50"/>
-        </div>
-        <select name="status" defaultValue={status} className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none focus:border-blue-400">
-          <option value="">All statuses</option><option value="active">Active</option><option value="trial">Trial</option><option value="suspended">Suspended</option>
-        </select>
-        <select name="plan" defaultValue={plan} className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none focus:border-blue-400">
-          <option value="">All plans</option><option value="starter">Starter</option><option value="growth">Growth</option><option value="pro">Pro</option><option value="enterprise">Enterprise</option>
-        </select>
-        <button className="rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-black text-white">Apply filters</button>
-      </form>
-
-      <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3">
-        <div className="text-xs font-bold text-slate-500">{rows.length} organization{rows.length===1?"":"s"}</div>
-        {(q||status||plan)&&<Link href="/admin/organizations" className="text-xs font-black text-blue-600">Clear filters</Link>}
-      </div>
-
-      <div className="overflow-x-auto">
-        <table className="min-w-[1050px] w-full">
-          <thead className="bg-slate-50/80">
-            <tr className="text-left text-[9px] font-black uppercase tracking-[.14em] text-slate-400">
-              <th className="px-5 py-3">Organization</th><th className="px-5 py-3">Account</th><th className="px-5 py-3">Subscription</th><th className="px-5 py-3">Staff</th><th className="px-5 py-3">Customers</th><th className="px-5 py-3">Orders</th><th className="px-5 py-3">Created</th><th className="px-5 py-3"></th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {!rows.length&&<tr><td colSpan={8} className="px-5 py-16 text-center"><div className="text-sm font-black text-slate-700">No organizations found</div><div className="mt-1 text-xs text-slate-400">Try changing the search or filters.</div></td></tr>}
-            {rows.map(org=>{
-              const subStatus=org.subscription?.status||"no record";
-              return <tr key={org.id} className="group transition hover:bg-slate-50/80">
-                <td className="px-5 py-4">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-slate-100 to-slate-200 text-[11px] font-black text-slate-600">{initials(org.name)}</div>
-                    <div className="min-w-0"><div className="max-w-[260px] truncate text-sm font-black text-slate-900">{org.name}</div><div className="mt-0.5 max-w-[260px] truncate text-[11px] text-slate-400">{org.slug+".partyrentalcrm.com"}</div>{org.contactEmail&&<div className="mt-0.5 max-w-[260px] truncate text-[10px] text-slate-400">{org.contactEmail}</div>}</div>
-                  </div>
-                </td>
-                <td className="px-5 py-4"><span className={"inline-flex rounded-full px-2.5 py-1 text-[9px] font-black uppercase "+(org.status==="active"?"bg-emerald-50 text-emerald-700":org.status==="suspended"?"bg-rose-50 text-rose-700":"bg-amber-50 text-amber-700")}>{org.status}</span></td>
-                <td className="px-5 py-4"><div className="text-xs font-black text-slate-700">{planLabel(org.subscription?.planTier||org.planTier)}</div><div className="mt-1 text-[10px] capitalize text-slate-400">{subStatus.replaceAll("_"," ")}{org.subscription?.billingInterval?" · "+org.subscription.billingInterval:""}</div></td>
-                <td className="px-5 py-4 text-sm font-black text-slate-700">{org._count.users}</td>
-                <td className="px-5 py-4 text-sm font-black text-slate-700">{org._count.customers}</td>
-                <td className="px-5 py-4 text-sm font-black text-slate-700">{org._count.orders}</td>
-                <td className="px-5 py-4 text-xs text-slate-500">{new Date(org.createdAt).toLocaleDateString()}</td>
-                <td className="px-5 py-4 text-right"><div className="flex flex-wrap justify-end gap-2"><ViewAsTenantButton organizationId={org.id}/><Link href={"/admin/organizations/"+org.id} className="inline-flex rounded-lg border border-slate-200 bg-white px-3 py-2 text-[10px] font-black text-slate-700 shadow-sm group-hover:border-blue-200 group-hover:text-blue-700">Manage →</Link></div></td>
-              </tr>
-            })}
-          </tbody>
-        </table>
-      </div>
-    </section>
-  </div>;
+const initials=(name:string)=>name.trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase()||"PR";
+const date=(value:Date|null)=>value?value.toISOString().slice(0,10):"—";
+const labels:Record<ControlFilter,string>={all:"All tenants",review:"Needs review",setup:"Setup incomplete",trial:"Trialing",suspended:"Suspended",ready:"Core setup complete"};
+export default async function OrganizationsPage({searchParams:searchParamsPromise}:{searchParams:Promise<Record<string,string|string[]|undefined>>}){
+ const session=await requirePlatformAdmin("organizations");
+ const role=await getPlatformAdminAccess((session.user as {id:string}).id);
+ const canSupport=!!role&&platformAllows(role,"support"),canManage=!!role&&platformAllows(role,"platform"),canBill=!!role&&platformAllows(role,"billing");
+ const params=await searchParamsPromise,{q,page:requested,pageSize}=directoryParams(params),raw=typeof params.view==="string"?params.view:"all";
+ const view:ControlFilter=(CONTROL_FILTERS as readonly string[]).includes(raw)?raw as ControlFilter:"all";
+ const plan=typeof params.plan==="string"?knownPlanCode(params.plan)||"":"";
+ const status=typeof params.status==="string"&&["active","suspended","trial"].includes(params.status)?params.status:"";
+ // Only operational metadata: never select a password or provider secret.
+ const rowsRaw=await prisma.organization.findMany({where:{slug:{not:"_platform_internal"}},orderBy:[{createdAt:"desc"},{id:"asc"}],select:{id:true,name:true,slug:true,status:true,planTier:true,trialEndsAt:true,createdAt:true,contactEmail:true,contactPhone:true,customDomain:true,website:{select:{publishedAt:true}},subscription:{select:{status:true,planTier:true,billingInterval:true,currentPeriodEnd:true}},_count:{select:{users:true,items:true,customers:true,orders:true}},users:{where:{role:"owner",isActive:true},select:{lastLoginAt:true,forcePasswordReset:true}}}});
+ const all=rowsRaw.map((o:TenantControlRecord)=>({o,state:tenantControlState(o)}));
+ const counts=Object.fromEntries(CONTROL_FILTERS.map(key=>[key,all.filter(r=>matchesControlFilter(r.state,key)).length])) as Record<ControlFilter,number>;
+ const needle=q.toLowerCase(),matching=all.filter(({o,state})=>matchesControlFilter(state,view)&&(!status||o.status===status)&&(!plan||state.plan===plan)&&(!needle||[o.name,o.slug,o.contactEmail,o.contactPhone,o.customDomain].some(v=>v?.toLowerCase().includes(needle))));
+ const pages=Math.max(1,Math.ceil(matching.length/pageSize)),page=Math.min(requested,pages),rows=matching.slice((page-1)*pageSize,page*pageSize);
+ const href=(v:ControlFilter,pageNumber=1)=>"/admin/organizations?"+new URLSearchParams({view:v,q,status,plan,page:String(pageNumber)});
+ return <div className="space-y-5" data-testid="tenant-control-center">
+ <section className="fleet-hero"><div><p>PLATFORM OWNER · TENANT OPERATIONS</p><h1>Tenant control center</h1><p>Every rental company in one workspace. Monitor account access, setup milestones, subscriptions and support needs.</p></div>{canManage&&<Link href="/admin/organizations/new" className="fleet-create"><Icon name="plus"/> Create organization</Link>}</section>
+ <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><Metric icon="box" label="Tenant organizations" value={counts.all} detail="Internal platform account excluded"/><Metric icon="shield" label="Needs review" value={counts.review} detail="Account, owner or subscription review"/><Metric icon="check" label="Setup incomplete" value={counts.setup} detail="One or more core milestones missing"/><Metric icon="globe" label="Published storefront records" value={all.filter(r=>r.o.website?.publishedAt).length} detail="Saved publication, not a reachability test"/></div>
+ <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5"><div className="mb-4"><h2 className="text-base font-bold">Find and manage rental companies</h2><p className="mt-1 text-xs text-slate-500">Review categories can overlap. Subscription status is a saved record, not verified payment.</p></div><nav aria-label="Tenant review filters" className="fleet-filters">{CONTROL_FILTERS.map(key=><Link key={key} href={href(key)} aria-current={view===key?"page":undefined}>{labels[key]} <strong>{counts[key]}</strong></Link>)}</nav>
+ <form method="get" className="mt-5 grid gap-3 lg:grid-cols-[minmax(0,1fr)_150px_150px_auto]"><input type="hidden" name="view" value={view}/><label className="text-xs font-bold text-slate-600">Find company<input name="q" defaultValue={q} maxLength={100} placeholder="Company, website name, email or phone" className="fleet-field"/></label><label className="text-xs font-bold text-slate-600">Account status<select name="status" defaultValue={status} className="fleet-field"><option value="">All statuses</option><option value="active">Active</option><option value="trial">Trial</option><option value="suspended">Suspended</option></select></label><label className="text-xs font-bold text-slate-600">Plan<select name="plan" defaultValue={plan} className="fleet-field"><option value="">All plans</option>{["starter","growth","pro","enterprise"].map(code=><option key={code} value={code}>{getPlan(code).name}</option>)}</select></label><button className="self-end rounded-lg bg-slate-900 px-4 py-3 text-sm font-bold text-white">Apply filters</button></form>
+ </section>
+ <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white"><div className="flex flex-wrap items-center justify-between gap-3 border-b p-4"><div><h2 className="font-bold">{labels[view]}</h2><p className="mt-1 text-xs text-slate-500">{matching.length} matching tenant{matching.length===1?"":"s"} · {rows.length} on this page</p></div>{(q||status||plan||view!=="all")&&<Link href="/admin/organizations" className="text-sm font-bold text-blue-700">Clear filters</Link>}</div>
+ {!rows.length?<Empty>No rental companies match these filters. Create an organization or clear the search.</Empty>:<div className="overflow-x-auto"><table className="w-full min-w-[1080px] text-left"><thead className="bg-slate-50"><tr className="text-[10px] font-bold uppercase tracking-wide text-slate-500">{["Organization","Account & plan","Setup milestones","Activity","Next step","Actions"].map(label=><th key={label} scope="col" className="px-4 py-3">{label}</th>)}</tr></thead><tbody className="divide-y divide-slate-100">{rows.map(({o,state})=><tr key={o.id} className="align-top hover:bg-slate-50/70"><td className="px-4 py-4"><div className="flex items-start gap-3"><span className="fleet-avatar">{initials(o.name)}</span><div className="min-w-0"><Link href={"/admin/organizations/"+o.id} className="break-words text-sm font-bold text-slate-900 hover:underline">{o.name}</Link><p className="mt-1 break-all text-xs text-slate-500">/t/{o.slug}</p>{o.contactEmail&&<p className="mt-1 break-all text-xs text-slate-500">{o.contactEmail}</p>}{o.contactPhone&&<p className="mt-1 text-xs text-slate-500">{o.contactPhone}</p>}<p className="mt-1 text-[11px] text-slate-500">Joined {date(o.createdAt)}</p></div></div></td><td className="px-4 py-4"><span className={"fleet-status "+(state.suspended?"fleet-risk":"fleet-neutral")}>{o.status}</span><p className="mt-2 text-sm font-bold">{state.plan?getPlan(state.plan).name:"Unrecognized plan"}</p><p className="mt-1 text-xs text-slate-500">{state.subscription.replaceAll("_"," ")}{o.subscription?.billingInterval?" · "+o.subscription.billingInterval:""}</p>{state.trialDays!==null&&<p className="mt-2 text-xs font-semibold text-slate-600">{state.expiredTrial?"Trial ended":state.trialDays+" trial days left"}</p>}</td>
+ <td className="px-4 py-4"><div className="flex items-center justify-between gap-2 text-xs font-bold"><span>Core setup</span><span>{state.percent}%</span></div><progress aria-label={o.name+" core setup"} value={state.percent} max={100} className="mt-2 h-2 w-full accent-blue-600"/><div className="mt-3 space-y-1 text-xs text-slate-600"><p>{o._count.items} catalog items</p><p>{o.website?.publishedAt?"Storefront publication saved":"Storefront not published"}</p><p>{o._count.orders} order records</p></div></td>
+ <td className="px-4 py-4 text-xs text-slate-600"><p><b>{o._count.users}</b> users · <b>{o._count.customers}</b> customers</p><p className="mt-2">{state.ownerReady?"Active owner available":state.ownerMissing?"No active owner":"Owner password reset required"}</p><p className="mt-2">Last owner sign-in: {date(state.lastOwnerLogin)}</p>{o.customDomain&&<p className="mt-2 break-all">Saved domain: {o.customDomain} (not checked)</p>}</td>
+ <td className="px-4 py-4"><p className={"max-w-[180px] text-sm font-bold "+(state.review?"text-amber-800":"text-slate-700")}>{state.next}</p>{canSupport&&<Link href={"/admin/organizations/"+o.id+"/support"} className="mt-2 inline-block text-xs font-bold text-blue-700 underline">Open support record</Link>}</td>
+ <td className="px-4 py-4"><div className="flex min-w-[145px] flex-col items-start gap-2">{canSupport&&<ViewAsTenantButton organizationId={o.id} disabled={state.suspended||!state.ownerReady}/>}<Link href={"/admin/organizations/"+o.id} className="fleet-action">{canManage?"Manage account":"View account"} →</Link>{canBill&&<Link href={"/admin/billing/"+o.id} className="fleet-action">Billing details</Link>}<a href={"/t/"+encodeURIComponent(o.slug)} target="_blank" rel="noopener noreferrer" className="fleet-action">Open storefront ↗</a></div></td></tr>)}</tbody></table></div>}
+ <nav aria-label="Tenant pages" className="console-pager"><span>Page {page} of {pages} · {matching.length} matching records</span><div>{page>1&&<Link href={href(view,page-1)}>← Previous</Link>}{page<pages&&<Link href={href(view,page+1)}>Next →</Link>}</div></nav></section>
+ <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{[{href:"/admin/onboarding",title:"Onboarding monitor",description:"Review milestones and guide new companies.",allowed:canSupport},{href:"/admin/users",title:"Tenant users",description:"Find staff, review accounts and start audited support views.",allowed:canSupport},{href:"/admin/billing",title:"Billing and subscriptions",description:"Review subscription records and verified provider evidence separately.",allowed:canBill}].filter(x=>x.allowed).map(x=><Link href={x.href} key={x.href} className="rounded-xl border bg-white p-4"><b className="text-sm">{x.title} →</b><p className="mt-1 text-xs text-slate-500">{x.description}</p></Link>)}</section>
+ </div>;
 }

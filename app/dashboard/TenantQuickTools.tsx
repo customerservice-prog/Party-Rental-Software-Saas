@@ -1,22 +1,14 @@
 "use client";
 import Link from "next/link";
+import {tenantToolVisible} from "@/lib/tenantNavigation";
 import {useRef,useState} from "react";
 import Icon,{type IconName} from "./components/Icon";
 type Item={href:string;label:string;icon:IconName;owner?:boolean};
 type Group={label:string;items:Item[]};
-const access:Record<string,string>={
- "/dashboard/orders/new":"orders.manage","/dashboard/orders":"orders.view","/dashboard/scheduling":"orders.view","/dashboard/operations":"orders.view",
- "/dashboard/dispatch":"drivers.manage","/dashboard/deliveries":"drivers.view","/dashboard/warehouse":"inventory.manage","/dashboard/returns":"inventory.manage",
- "/dashboard/inventory":"inventory.view","/dashboard/inventory/packages":"inventory.view","/dashboard/inventory/bulk-pricing":"inventory.manage","/dashboard/categories":"inventory.view",
- "/dashboard/customers":"customers.view","/dashboard/do-not-rent":"do_not_rent.manage","/dashboard/rainchecks":"customers.manage","/dashboard/coupons":"coupons.manage",
- "/dashboard/website":"pages.manage","/dashboard/pages":"pages.manage","/dashboard/reports":"reports.view","/dashboard/analytics":"reports.view",
- "/dashboard/marketing":"customers.message","/dashboard/marketing/campaigns":"customers.message","/dashboard/marketing/audiences":"customers.message","/dashboard/automations":"customers.message",
- "/dashboard/tasks":"orders.view","/dashboard/workforce":"staff.manage",
-};
 export default function TenantQuickTools({primary,groups,owner,permissions}:{primary:Item[];groups:Group[];owner:boolean;permissions:string[]}){
  const dialog=useRef<HTMLDialogElement>(null),trigger=useRef<HTMLButtonElement>(null),searchRef=useRef<HTMLInputElement>(null);
  const [query,setQuery]=useState("");
- const allowed=(item:Item)=>owner||(!item.owner&&(["/dashboard","/dashboard/training","/dashboard/sessions"].includes(item.href)||Boolean(access[item.href]&&permissions.includes(access[item.href]))));
+ const allowed=(item:Item)=>tenantToolVisible(item.href,{owner,permissions},item.owner);
  const seen=new Set<string>();
  const sections=[{label:"Main departments",items:primary},...groups].map(g=>({label:g.label,items:g.items.filter(i=>{if(!allowed(i)||seen.has(i.href))return false;seen.add(i.href);return true;})})).filter(g=>g.items.length);
  const all=sections.flatMap(g=>g.items);

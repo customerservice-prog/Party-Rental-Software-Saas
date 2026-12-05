@@ -3,6 +3,8 @@ import Link from "next/link";
 import FeatureUsageTracker from "./FeatureUsageTracker";
 import TenantCoach from "./TenantCoach";
 import TenantQuickTools from "./TenantQuickTools";
+import {tenantToolVisible} from "@/lib/tenantNavigation";
+import {TenantNavigationContext} from "./TenantNavigationContext";
 import {usePathname} from "next/navigation";
 import {signOut} from "next-auth/react";
 import {useState,type ReactNode} from "react";
@@ -65,13 +67,14 @@ const moreGroups:{label:string;items:Item[]}[]=[
 export default function DashboardNav({showSettings,orgName="Your rental business",logoUrl,storefrontHref="/",userName="Account",role="User",permissions=[],children,supportBanner}:{showSettings:boolean;orgName?:string;logoUrl?:string|null;storefrontHref?:string;userName?:string;role?:string;permissions?:string[];children?:ReactNode;supportBanner?:ReactNode}){
  const pathname=usePathname();
  const[mobileOpen,setMobileOpen]=useState(false);
- const visiblePrimary=primary.filter(i=>!i.owner||showSettings);
+ const access={owner:showSettings,permissions};
+ const visiblePrimary=primary.filter(i=>tenantToolVisible(i.href,access,i.owner));
  const current=visiblePrimary.filter(i=>pathname===i.href||(i.href!=="/dashboard"&&pathname.startsWith(i.href+"/"))).sort((a,b)=>b.href.length-a.href.length)[0];
  const active=(i:Item)=>current?.href===i.href;
  const logout=()=>signOut({callbackUrl:"/login"});
  const roleLabel=role==="owner"?"Administrator":role.replaceAll("_"," ").replace(/\b\w/g,c=>c.toUpperCase());
 
- return <div className="tenant-app">
+ return <TenantNavigationContext.Provider value={access}><div className="tenant-app">
   <FeatureUsageTracker path={pathname} enabled={!supportBanner}/>
   <a href="#tenant-main" className="tenant-skip">Skip to content</a>
   <div className="sticky top-0 z-50">
@@ -107,5 +110,5 @@ export default function DashboardNav({showSettings,orgName="Your rental business
 
   <main id="tenant-main" tabIndex={-1} className={"tenant-content "+(pathname==="/dashboard"?"tenant-content-home":"tenant-friendly-surface")}>{children}</main>
   <TenantCoach pathname={pathname} owner={showSettings}/>
- </div>;
+ </div></TenantNavigationContext.Provider>;
 }

@@ -50,7 +50,10 @@ async function main(){
    await page.getByRole('button',{name:'Find a tool',exact:false}).waitFor();await page.waitForTimeout(150);await page.keyboard.press('Control+k');await page.getByRole('dialog',{name:'Find a platform tool'}).waitFor();await page.keyboard.press('Escape');
    assert.equal(await page.getByRole('dialog',{name:'Find a platform tool'}).count(),0);
    report.checks.push(`${viewport.name}: tool search navigates; Ctrl+K and Escape work`);
-   await page.goto('http://localhost:3000/admin/organizations');
+   await page.goto('http://localhost:3000/admin/organizations?q=CI%20DEMO%20Rental%2001');
+   await page.getByTestId('tenant-control-center').waitFor();
+   await page.getByRole('heading',{name:'Tenant control center',exact:true}).waitFor();
+   await page.getByRole('navigation',{name:'Tenant review filters'}).waitFor();
    if(viewport.width<640){assert.equal(await page.locator('table').first().getAttribute('data-admin-cards'),'true');assert.ok(await page.locator('td[data-label="Organization"]').count()>0);report.checks.push(`${viewport.name}: organization table has labeled mobile cards`);}
    const phase4TenantRow=page.locator('tbody tr').filter({hasText:'CI DEMO Rental 01'}).first();
    await phase4TenantRow.getByRole('button',{name:'View as tenant',exact:true}).click();await page.waitForURL('**/dashboard');
@@ -118,10 +121,16 @@ async function main(){
      for(const label of ['Home','Edit Website','Admin','Scheduling','Customers','Do Not Rent','Delivery','Reports','Analytics','Marketing']) await mobileMenu.getByRole('link',{name:label,exact:true}).waitFor();
      await page.getByRole('button',{name:'Toggle menu'}).click();
    }
+   await page.getByRole('region',{name:'Daily rental tools'}).waitFor();
+   await page.getByRole('link',{name:'Daily shortcut: New Order / Quote'}).waitFor();
    const allTools=page.locator('details').filter({hasText:'All tools'});
    await allTools.locator('summary').click();
    await allTools.getByRole('link',{name:'Orders',exact:true}).waitFor();
    await allTools.getByRole('link',{name:'Items',exact:true}).waitFor();
+   await allTools.getByRole('textbox',{name:'Search all tools'}).fill('Packing Lists');
+   await allTools.getByRole('link',{name:'Packing Lists',exact:true}).waitFor();
+   assert.equal(await allTools.getByRole('link',{name:'Orders',exact:true}).count(),0);
+   await allTools.getByRole('textbox',{name:'Search all tools'}).fill('');
    report.checks.push(viewport.name+': Friendly-style ten-tab navigation plus Home all-tools hub rendered');
    await page.goto('http://localhost:3000/dashboard/website');
    await page.getByText('Website tools',{exact:true}).waitFor();
