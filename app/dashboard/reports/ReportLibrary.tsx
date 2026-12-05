@@ -25,7 +25,7 @@ export default function ReportLibrary({reports,showSearch=true}:{reports:TenantR
 
     <div className="grid gap-6 md:grid-cols-[220px_minmax(0,1fr)]">
       <aside>
-        <select className="friendly-admin-field w-full md:hidden" value={category} onChange={e=>setCategory(e.target.value)}>
+        <select aria-label="Report category" className="friendly-admin-field w-full md:hidden" value={category} onChange={e=>setCategory(e.target.value)}>
           <option>All Reports</option>{categories.map(value=><option key={value}>{value}</option>)}
         </select>
         <div className="hidden space-y-1 md:block">
@@ -37,7 +37,7 @@ export default function ReportLibrary({reports,showSearch=true}:{reports:TenantR
 
       <section className="friendly-admin-card !mb-0 !p-0 overflow-hidden">
         <div className="friendly-admin-subhead"><div><h2>{category}</h2><p>{visible.length} available report{visible.length===1?"":"s"}</p></div></div>
-        {visible.length?<div className="divide-y divide-slate-100">{visible.map(report=><Link key={report.title} href={report.href} className="flex items-center justify-between gap-4 px-4 py-3 hover:bg-slate-50">
+        {visible.length?<div className="divide-y divide-slate-100">{visible.map(report=><Link key={report.title} href={report.href} data-report-title={report.title} className="flex items-center justify-between gap-4 px-4 py-3 hover:bg-slate-50">
           <div className="flex min-w-0 items-start gap-3"><span className="mt-0.5 text-lg">{report.icon||"📄"}</span><div className="min-w-0"><div className="text-sm font-semibold text-slate-900">{report.title}</div><div className="mt-0.5 text-xs text-slate-500">{report.description}</div></div></div><span className="shrink-0 text-slate-300">→</span>
         </Link>)}</div>:<div className="friendly-admin-empty">No reports match your search.</div>}
       </section>
