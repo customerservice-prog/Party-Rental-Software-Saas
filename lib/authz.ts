@@ -1,6 +1,5 @@
-import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
-import { authOptions } from "./auth";
+import { getTenantContextSession } from "./sessions";
 import { prisma } from "./prisma";
 import { PermissionCode, roleHasPermission, normalizeRolePermissions } from "./permissions";
 import { resolveTenantViewer } from "./tenantViewer";
@@ -32,7 +31,7 @@ export class AuthzError extends Error {
 // even though requireCurrentOrganization() alone only resolves which tenant
 // a request is for, not who is making it.
 export async function requireStaffSession(organizationId: string): Promise<SessionUser> {
-  const session = await getServerSession(authOptions);
+  const session = await getTenantContextSession();
   const user = session?.user as (SessionUser & Record<string, unknown>) | undefined;
 
   if (!user || user.role === "revoked" || (user as any).revoked === true) {

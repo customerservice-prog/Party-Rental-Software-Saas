@@ -1,7 +1,6 @@
 import "./tenant.css";
-import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
-import { authOptions } from "@/lib/auth";
+import { getTenantContextSession } from "@/lib/sessions";
 import { prisma } from "@/lib/prisma";
 import { getCurrentOrganization } from "@/lib/tenant";
 import { getBillingStatus } from "@/lib/billing";
@@ -14,7 +13,7 @@ import { resolveTenantViewer } from "@/lib/tenantViewer";
 import { normalizeRolePermissions } from "@/lib/permissions";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const session = await getServerSession(authOptions);
+  const session = await getTenantContextSession();
   if (!session) {
     redirect("/login");
   }

@@ -1,10 +1,9 @@
 import Link from "next/link";
-import {getServerSession} from "next-auth";
-import {authOptions} from "@/lib/auth";
+import { getTenantContextSession } from "@/lib/sessions";
 import {resolveTenantViewer} from "@/lib/tenantViewer";
 
 export default async function TenantSetupEntry({organizationId,emptyCatalog}:{organizationId:string;emptyCatalog:boolean}){
- const session=await getServerSession(authOptions);
+ const session=await getTenantContextSession();
  const viewer=await resolveTenantViewer(session?.user as any);
  if(!viewer||viewer.organizationId!==organizationId||viewer.role!=="owner"||viewer.support)return null;
  return <section className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-green-200 bg-[#f2f7f0] p-4">

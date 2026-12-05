@@ -1,13 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
 import bcrypt from "bcryptjs";
-import { authOptions } from "@/lib/auth";
+import { getTenantContextSession } from "@/lib/sessions";
 import { prisma } from "@/lib/prisma";
 import { cookies } from "next/headers";
 import { SUPPORT_COOKIE, readSupportSessionDetails } from "@/lib/supportSession";
 
 export async function POST(req:NextRequest){
-  const session=await getServerSession(authOptions);
+  const session=await getTenantContextSession();
   const userId=(session?.user as any)?.id;
   if(!userId||(session?.user as any)?.revoked)return NextResponse.json({error:"You must be signed in."},{status:401});
   if((session?.user as any)?.role === "platform_admin" && readSupportSessionDetails((await cookies()).get(SUPPORT_COOKIE)?.value,userId))return NextResponse.json({error:"Exit tenant view before changing your administrator password. Use the support workspace to reset a tenant password."},{status:403});
