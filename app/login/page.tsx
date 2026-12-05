@@ -51,7 +51,7 @@ export default function TenantLoginPage(){
       return;
     }
     if(!session?.user){setError("Sign-in could not be confirmed. Please try again.");return;}
-    router.replace("/dashboard");
+    router.replace(signupSuccess&&(session.user as any)?.role==="owner"?"/dashboard/launch":"/dashboard");
     router.refresh();
     } catch {setError("Could not connect to sign in. Please try again.");}
     finally {setLoading(false);}
