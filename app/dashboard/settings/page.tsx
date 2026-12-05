@@ -20,6 +20,7 @@ const sections:SettingSection[]=[
     {label:"Tax Rate",href:"/dashboard/settings/business#order-pricing"},
     {label:"Misc Settings",href:"/dashboard/settings/business"},
     {label:"API Info",href:"/dashboard/settings/api-info"},
+    {label:"Payment Processing",href:"/dashboard/settings/business#payments"},
     {label:"Users",href:"/dashboard/staff"},
     {label:"System Setup",href:"/dashboard/settings/business"},
     {label:"System Settings",href:"/dashboard/settings/business"},
@@ -54,7 +55,7 @@ const sections:SettingSection[]=[
   {title:"Products",items:[
     {label:"Categories",href:"/dashboard/categories"},
     {label:"Items",href:"/dashboard/inventory"},
-    {label:"Sorting",href:"/dashboard/settings/sorting"},
+    {label:"Category Sorting",href:"/dashboard/categories"},
     {label:"Schedule Profiles",href:"/dashboard/settings/schedule-profiles"},
     {label:"Bulk Pricing",href:"/dashboard/settings/bulk-pricing"},
     {label:"Addons",href:"/dashboard/inventory"},
@@ -105,7 +106,7 @@ export default function SettingsPage(){
   const visible=sections.map(section=>({...section,items:section.items.filter(item=>(!availableOnly||!!item.href&&!disabledSettingLabels.has(item.label))&&(!needle||(item.label+" "+section.title).toLowerCase().includes(needle)))})).filter(section=>section.items.length);
   const available=sections.flatMap(section=>section.items).filter(item=>item.href&&!disabledSettingLabels.has(item.label)).length;
   return <div className="friendly-admin-page">
-    <div className="tenant-settings-heading"><div><p>COMPANY ADMINISTRATION</p><h1 className="text-xl font-bold text-[#1a1a1a]">Settings</h1><p>Manage your company, rentals, policies, team and website.</p></div><Link href="/dashboard/launch" className="tenant-button">Business Setup Center →</Link></div><section className="friendly-admin-card"><div className="flex flex-wrap items-end justify-between gap-3"><label className="min-w-0 flex-1 text-xs font-bold text-slate-600">Search settings<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Find deposit rules, website, staff…" className="mt-2 block w-full rounded-md border px-3 py-2.5 text-sm"/></label><label className="flex items-center gap-2 text-xs font-bold"><input type="checkbox" checked={availableOnly} onChange={e=>setAvailableOnly(e.target.checked)}/> Available only</label></div><p className="mt-3 text-xs text-slate-500">{available} linked settings entries. Unavailable features are labeled; no placeholder controls are enabled.</p></section>
+    <div className="tenant-settings-heading"><div><h1 className="text-xl font-bold text-[#1a1a1a]">Settings</h1></div><Link href="/dashboard/launch" className="tenant-button">Business Setup Center →</Link></div><section className="friendly-admin-card"><div className="flex flex-wrap items-end justify-between gap-3"><label className="min-w-0 flex-1 text-xs font-bold text-slate-600">Search settings<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Find deposit rules, website, staff…" className="mt-2 block w-full rounded-md border px-3 py-2.5 text-sm"/></label><label className="flex items-center gap-2 text-xs font-bold"><input type="checkbox" checked={availableOnly} onChange={e=>setAvailableOnly(e.target.checked)}/> Available only</label></div><p className="mt-3 text-xs text-slate-500">{available} linked settings entries. Unavailable features are labeled; no placeholder controls are enabled.</p></section>
 
     <div className="space-y-4">
       {visible.map(section=><section key={section.title} className="friendly-admin-settings-section">
