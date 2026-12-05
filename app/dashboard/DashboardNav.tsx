@@ -84,7 +84,7 @@ export default function DashboardNav({showSettings,orgName="Your rental business
    {supportBanner}
    <header className="tenant-parity-nav">
     <Link href={storefrontHref} target="_blank" rel="noopener noreferrer" className="tenant-parity-brand" data-coach="home-brand" aria-label={"Open "+orgName+" website"}>
-     {logoUrl?<span className="tenant-parity-logo"><img src={logoUrl} alt={orgName}/></span>:<><span className="tenant-parity-mark"><Icon name="box" className="h-5 w-5"/></span><span className="tenant-parity-name">{orgName}</span></>}
+     {logoUrl?<span className="tenant-parity-logo"><img src={logoUrl} alt=""/></span>:<span className="tenant-parity-mark"><Icon name="box" className="h-5 w-5"/></span>}<span className="tenant-parity-name">{orgName}</span>
     </Link>
 
     <nav className="tenant-parity-desktop" aria-label="Tenant navigation">
@@ -96,13 +96,13 @@ export default function DashboardNav({showSettings,orgName="Your rental business
      <button type="button" onClick={logout}>Logout</button>
     </div>
 
-    <button type="button" className="tenant-parity-mobile-toggle" aria-label="Toggle menu" aria-expanded={mobileOpen} onClick={()=>setMobileOpen(open=>!open)}>
+    <button type="button" className="tenant-parity-mobile-toggle" aria-label="Toggle menu" aria-expanded={mobileOpen} aria-controls="tenant-mobile-menu" onClick={()=>setMobileOpen(open=>!open)}>
      <Icon name={mobileOpen?"close":"menu"} className="h-7 w-7"/>
     </button>
 
     {mobileOpen&&<div className="tenant-parity-mobile" id="tenant-mobile-menu">
       <div className="tenant-parity-mobile-links">
-       {visiblePrimary.map(i=><Link key={i.href} href={i.href} onClick={()=>setMobileOpen(false)} className={active(i)?"is-active":""}><Icon name={i.icon} className="h-5 w-5"/><span>{i.label}</span></Link>)}
+       {visiblePrimary.map(i=><Link key={i.href} href={i.href} onClick={()=>setMobileOpen(false)} aria-current={active(i)?"page":undefined} className={active(i)?"is-active":""}><Icon name={i.icon} className="h-5 w-5"/><span>{i.label}</span></Link>)}
       </div>
       <div className="tenant-parity-mobile-account">Signed in as <strong>{userName}</strong> ({roleLabel})</div>
       <button type="button" onClick={logout} className="tenant-parity-mobile-logout">Logout</button>
