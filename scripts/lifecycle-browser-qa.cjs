@@ -7,7 +7,7 @@ async function main(){const browser=await chromium.launch();try{
  for(const width of [1440,360]){
   const one=await browser.newContext({viewport:{width,height:900}}),two=await browser.newContext({viewport:{width,height:900}}),first=await admin(one),second=await admin(two);
   first.on('pageerror',e=>report.errors.push(e.message));first.on('response',r=>{if(r.url().startsWith(base)&&r.status()>=500)report.errors.push('HTTP '+r.status()+' '+r.url());});
-  const own=(await(await one.request.get(base+'/api/auth/session')).json()).user,target=(await(await two.request.get(base+'/api/auth/session')).json()).user;
+  const own=(await(await one.request.get(base+'/api/platform-auth/session')).json()).user,target=(await(await two.request.get(base+'/api/platform-auth/session')).json()).user;
   assert.ok(own.authSessionId&&target.authSessionId);assert.notEqual(own.authSessionId,target.authSessionId);assert.ok(!JSON.stringify(own).includes('registryKey'));
   await first.goto(base+'/admin/sessions');await first.getByRole('heading',{name:'Sign-in sessions',exact:true}).waitFor();await first.getByRole('button',{name:'Sign out session',exact:true}).first().waitFor();
   const list=await(await one.request.get(base+'/api/admin/sessions')).json(),index=list.rows.findIndex(r=>r.id===target.authSessionId);assert.ok(index>=0);assert.ok(!JSON.stringify(list).includes('keyHash'));

@@ -9,6 +9,10 @@ const ts = require('typescript');
 // Exercise the real route handlers and auth callbacks with an isolated data
 // adapter. These tests never connect to production or send customer messages.
 const root = path.resolve(__dirname, '..');
+// Tenant and platform sessions now use separate cookies (lib/sessions.ts).
+// Tests that mock next-auth's getServerSession keep their single-session
+// semantics: every scope resolves to that mocked session.
+function sessionsFromNextAuth(mocks){const g=mocks['next-auth']&&mocks['next-auth'].getServerSession;return g?{getTenantSession:()=>g(),getPlatformSession:()=>g(),getTenantContextSession:()=>g()}:null;}
 function load(file, mocks = {}) {
   const filename = path.join(root, file);
   const output = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
@@ -18,6 +22,7 @@ function load(file, mocks = {}) {
   const nativeRequire = createRequire(filename);
   const localRequire = name => {
     if (Object.hasOwn(mocks, name)) return mocks[name];
+    if ((name === './sessions' || name === '@/lib/sessions') && sessionsFromNextAuth(mocks)) return sessionsFromNextAuth(mocks);
     if (name.endsWith('.css')) return {};
     if(name.startsWith('./')||name.startsWith('../')) {
       const resolved=path.resolve(path.dirname(filename),name);

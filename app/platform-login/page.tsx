@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { signIn, getSession } from "next-auth/react";
+import { platformSignIn, platformSession } from "@/lib/platformAuthClient";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
@@ -16,13 +16,13 @@ export default function PlatformLoginPage() {
   async function submit(e:React.FormEvent){
     e.preventDefault();
     setLoading(true);setError("");
-    const res=await signIn("credentials",{username,password,mfaCode,tenantSlug:"",loginScope:"platform",redirect:false});
+    const res=await platformSignIn({username,password,mfaCode}).catch(e=>({error:e instanceof Error?e.message:"Sign-in failed."}));
     if(res?.error){
       setLoading(false);
       setError(res.error==="CredentialsSignin"?"Invalid platform administrator credentials.":res.error);
       return;
     }
-    const session=await getSession();
+    const session=await platformSession();
     if((session?.user as any)?.role!=="platform_admin"){
       setLoading(false);
       setError("This login is only for Party Rental CRM platform administrators.");

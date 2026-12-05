@@ -1,7 +1,6 @@
 import Link from "next/link";
 import {redirect} from "next/navigation";
-import {getServerSession} from "next-auth";
-import {authOptions} from "@/lib/auth";
+import { getTenantContextSession } from "@/lib/sessions";
 import {getCurrentOrganization} from "@/lib/tenant";
 import {resolveTenantViewer} from "@/lib/tenantViewer";
 import {prisma} from "@/lib/prisma";
@@ -14,7 +13,7 @@ function validSections(value:string|null|undefined){
 function filled(...values:(string|null|undefined)[]){return values.every(v=>Boolean(v?.trim()))}
 
 export default async function BusinessLaunchPage(){
- const session=await getServerSession(authOptions);
+ const session=await getTenantContextSession();
  if(!session)redirect("/login");
  const [organization,viewer]=await Promise.all([getCurrentOrganization(),resolveTenantViewer(session.user as any)]);
  if(!organization||!viewer||viewer.role!=="owner"||viewer.organizationId!==organization.id||viewer.forcePasswordReset||viewer.organization.status==="suspended")redirect("/dashboard");

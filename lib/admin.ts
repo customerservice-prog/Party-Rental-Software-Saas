@@ -1,6 +1,5 @@
-import {getServerSession} from 'next-auth';
 import {redirect} from 'next/navigation';
-import {authOptions} from '@/lib/auth';
+import { getPlatformSession } from "@/lib/sessions";
 import {prisma} from '@/lib/prisma';
 import {platformAllows,type PlatformCapability,isPlatformAccessRole} from '@/lib/platformCapabilities';
 export async function getPlatformAdminAccess(userId:string){
@@ -11,7 +10,7 @@ export async function getPlatformAdminAccess(userId:string){
  return isPlatformAccessRole(role)?role:null;
 }
 export async function requirePlatformAdmin(capability:PlatformCapability='platform'){
- const session=await getServerSession(authOptions);
+ const session=await getPlatformSession();
  const user=session?.user as {id?:string;role?:string;revoked?:boolean}|undefined;
  if(!session||!user?.id||user.revoked||user.role!=='platform_admin')redirect('/platform-login');
  const role=await getPlatformAdminAccess(user.id);
