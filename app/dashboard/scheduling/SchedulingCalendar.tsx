@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import {matchesRentalJob,rentalCalendarMovements} from "@/lib/homeCalendarDays";
 
 type OrderLite = {
   id: string;
@@ -46,7 +47,7 @@ const FILTERS = [
 ] as const;
 
 type FilterKey = typeof FILTERS[number]["key"];
-type JobFilter="all"|"delivery"|"pickup";
+type JobFilter="all"|"delivery"|"pickup"|"collection";
 
 function matchesFilter(order: OrderLite, filter: FilterKey) {
   switch (filter) {
@@ -119,7 +120,6 @@ export default function SchedulingCalendar({
     const map = new Map<string, OrderLite[]>();
     activeOrders
       .filter((order) => matchesFilter(order, filter))
-      .filter((order)=>jobFilter==="all"||(jobFilter==="pickup"?order.deliveryType==="pickup":order.deliveryType!=="pickup"))
       .forEach((order) => {
         const keys:string[]=[];
         if(groupField==="createdAt"){
@@ -135,6 +135,7 @@ export default function SchedulingCalendar({
           }
         }
         for(const key of keys){
+          if(groupField==="createdAt"?jobFilter!=="all"&&(jobFilter==="pickup"?order.deliveryType!=="pickup":order.deliveryType==="pickup"):!matchesRentalJob(order,key,jobFilter))continue;
           const list = map.get(key) || [];
           list.push(order);
           map.set(key, list);
@@ -199,7 +200,7 @@ export default function SchedulingCalendar({
             <select data-coach="calendar-filter" value={jobFilter} onChange={e=>setJobFilter(e.target.value as JobFilter)} className="ml-2 rounded border bg-white px-3 py-2 text-sm">
               <option value="all">All jobs</option>
               <option value="delivery">Delivery / drop-off</option>
-              <option value="pickup">Customer pickup</option>
+              <option value="collection">Pickup from event</option><option value="pickup">Customer pickup / return</option>
             </select>
           </label>
           <div className="flex flex-wrap gap-2 text-sm">
@@ -311,6 +312,7 @@ export default function SchedulingCalendar({
           <div className="space-y-4">
             {selectedOrders.map((order) => {
               const balanceDue = order.totalAmount - order.amountPaid;
+              const movement=selectedDay?rentalCalendarMovements(order,selectedDay):null;
               return (
                 <div key={order.id} className="border rounded-md overflow-hidden">
                   <div className="bg-[#2d6a2d] text-white text-sm px-3 py-2 flex items-center justify-between">
@@ -322,7 +324,7 @@ export default function SchedulingCalendar({
                   <div className="p-3 text-sm space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="font-medium">{order.customerName}</span>
-                      <span className="capitalize text-gray-500">{order.deliveryType}</span>
+                      <span className="font-semibold text-gray-500">{filter==="created"?"Order record":movement?.pickup?"Customer counter":movement?.collection&&(!movement.delivery||jobFilter==="collection")?"Pickup from event":movement?.delivery?"Delivery / drop-off":"Rental in progress"}</span>
                     </div>
                     <div className="text-xs text-gray-500">
                       {new Date(order.eventDate).toLocaleString()}
