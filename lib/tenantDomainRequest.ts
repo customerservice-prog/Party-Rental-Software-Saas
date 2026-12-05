@@ -11,7 +11,7 @@ export function normalizeRequestedDomain(value:unknown):string|null {
   if(host.startsWith("https://"))host=host.slice(8);
   else if(host.startsWith("http://"))host=host.slice(7);
   host=host.replace(/\/$/,"").replace(/\.$/,"");
-  if(host.length>253||!host.includes(".")||!host.split(".").every(label=>/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label)))return null;
+  if(host.length>140||!host.includes(".")||!host.split(".").every(label=>/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label)))return null;
   if(!/^[a-z]{2,63}$/.test(host.split(".").at(-1)||""))return null;
   const blocked=[HOSTED_RENTAL_ROOT,"railway.app","railway.internal","localhost","local","internal","invalid","test"];
   if(blocked.some(root=>host===root||host.endsWith("."+root)))return null;
