@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { signIn, getSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
+import { parsePlanIntent, planIntentQuery } from "@/lib/planIntent";
 import Link from "next/link";
 import "../(marketing)/_components/event-interior.css";
 import ContactWidget from "../(marketing)/_components/ContactWidget";
@@ -51,7 +52,8 @@ export default function TenantLoginPage(){
       return;
     }
     if(!session?.user){setError("Sign-in could not be confirmed. Please try again.");return;}
-    router.replace(signupSuccess&&(session.user as any)?.role==="owner"?"/dashboard/launch":"/dashboard");
+    const intent=parsePlanIntent(window.location.search),owner=(session.user as any)?.role==="owner";
+    router.replace(signupSuccess&&owner?(intent?"/dashboard/settings/billing?"+planIntentQuery(intent)+"&welcome=1":"/dashboard/launch"):"/dashboard");
     router.refresh();
     } catch {setError("Could not connect to sign in. Please try again.");}
     finally {setLoading(false);}
