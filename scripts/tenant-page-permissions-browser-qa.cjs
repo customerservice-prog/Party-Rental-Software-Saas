@@ -27,7 +27,7 @@ async function main(){
   }
   const ctx=await browser.newContext({viewport:{width:390,height:844}}),page=await tenantLogin(ctx,a.org.slug,'viewer');
   await page.getByTestId('staff-home-scope').waitFor();
-  assert.equal(await page.getByText('Collected Today',{exact:true}).count(),0);
+  assert.equal(await page.getByText('Net Payments Today',{exact:true}).count(),0);
   assert.equal(await page.getByText('Monthly Payments Received',{exact:true}).count(),0);
   assert.equal(await page.getByText('Inventory Count',{exact:true}).count(),0);
   await page.goto(base+'/dashboard/orders');await page.getByRole('link',{name:'PERM-ALPHA',exact:true}).waitFor();assert.equal(await page.getByText('PERM-BRAVO',{exact:true}).count(),0);
@@ -45,7 +45,7 @@ async function main(){
   await adminPage.getByRole('button',{name:'Exit tenant view'}).click();await adminPage.waitForURL('**/support');
   await adminContext.close();await ctx.close();
   const ownerContext=await browser.newContext(),ownerPage=await tenantLogin(ownerContext,a.org.slug,'owner');
-  await ownerPage.getByText('Collected Today',{exact:true}).waitFor();await ownerPage.goto(base+'/dashboard/customers');await ownerPage.getByText('PRIVATE-ALPHA Record',{exact:true}).waitFor();assert.equal(await ownerPage.getByText('PRIVATE-BRAVO Record',{exact:true}).count(),0);
+  await ownerPage.getByText('Net Payments Today',{exact:true}).waitFor();await ownerPage.goto(base+'/dashboard/customers');await ownerPage.getByText('PRIVATE-ALPHA Record',{exact:true}).waitFor();assert.equal(await ownerPage.getByText('PRIVATE-BRAVO Record',{exact:true}).count(),0);
   assert.equal(await db.sentMessage.count({where:{organizationId:a.org.id}}),0);
   await ownerContext.close();console.log('Tenant page isolation: restricted staff, live role changes, support-as-staff, cross-company order IDs and owner access verified.');
  }finally{await browser.close()}
