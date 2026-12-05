@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireCurrentOrganization } from "@/lib/tenant";
+import { getCurrentOrganization } from "@/lib/tenant";
+import { storefrontHiddenFromPublic } from "@/lib/storefrontVisibility";
 import { prisma } from "@/lib/prisma";
 
 export async function GET(req: NextRequest) {
-  const organization = await requireCurrentOrganization();
+  const organization = await getCurrentOrganization();
+  if (!organization || await storefrontHiddenFromPublic(organization)) return NextResponse.json({ error: "Storefront unavailable" }, { status: 404 });
   const url = new URL(req.url);
   const singleItemId = url.searchParams.get("itemId")?.trim() || "";
   const rawIds = url.searchParams.get("itemIds") || "";
