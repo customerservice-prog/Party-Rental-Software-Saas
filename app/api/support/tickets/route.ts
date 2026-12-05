@@ -12,7 +12,7 @@ export async function GET(request: Request) {
   if ("response" in ctx) return ctx.response;
   const tickets = await prisma.supportTicket.findMany({
     where: ticketVisibilityWhere(ctx.viewer), orderBy: { updatedAt: "desc" }, take: 100,
-    select: { id: true, number: true, subject: true, category: true, area: true, priority: true, status: true, createdByName: true, createdAt: true, updatedAt: true, tenantUnread: true, satisfaction: true },
+    select: { id: true, number: true, subject: true, category: true, area: true, priority: true, status: true, createdByName: true, openedByStaff: true, createdAt: true, updatedAt: true, tenantUnread: true, satisfaction: true },
   });
   return NextResponse.json({ tickets, viewer: { role: ctx.viewer.role, supportView: ctx.viewer.supportView } }, { headers: noStore });
 }
