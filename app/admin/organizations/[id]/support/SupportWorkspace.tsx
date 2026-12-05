@@ -7,6 +7,7 @@ import TenantAccountNav from "@/app/admin/_components/TenantAccountNav";
 import type {PlatformAccessRole} from "@/lib/platformCapabilities";
 import Icon from "@/app/dashboard/components/Icon";
 import {getSupportHints} from "@/lib/tenantSupportHints";
+import TenantSupportHelper from "./TenantSupportHelper";
 
 type TenantUser={id:string;name:string;username:string;role:string;isActive:boolean;lastLoginAt:string|null;createdAt:string;forcePasswordReset:boolean;tenantRole:{name:string}|null};
 type SupportNote={id:string;body:string;createdBy:string;createdAt:string};
@@ -72,8 +73,8 @@ export default function SupportWorkspace({organizationId,role}:{organizationId:s
   const pct=Math.round(done/setup.length*100);
   const hints=getSupportHints(organization,health);
 
-  return <div className="space-y-6 support-workspace-v2" data-testid="support-workspace-v2">
-    <section className="support-hero">
+  return <div className="space-y-6 pb-20 support-workspace-v2" data-testid="support-workspace-v2">
+    <section className="support-hero" id="support-access">
       <div>
         <Link href={"/admin/organizations/"+organization.id} className="text-xs font-black text-blue-600">← Tenant account</Link>
         <div className="support-hero-label">TENANT SUPPORT WORKSPACE</div>
@@ -96,7 +97,7 @@ export default function SupportWorkspace({organizationId,role}:{organizationId:s
       ].map(([a,b,c])=><div key={a} className="support-metric"><span className="platform-action-icon"><Icon name={a==="Setup progress"?"check":a==="Users"?"users":a==="Message failures"?"mail":"shield"}/></span><div className="text-[9px] font-black uppercase tracking-wide text-slate-400">{a}</div><div className="mt-2 text-3xl font-black">{b}</div><div className="mt-1 text-[11px] text-slate-400">{c}</div></div>)}
     </section>
 
-    <section className="platform-panel" aria-label="Guided troubleshooting">
+    <section className="platform-panel" id="support-troubleshooting" aria-label="Guided troubleshooting">
       <div className="platform-panel-title"><div><p>SUPPORT CENTER</p><h2>Guided troubleshooting</h2><small>Review actual account signals, then use the existing authorized controls. No changes are made automatically.</small></div><button type="button" disabled={refreshing||busy} onClick={load} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold">{refreshing?"Refreshing…":"Refresh account checks"}</button></div>
       {hints.length?<div className="grid gap-3 md:grid-cols-2">{hints.map(hint=><article key={hint.id} className="rounded-xl border border-slate-200 bg-slate-50 p-4"><h3 className="text-sm font-bold text-slate-900">{hint.title}</h3><p className="mt-2 text-xs leading-5 text-slate-600">{hint.detail}</p><Link href={hint.target==="account"?"/admin/organizations/"+encodeURIComponent(organization.id):"#support-"+hint.target} className="mt-3 inline-block text-xs font-bold text-blue-700 underline">{hint.action} →</Link></article>)}</div>:<p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600">No signals detected by these account checks. This is not a full system or provider health verification.</p>}
     </section>
@@ -122,5 +123,6 @@ export default function SupportWorkspace({organizationId,role}:{organizationId:s
         </div>
       </div>
     </section>
+    <TenantSupportHelper key={organization.id} organizationId={organization.id} organizationName={organization.name} milestones={setup} hints={hints} expired={expired} refreshing={refreshing||busy} onRefresh={load}/>
   </div>;
 }
