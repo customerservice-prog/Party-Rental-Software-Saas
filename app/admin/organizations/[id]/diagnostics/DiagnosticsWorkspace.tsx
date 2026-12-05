@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import ItemAvailabilityCheck from "./ItemAvailabilityCheck";
 import DeliveryQuoteCheck from "./DeliveryQuoteCheck";
+import DoNotRentCheck from "./DoNotRentCheck";
 
 type Link_ = { label: string; href: string; scope: "admin" | "tenant" };
 type Result = { id: string; group: string; title: string; checked: string; state: "ok" | "warning" | "problem" | "info"; finding: string; meaning?: string; cause?: string; fix?: string; links?: Link_[] };
@@ -51,5 +52,6 @@ export default function DiagnosticsWorkspace({ organizationId }: { organizationI
       {r.links && r.links.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{r.links.map((l) => <Link key={l.href + l.label} href={l.href} target={l.scope === "tenant" ? "_blank" : undefined} className={"rounded-lg px-3 py-1.5 text-xs font-semibold " + (l.scope === "admin" ? "bg-blue-700 text-white" : "border bg-white text-slate-800")}>{l.label}{l.scope === "tenant" ? " ↗" : ""}</Link>)}</div>}
     </article>; })}</div></section>)}
     <div className="grid gap-5 xl:grid-cols-2"><ItemAvailabilityCheck organizationId={organizationId} /><DeliveryQuoteCheck organizationId={organizationId} /></div>
+    <DoNotRentCheck organizationId={organizationId} />
   </div>;
 }
