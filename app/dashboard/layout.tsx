@@ -29,11 +29,12 @@ export default async function DashboardLayout({ children }: { children: React.Re
   if (!isPlatformSupport) {
     const currentUser = await prisma.user.findUnique({
       where: { id: (session.user as any).id },
-      select: { forcePasswordReset: true, isActive: true, tenantRole:{select:{permissions:true}} },
+      select: { forcePasswordReset: true, isActive: true, tenantRole:{select:{permissions:true,isActive:true,organizationId:true}} },
     });
     if (!currentUser?.isActive) redirect("/login");
     if (currentUser.forcePasswordReset) redirect("/change-password");
-    staffPermissions=normalizeRolePermissions(currentUser.tenantRole?.permissions);
+    const assigned=currentUser.tenantRole;
+    staffPermissions=assigned?.isActive&&assigned.organizationId===organization?.id?normalizeRolePermissions(assigned.permissions):[];
   }
   if (!organization || (!isPlatformSupport && (session.user as any).organizationId !== organization.id)) {
     redirect(isPlatformSupport ? "/admin" : "/login");
@@ -77,7 +78,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         storefrontHref={(process.env.PUBLIC_BASE_URL || "").replace(/\/$/, "") + "/t/" + encodeURIComponent(organization.slug)}
         userName={userName}
         role={role}
-        permissions={viewer?normalizeRolePermissions(viewer.tenantRole?.permissions):staffPermissions}
+        permissions={viewer?(viewer.tenantRole?.isActive&&viewer.tenantRole.organizationId===organization.id?normalizeRolePermissions(viewer.tenantRole.permissions):[]):staffPermissions}
         supportBanner={supportBanner}
       >
       <InventoryTableLayout/>

@@ -1,0 +1,5 @@
+# Tenant access review
+
+This release guards server-rendered order lists and details, customer lists and details, relationships, scheduling, delivery, packing lists, fulfillment, warehouse and order return pages before their private-record queries. The combined Operations summary requires its underlying department permissions. The Home dashboard queries and renders order, inventory and financial sections only for the assigned role. The API permission helper rejects disabled roles and roles belonging to another organization, using the current database grants for both real staff and audited support sessions.
+
+The isolated tests cover direct page URLs, owner access, restricted employees, deactivated roles, foreign order IDs and platform support as the same restricted employee. This is a scoped hardening release, not a certification that every remaining API, client-only route, export, third-party integration or role workflow has been fully audited. No migration, provider activation or production test records are included.
