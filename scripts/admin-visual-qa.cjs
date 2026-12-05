@@ -89,6 +89,19 @@ async function main(){
     ['/dashboard/settings/google-integration','settings-google-integration-gap'],
     ['/dashboard/settings/navigation-editor','settings-navigation-editor'],
    ])await inspect(route,'tenant-'+label);
+   await page.goto('http://localhost:3000/dashboard/reports');
+   await page.evaluate(()=>localStorage.setItem('tenant-report-history:v1:foreign-fixture',JSON.stringify(['Tax Report'])));
+   const recent=page.getByRole('region',{name:'Recent Reports',exact:true});
+   assert.equal(await recent.count(),0,'Another account history must not be displayed');
+   await page.locator('a[data-report-title="Payments"]').first().click();
+   await page.waitForURL(url=>url.pathname==='/dashboard/reports/overview'&&url.searchParams.get('tab')==='payments');
+   await page.goto('http://localhost:3000/dashboard/reports');
+   await recent.getByRole('link',{name:'Payments',exact:true}).waitFor();
+   assert.equal(await recent.getByRole('link',{name:'Tax Report',exact:true}).count(),0);
+   await page.screenshot({path:out+'/'+viewport.name+'-tenant-recent-reports.png',fullPage:true,animations:'disabled'});
+   await recent.getByRole('button',{name:'Clear history'}).click();
+   await recent.waitFor({state:'detached'});
+   report.checks.push(viewport.name+': permitted report history persists, ignores unrelated account history, and clears');
    await page.goto('http://localhost:3000/dashboard');
    const populatedDay=page.getByRole('button',{name:/Open orders for/}).filter({has:page.locator('text=1 delivery')}).first();
    if(await populatedDay.count()){
