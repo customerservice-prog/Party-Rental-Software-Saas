@@ -15,7 +15,6 @@ import HomeTools from "./HomeTools";
 import TenantSetupEntry from "./TenantSetupEntry";
 import BestSellersChart from "./BestSellersChart";
 import MonthlyPaymentsChart from "./MonthlyPaymentsChart";
-import Icon from "./components/Icon";
 import {SectionHeading,money} from "./components/TenantUI";
 
 export default async function DashboardHomePage({searchParams:searchParamsPromise}:{searchParams:Promise<{year?:string;month?:string}>}){
@@ -59,8 +58,6 @@ export default async function DashboardHomePage({searchParams:searchParamsPromis
  const monthlyPayments=Array.from(monthBuckets,([key,total])=>{const[y,m]=key.split("-").map(Number);return{label:new Date(Date.UTC(y,m-1,1)).toLocaleDateString("en-US",{month:"short",year:"2-digit",timeZone:"UTC"}),total:Math.max(0,total)};});
 
  return <div className="phase3-dashboard">
-  <div className="tenant-home-welcome"><div><p>YOUR RENTAL BUSINESS</p><h1>{org.name}</h1><span>Manage bookings, inventory and daily operations.</span></div><div className="tenant-home-date"><Icon name="calendar" className="h-5 w-5"/><span>{dates.today.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",timeZone:"UTC"})}</span></div></div>
-
   <HomeTools/>
 
   {access.owner&&<TenantSetupEntry organizationId={org.id} emptyCatalog={itemCount===0}/>}
@@ -78,17 +75,17 @@ export default async function DashboardHomePage({searchParams:searchParamsPromis
 
    <aside className="phase3-rail">
     {canReports&&<Link href="/dashboard/reports" className="phase3-kpi phase3-kpi-green">
-     <span>Collected Today</span><strong>{money(collectedToday)}</strong><small>Payments less refunds</small>
+     <span>Net Payments Today</span><strong>{money(collectedToday)}</strong><small>Payments less refunds</small>
     </Link>}
 
     {canInventory&&<Link href="/dashboard/inventory" className="phase3-kpi phase3-kpi-blue">
-     <span>Inventory Count</span><strong>{itemCount}</strong><small>Rental catalog items</small>
+     <span>Inventory Count (items)</span><strong>{itemCount}</strong><small>Rental catalog items</small>
     </Link>}
 
     {canOrders&&<HomeTasks/>}
 
     {canReports&&canInventory&&<section className="tenant-panel">
-     <SectionHeading title="Best Sellers" description="Last 60 days" href="/dashboard/reports" label="Report"/>
+     <SectionHeading title="Best Sellers (Last 60 Days)" href="/dashboard/reports" label="Report"/>
      <div className="phase3-best">{best.length?<BestSellersChart data={best}/>:<p className="phase3-empty">No booked-item history yet.</p>}</div>
     </section>}
 
@@ -108,7 +105,7 @@ export default async function DashboardHomePage({searchParams:searchParamsPromis
   </div>
 
   {canReports&&<section className="tenant-panel phase3-payments">
-   <SectionHeading title="Monthly Payments Received" description="Recorded payments less refunds over the last 13 months" href="/dashboard/reports/overview?tab=payments" label="Open payments report"/>
+   <SectionHeading title="Net Payments Received by Month" description="Recorded payments less refunds over the last 13 months" href="/dashboard/reports/overview?tab=payments" label="Open payments report"/>
    <div className="phase3-payments-chart"><MonthlyPaymentsChart data={monthlyPayments}/></div>
   </section>}
  </div>;

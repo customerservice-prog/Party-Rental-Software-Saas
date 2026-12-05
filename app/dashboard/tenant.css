@@ -1,4 +1,4 @@
-.tenant-app{min-height:100vh;background:#f3f4f6;color:#263238;font-family:Arial,Helvetica,sans-serif;-webkit-font-smoothing:antialiased}
+.tenant-app{min-height:100vh;background:#f3f4f6;color:#263238;font-family:Roboto,Arial,Helvetica,sans-serif;-webkit-font-smoothing:antialiased}
 .tenant-greenbar{display:flex;align-items:center;gap:14px;min-height:76px;padding:0 22px;background:#2d6a2d;border-bottom:3px solid #4caf50;box-shadow:0 1px 4px rgba(0,0,0,.08)}
 .tenant-brand{display:flex;align-items:center;min-width:205px}.tenant-brand-mark{display:flex;height:38px;width:38px;align-items:center;justify-content:center;border-radius:9px;background:#fff;color:#2d6a2d;box-shadow:0 1px 2px rgba(0,0,0,.08)}
 .tenant-desktop-nav{align-items:center;gap:2px;flex:1;justify-content:center;min-width:0}.tenant-top-link{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:58px;border-radius:7px;padding:7px 8px;color:#fff;font-size:10px;font-weight:600;line-height:1.15;transition:background .15s,color .15s;white-space:nowrap}.tenant-top-link:hover{background:#245924}.tenant-top-link.is-active{color:#f5c518}.tenant-top-link svg{flex-shrink:0}
@@ -548,16 +548,16 @@
 .tenant-parity-link{display:flex;min-width:0;flex:1;flex-direction:column;align-items:center;justify-content:center;border-radius:4px;padding:4px 5px;color:#fff;font-size:12px;line-height:16px;text-align:center;transition:background .15s,color .15s}
 .tenant-parity-link svg{height:24px;width:24px}
 .tenant-parity-link span{margin-top:4px;white-space:nowrap}
-.tenant-parity-link:hover{background:#257025}
+.tenant-parity-link:hover{background:#15803d}
 .tenant-parity-link.is-active{color:#f5c518}
 .tenant-parity-more{position:relative;display:flex;min-width:60px;flex:0 0 60px}
 .tenant-parity-more>summary{width:100%;height:100%;list-style:none;cursor:pointer}
 .tenant-parity-more>summary::-webkit-details-marker{display:none}
 .tenant-parity-more .tenant-more-panel{top:calc(100% + 3px);right:0}
 .tenant-parity-account{display:none;flex:0 0 auto;align-items:center;gap:10px}
-.tenant-parity-account>span{max-width:190px;font-size:13px;line-height:18px;color:#fff}
-.tenant-parity-account button{border:1px solid #4CAF50;border-radius:4px;padding:8px 12px;font-size:13px;color:#fff}
-.tenant-parity-account button:hover{background:#257025}
+.tenant-parity-account>span{display:block;width:128px;font-size:14px;line-height:20px;color:#fff}
+.tenant-parity-account button{border:1px solid #22c55e;border-radius:4px;padding:8px 12px;font-size:14px;line-height:20px;color:#fff}
+.tenant-parity-account button:hover{background:#15803d}
 .tenant-parity-mobile-toggle{display:flex;align-items:center;justify-content:center;padding:8px;color:#fff}
 .tenant-parity-mobile{position:absolute;top:77px;left:0;right:0;z-index:60;max-height:calc(100vh - 80px);overflow-y:auto;border-top:1px solid #2d6a2d;background:#fff;box-shadow:0 10px 25px rgba(0,0,0,.18)}
 .tenant-parity-mobile-links{display:flex;flex-direction:column;padding:8px 0}
@@ -570,7 +570,7 @@
 .tenant-parity-mobile-logout{margin:0 20px 16px;border-radius:5px;background:#dc2626;padding:9px 12px;font-size:13px;font-weight:700;color:#fff}
 @media(min-width:1024px){
  .tenant-parity-nav{gap:8px;padding:0 12px}
- .tenant-parity-brand{width:70px}
+ .tenant-parity-brand{width:64px}
  .tenant-parity-desktop{display:flex}
  .tenant-parity-account{display:flex}
  .tenant-parity-mobile-toggle,.tenant-parity-mobile{display:none}
@@ -578,14 +578,16 @@
 @media(min-width:1280px){
  .tenant-parity-nav{gap:16px;padding:0 24px}
  .tenant-parity-brand{width:80px}
- .tenant-parity-link{padding-left:8px;padding-right:8px;font-size:13px}
- .tenant-parity-account{gap:14px}
- .tenant-parity-account>span{max-width:230px;font-size:14px}
+ .tenant-parity-link{padding-left:8px;padding-right:8px;font-size:14px}
+ .tenant-parity-account{gap:16px}
+ .tenant-parity-account>span{width:160px;font-size:16px;line-height:24px}
+ .tenant-parity-account button{padding:8px 16px;font-size:16px;line-height:24px}
 }
 @media(min-width:1536px){
  .tenant-parity-brand{width:auto;max-width:170px}
  .tenant-parity-name{display:block}
- .tenant-parity-link{padding-left:12px;padding-right:12px;font-size:14px}
+ .tenant-parity-link{padding-left:16px;padding-right:16px;font-size:14px}
+ .tenant-parity-account>span{width:auto;max-width:224px}
 }
 
 
@@ -725,3 +727,11 @@
 .tenant-settings-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:19px}.tenant-settings-heading p{font-size:12px;color:#607463;margin:4px 0}.tenant-settings-heading p:first-child{font-size:10px;font-weight:800;letter-spacing:.1em;color:#3c6e3c}@media(max-width:639px){.tenant-settings-heading{align-items:flex-start;flex-direction:column}}
 
 .tenant-calendar-closed{background:#fff4f2!important}.tenant-calendar-closed-label{display:block;color:#9d3932;font-weight:750;font-size:10px;line-height:1.2;margin-bottom:4px}.tenant-calendar-range{display:block;width:fit-content;border-radius:4px;padding:3px 5px;font-size:9px;font-weight:750;background:#eaf2fc;color:#24548c}.tenant-calendar-ending{background:#e7eafa;color:#46549a}@media(max-width:639px){.tenant-calendar-closed-label{font-size:8px}.tenant-calendar-range{font-size:8px;padding:2px 4px}}
+
+/* Friendly admin Settings scale (dark bars, 3 columns, regular blue links) */
+.friendly-admin-settings-section{border-radius:4px}
+.friendly-admin-settings-section>h2{background:#1a3a1a;padding:14px 22px;font-size:18px;font-weight:600;color:#fff}
+.friendly-admin-settings-grid{gap:6px 24px;padding:18px 22px 22px}
+.friendly-admin-settings-grid a,.friendly-admin-settings-grid span{padding:7px 0;font-size:16px;line-height:24px}
+.friendly-admin-settings-grid a{color:#1d6fb8;font-weight:400}
+.friendly-admin-settings-grid span small{font-size:10px}

@@ -122,7 +122,7 @@ async function main(){
      await page.getByRole('button',{name:'Toggle menu'}).click();
    }
    await page.getByRole('region',{name:'Daily rental tools'}).waitFor();
-   await page.getByRole('link',{name:'Daily shortcut: New Order / Quote'}).waitFor();
+   await page.getByRole('link',{name:'Daily shortcut: Walk-in Order'}).waitFor();
    const allTools=page.locator('details').filter({hasText:'All tools'});
    await allTools.locator('summary').click();
    await allTools.getByRole('link',{name:'Orders',exact:true}).waitFor();
