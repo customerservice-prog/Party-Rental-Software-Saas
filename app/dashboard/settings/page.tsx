@@ -55,7 +55,7 @@ const sections:SettingSection[]=[
   {title:"Products",items:[
     {label:"Categories",href:"/dashboard/categories"},
     {label:"Items",href:"/dashboard/inventory"},
-    {label:"Category Sorting",href:"/dashboard/categories"},
+    {label:"Category Sorting",href:"/dashboard/settings/sorting"},
     {label:"Schedule Profiles",href:"/dashboard/settings/schedule-profiles"},
     {label:"Bulk Pricing",href:"/dashboard/settings/bulk-pricing"},
     {label:"Addons",href:"/dashboard/inventory"},
