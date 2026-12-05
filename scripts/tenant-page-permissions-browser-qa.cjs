@@ -46,6 +46,44 @@ async function main(){
   await adminContext.close();await ctx.close();
   const ownerContext=await browser.newContext(),ownerPage=await tenantLogin(ownerContext,a.org.slug,'owner');
   await ownerPage.getByText('Net Payments Today',{exact:true}).waitFor();await ownerPage.goto(base+'/dashboard/customers');await ownerPage.getByText('PRIVATE-ALPHA Record',{exact:true}).waitFor();assert.equal(await ownerPage.getByText('PRIVATE-BRAVO Record',{exact:true}).count(),0);
+  // Friendly Do Not Rent status workflow: synthetic records, real owner UI and server audit.
+  const outsider=await db.doNotRentRestriction.create({data:{organizationId:b.org.id,name:'Foreign restriction',email:'foreign-restriction@example.invalid'}});
+  const ownerUser=await db.user.findFirstOrThrow({where:{organizationId:a.org.id,username:'owner'}});
+  await ownerPage.goto(base+'/dashboard/do-not-rent');
+  await ownerPage.getByRole('button',{name:'+ Add Restriction',exact:true}).click();
+  await ownerPage.getByLabel('Name',{exact:true}).fill('Synthetic restriction');
+  await ownerPage.getByLabel('Email',{exact:true}).fill('synthetic-restriction@example.invalid');
+  await ownerPage.getByLabel('Internal notes').fill('Isolated browser fixture');
+  await ownerPage.getByRole('button',{name:'Create Restriction'}).click();
+  const restrictionRow=ownerPage.getByRole('row').filter({hasText:'Synthetic restriction'});
+  await restrictionRow.waitFor();
+  const restriction=await db.doNotRentRestriction.findFirstOrThrow({where:{organizationId:a.org.id,email:'synthetic-restriction@example.invalid'}});
+  assert.equal(await ownerPage.getByText('Foreign restriction',{exact:true}).count(),0);
+  await restrictionRow.getByText('Payment Issue',{exact:true}).click();
+  await restrictionRow.getByText('Payment Issue: Isolated browser fixture',{exact:true}).waitFor();
+  const missingReason=await ownerContext.request.patch(base+'/api/do-not-rent',{data:{id:restriction.id,isActive:false}});
+  assert.equal(missingReason.status(),400);
+  ownerPage.once('dialog',d=>d.accept('Fixture issue resolved'));
+  await restrictionRow.getByRole('button',{name:'Active',exact:true}).click();
+  await restrictionRow.waitFor({state:'detached'});
+  await ownerPage.getByLabel('Status',{exact:true}).selectOption('inactive');
+  await restrictionRow.getByRole('button',{name:'Inactive',exact:true}).click();
+  await restrictionRow.waitFor({state:'detached'});
+  await ownerPage.getByLabel('Status',{exact:true}).selectOption('active');
+  await restrictionRow.waitFor();
+  ownerPage.once('dialog',d=>d.accept());
+  await restrictionRow.getByRole('button',{name:'Delete',exact:true}).click();
+  await restrictionRow.waitFor({state:'detached'});
+  assert.equal(await db.doNotRentRestriction.count({where:{id:restriction.id}}),0);
+  for(const action of ['created','deactivated','reactivated','deleted']){
+   const entry=await db.auditLog.findFirst({where:{organizationId:a.org.id,performedBy:ownerUser.id,action:'do_not_rent.'+action}});
+   assert.ok(entry,action+' audit missing');assert.equal(JSON.parse(entry.details).restrictionId,restriction.id);
+   if(action==='deactivated')assert.equal(JSON.parse(entry.details).reason,'Fixture issue resolved');
+  }
+  const foreignPatch=await ownerContext.request.patch(base+'/api/do-not-rent',{data:{id:outsider.id,isActive:false,reason:'Forbidden fixture'}});
+  assert.equal(foreignPatch.status(),404);
+  assert.equal((await ownerContext.request.delete(base+'/api/do-not-rent?id='+outsider.id)).status(),404);
+  assert.equal((await db.doNotRentRestriction.findUniqueOrThrow({where:{id:outsider.id}})).isActive,true);
   assert.equal(await db.sentMessage.count({where:{organizationId:a.org.id}}),0);
   await ownerContext.close();console.log('Tenant page isolation: restricted staff, live role changes, support-as-staff, cross-company order IDs and owner access verified.');
  }finally{await browser.close()}

@@ -12,27 +12,29 @@ export default function DoNotRentManager(){
  const requestedAdd=searchParams.get("add")==="1";
  const[restrictions,setRestrictions]=useState<Restriction[]>([]);
  const[loading,setLoading]=useState(true),[query,setQuery]=useState(initialQuery),[statusFilter,setStatusFilter]=useState("active"),[showAdd,setShowAdd]=useState(requestedAdd),[error,setError]=useState("");
+ const[busy,setBusy]=useState(false),[loadError,setLoadError]=useState("");
  const[activeCount,setActiveCount]=useState(0),[restrictedAddressCount,setRestrictedAddressCount]=useState(0),[recentBlockedAttempts,setRecentBlockedAttempts]=useState(0);
  const[customerSearch,setCustomerSearch]=useState(""),[customerResults,setCustomerResults]=useState<Customer[]>([]);
  const[reasonCategory,setReasonCategory]=useState(REASON_CATEGORIES[0]);
  const[form,setForm]=useState({name:searchParams.get("name")||"",email:searchParams.get("email")||"",phone:searchParams.get("phone")||"",address:searchParams.get("address")||"",reason:""});
 
  async function loadRestrictions(q=query,status=statusFilter){
-  setLoading(true);
+  setLoading(true);setLoadError("");
   try{
    const params=new URLSearchParams();
    if(q)params.set("q",q);
    if(status)params.set("status",status);
    const res=await fetch("/api/do-not-rent?"+params.toString());
    const data=await res.json();
+   if(!res.ok)throw new Error(data.error||"Could not load restrictions");
    setRestrictions(data.restrictions||[]);
    setActiveCount(data.activeCount||0);
    setRestrictedAddressCount(data.restrictedAddressCount||0);
    setRecentBlockedAttempts(data.recentBlockedAttempts||0);
-  }finally{setLoading(false);}
+  }catch(err){setLoadError(err instanceof Error?err.message:"Could not load restrictions");}finally{setLoading(false);}
  }
 
- useEffect(()=>{void loadRestrictions(initialQuery,statusFilter);},[initialQuery,statusFilter]);
+ useEffect(()=>{void loadRestrictions(query,statusFilter);},[initialQuery,statusFilter]);
  useEffect(()=>{
   if(!customerSearch.trim()){setCustomerResults([]);return;}
   const timer=setTimeout(()=>{
@@ -59,15 +61,32 @@ export default function DoNotRentManager(){
   e.preventDefault();setError("");
   if(!form.email.trim()&&!form.phone.trim()&&!form.address.trim()){setError("Provide at least an email, phone, or address to restrict");return;}
   const reason=[reasonCategory,form.reason.trim()].filter(Boolean).join(": ");
+  if(busy)return;setBusy(true);
+  try{
   const res=await fetch("/api/do-not-rent",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:form.name||null,email:form.email||null,phone:form.phone||null,address:form.address||null,reason:reason||null})});
   const data=await res.json();
   if(!res.ok){setError(data.error||"Failed to add restriction");return;}
   setForm({name:"",email:"",phone:"",address:"",reason:""});
   setReasonCategory(REASON_CATEGORIES[0]);setCustomerSearch("");setCustomerResults([]);setShowAdd(false);
   await loadRestrictions(query,statusFilter);
+  }catch(err){setError(err instanceof Error?err.message:"Failed to create restriction");}finally{setBusy(false);}
  }
- async function toggleActive(r:Restriction){await fetch("/api/do-not-rent",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:r.id,isActive:!r.isActive})});await loadRestrictions(query,statusFilter);}
- async function handleDelete(id:string){if(!confirm("Delete this restriction?"))return;await fetch("/api/do-not-rent?id="+id,{method:"DELETE"});await loadRestrictions(query,statusFilter);}
+ async function mutate(url:string,options:RequestInit){
+  if(busy)return;
+  setBusy(true);setError("");
+  try{
+   const response=await fetch(url,options);
+   const data=await response.json();
+   if(!response.ok)throw new Error(data.error||"Could not update restriction");
+   await loadRestrictions(query,statusFilter);
+  }catch(err){setError(err instanceof Error?err.message:"Could not update restriction");}finally{setBusy(false);}
+ }
+ async function toggleActive(r:Restriction){
+  const reason=r.isActive?window.prompt("Reason for deactivating this restriction:")?.trim():"";
+  if(r.isActive&&!reason)return;
+  await mutate("/api/do-not-rent",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:r.id,isActive:!r.isActive,reason})});
+ }
+ async function handleDelete(id:string){if(!confirm("Delete this restriction? This cannot be undone. Deactivate instead to retain the restriction."))return;await mutate("/api/do-not-rent?id="+encodeURIComponent(id),{method:"DELETE"});}
  function handleSearch(e:FormEvent){e.preventDefault();void loadRestrictions(query,statusFilter);}
 
  return <div className="friendly-admin-page">
@@ -80,9 +99,10 @@ export default function DoNotRentManager(){
    <div className="friendly-admin-kpi"><small>Records in View</small><strong>{restrictions.length}</strong></div>
   </div>
 
+  {loadError&&<div role="alert" className="mb-3 rounded border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{loadError}</div>}
+  {error&&<div role="alert" className="mb-3 rounded border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</div>}
   {showAdd&&<form onSubmit={handleCreate} className="friendly-admin-card accent-red">
    <div className="friendly-admin-card-title">New Rental Restriction</div>
-   {error&&<div className="mb-3 rounded border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</div>}
    <div className="mb-4">
     <label className="text-xs font-medium text-gray-700">Search existing customer (optional)</label>
     <input type="search" className="friendly-admin-field mt-1 w-full max-w-lg" placeholder="Search by name, email, or phone..." value={customerSearch} onChange={e=>setCustomerSearch(e.target.value)}/>
@@ -96,7 +116,7 @@ export default function DoNotRentManager(){
     <label className="text-xs font-medium text-gray-700">Reason category<select className="friendly-admin-field mt-1 w-full" value={reasonCategory} onChange={e=>setReasonCategory(e.target.value)}>{REASON_CATEGORIES.map(reason=><option key={reason}>{reason}</option>)}</select></label>
     <label className="text-xs font-medium text-gray-700">Internal notes<input className="friendly-admin-field mt-1 w-full" placeholder="Details for staff reviewing this restriction..." value={form.reason} onChange={e=>setForm({...form,reason:e.target.value})}/></label>
    </div>
-   <div className="mt-4 flex gap-2"><button className="friendly-admin-primary" type="submit">Create Restriction</button><button type="button" onClick={()=>setShowAdd(false)} className="friendly-admin-secondary">Cancel</button></div>
+   <div className="mt-4 flex gap-2"><button className="friendly-admin-primary" disabled={busy} type="submit">Create Restriction</button><button type="button" onClick={()=>setShowAdd(false)} className="friendly-admin-secondary">Cancel</button></div>
   </form>}
 
   <form onSubmit={handleSearch} className="friendly-admin-card accent-blue">
@@ -110,8 +130,8 @@ export default function DoNotRentManager(){
 
   <div className="friendly-admin-card flush">
    <div className="friendly-admin-table-wrap"><table className="friendly-admin-table"><thead><tr><th>Name</th><th>Contact</th><th>Address</th><th>Reason</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-    {loading?<tr><td colSpan={6} className="friendly-admin-empty">Loading restrictions…</td></tr>:restrictions.map(r=><tr key={r.id}><td>{r.name||"—"}</td><td>{r.email||""}{r.email&&r.phone?" / ":""}{r.phone||""}{!r.email&&!r.phone?"—":""}</td><td>{r.address||"—"}</td><td>{r.reason||"—"}</td><td><button onClick={()=>toggleActive(r)} className={"friendly-admin-badge "+(r.isActive?"red":"gray")}>{r.isActive?"Active":"Inactive"}</button></td><td><button onClick={()=>handleDelete(r.id)} className="text-xs font-semibold text-red-600 hover:underline">Delete</button></td></tr>)}
-    {!loading&&restrictions.length===0&&<tr><td colSpan={6} className="friendly-admin-empty">No restrictions found.</td></tr>}
+    {loading?<tr><td colSpan={6} className="friendly-admin-empty">Loading restrictions…</td></tr>:restrictions.map(r=><tr key={r.id}><td>{r.name||"—"}</td><td>{r.email||""}{r.email&&r.phone?" / ":""}{r.phone||""}{!r.email&&!r.phone?"—":""}</td><td>{r.address||"—"}</td><td><details><summary className="cursor-pointer font-medium">{r.reason?.split(":")[0]||"Details"}</summary><p className="mt-1 whitespace-pre-wrap break-words">{r.reason||"No reason recorded"}</p><p className="mt-1 text-xs text-slate-500">Created {new Date(r.createdAt).toLocaleDateString()}</p></details></td><td><button disabled={busy} title={r.isActive?"Deactivate restriction":"Reactivate restriction"} onClick={()=>toggleActive(r)} className={"friendly-admin-badge "+(r.isActive?"red":"gray")}>{r.isActive?"Active":"Inactive"}</button></td><td><button disabled={busy} onClick={()=>handleDelete(r.id)} className="text-xs font-semibold text-red-600 hover:underline">Delete</button></td></tr>)}
+    {!loading&&!loadError&&restrictions.length===0&&<tr><td colSpan={6} className="friendly-admin-empty">No restrictions found.</td></tr>}
    </tbody></table></div>
   </div>
  </div>;
