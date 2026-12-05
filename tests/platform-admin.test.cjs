@@ -446,5 +446,5 @@ test('limited home workspace does not query payment, customer or inventory recor
   '@/lib/prisma':{prisma:new Proxy({},{get(){throw Error('protected home data accessed')}})},
   './HomeCalendar':{__esModule:true,default:()=>null},'./HomeTasks':{__esModule:true,default:()=>null},'./HomeWeather':{__esModule:true,default:()=>null},'./HomeScreen':{__esModule:true,default:()=>null},'./HomeMeetings':{__esModule:true,default:()=>null},'./HomeTools':{__esModule:true,default:()=>null},'./TenantSetupEntry':{__esModule:true,default:()=>null},'./BestSellersChart':{__esModule:true,default:()=>null},'./MonthlyPaymentsChart':{__esModule:true,default:()=>null},
  });
- const html=require('react-dom/server').renderToStaticMarkup(await page.default({searchParams:{}}));assert.match(html,/staff-home-scope/);assert.doesNotMatch(html,/Collected Today|Monthly Payments Received|Inventory Count/);
+ const html=require('react-dom/server').renderToStaticMarkup(await page.default({searchParams:{}}));assert.match(html,/staff-home-scope/);assert.doesNotMatch(html,/Collected Today|Net Payments Today|Monthly Payments Received|Inventory Count/);
 });
