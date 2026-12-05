@@ -1,3 +1,4 @@
+import {quoteDelivery} from "@/lib/deliveryZones";
 import { NextRequest, NextResponse } from "next/server";
 import { requireCurrentOrganization } from "@/lib/tenant";
 import { requirePermission, authzErrorResponse } from "@/lib/authz";
@@ -17,6 +18,8 @@ export async function POST(request:NextRequest){
   if(!lineItems.length)return NextResponse.json({error:"Add at least one item to the order"},{status:400});
   const rangeStart=new Date(eventDate); if(isNaN(rangeStart.getTime()))return NextResponse.json({error:"Invalid event date"},{status:400});
   const rangeEnd=eventEndDate?new Date(eventEndDate):rangeStart; if(isNaN(rangeEnd.getTime())||rangeEnd<rangeStart)return NextResponse.json({error:"Invalid event end date"},{status:400});
+  const deliveryQuote=quoteDelivery(organization.deliveryPolicy,organization.flatDeliveryFee,deliveryType,deliveryAddress);
+  if(!deliveryQuote.allowed)return NextResponse.json({error:deliveryQuote.reason},{status:400});
   let customer=null;
   if(customerId&&typeof customerId==="string")customer=await prisma.customer.findFirst({where:{id:customerId,organizationId:organization.id}});
   if(!customer){if(!firstName||!lastName||!email)return NextResponse.json({error:"Select a customer or provide first name, last name, and email"},{status:400});customer=await prisma.customer.findFirst({where:{organizationId:organization.id,email:{equals:String(email).trim(),mode:"insensitive"}}});if(!customer)customer=await prisma.customer.create({data:{organizationId:organization.id,firstName:String(firstName).trim(),lastName:String(lastName).trim(),email:String(email).trim().toLowerCase(),phone:phone||null,address:address||deliveryAddress||null,city:city||null,state:state||null,zip:zip||null}})}
@@ -24,7 +27,7 @@ export async function POST(request:NextRequest){
   const resolved=lineItems.map(li=>{const item=itemMap.get(li.itemId);return item?{item,quantity:li.quantity}:null}).filter((x):x is {item:(typeof items)[number];quantity:number}=>x!==null);
   if(resolved.length!==lineItems.length)return NextResponse.json({error:"One or more selected rental items could not be found"},{status:400});
   for(const{item,quantity}of resolved){const restriction=getItemBookingRestriction(item,rangeStart);if(restriction)return NextResponse.json({error:restriction},{status:409});const available=await getAvailableQuantity(organization.id,item.id,item.quantity,rangeStart,rangeEnd);if(quantity>available)return NextResponse.json({error:available>0?`Only ${available} unit(s) of "${item.name}" are available for the selected dates`:`"${item.name}" is fully booked for the selected dates`},{status:409})}
-  const subtotal=resolved.reduce((s,r)=>s+r.item.cost*r.quantity,0),isDelivery=deliveryType!=="pickup",deliveryFee=isDelivery?organization.flatDeliveryFee||0:0,taxRate=organization.taxRate||0,taxAmount=Math.round(subtotal*(taxRate/100)*100)/100,totalAmount=Math.max(0,subtotal+deliveryFee+taxAmount),paid=typeof amountPaid==="number"&&amountPaid>0?Math.min(Math.round(amountPaid*100)/100,totalAmount):0;
+  const subtotal=resolved.reduce((s,r)=>s+r.item.cost*r.quantity,0),isDelivery=deliveryType!=="pickup",deliveryFee=deliveryQuote.fee,taxRate=organization.taxRate||0,taxAmount=Math.round(subtotal*(taxRate/100)*100)/100,totalAmount=Math.max(0,subtotal+deliveryFee+taxAmount),paid=typeof amountPaid==="number"&&amountPaid>0?Math.min(Math.round(amountPaid*100)/100,totalAmount):0;
   const allowedStatuses=["quote","pending","confirmed","completed","cancelled"],orderStatus=typeof status==="string"&&allowedStatuses.includes(status)?status:"quote";
   if(orderStatus!=="quote"){const clauses:any[]=[];if(customer.email)clauses.push({email:{equals:customer.email,mode:"insensitive"}});if(customer.phone)clauses.push({phone:customer.phone});if(customer.address)clauses.push({address:{contains:customer.address,mode:"insensitive"}});if(clauses.length){const blocked=await prisma.doNotRentRestriction.findFirst({where:{organizationId:organization.id,isActive:true,OR:clauses}});if(blocked)return NextResponse.json({error:"This customer has an active do-not-rent restriction. Review it before booking."},{status:403})}}
   const orderNumber="ORD-"+Date.now();

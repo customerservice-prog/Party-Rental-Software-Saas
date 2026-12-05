@@ -1,0 +1,3 @@
+# ZIP-code service areas
+
+Enable from Settings → Service Areas. Each owner may assign a fixed delivery fee to exact five-digit US ZIP codes, with an explicit fallback or a contact-required policy. Existing companies retain flat pricing until they enable zones. The client previews and server calculates the delivery fee for public checkout and manual new orders. A changed order delivery address or type is re-priced; unrelated edits do not alter historical fees. Pickup is free of delivery fees. There is no geocoding, mileage calculation, address validation or route-distance guarantee; staff must verify the destination. No existing orders are mass-updated and no payment activation is included.

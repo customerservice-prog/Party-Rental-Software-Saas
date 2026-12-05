@@ -39,6 +39,7 @@ export async function GET(req: NextRequest) {
     checkout: {
       organizationId: organization.id,
       flatDeliveryFee: organization.flatDeliveryFee || 0,
+      deliveryPolicy: organization.deliveryPolicy ?? null,
       taxRate: organization.taxRate || 0,
       contractTerms: organization.contractTerms || null,
       businessName: organization.name,
