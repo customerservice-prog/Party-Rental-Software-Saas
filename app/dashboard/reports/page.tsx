@@ -7,12 +7,14 @@ import {reportingDayStart} from "@/lib/reportingDates";
 import {tenantToolVisible} from "@/lib/tenantNavigation";
 import ReportLibrary,{type TenantReportLink} from "./ReportLibrary";
 import ReportSearch from "./ReportSearch";
+import {ReportHistory,RecentReports} from "./RecentReports";
 
 const money=(value:number)=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(value);
 
 export default async function ReportsPage(){
   const organization=await requireCurrentOrganization();
-  await requirePermission(organization.id,"reports.view");
+  const actor=await requirePermission(organization.id,"reports.view");
+  const historyScope=[organization.id,actor.id,actor.effectiveUserId||actor.id].map(encodeURIComponent).join(":");
 
   const access=await readTenantPageAccess(organization.id);
   const canOrders=allowsTenantPage(access,"orders.view"),canCustomers=allowsTenantPage(access,"customers.view");
@@ -68,7 +70,7 @@ export default async function ReportsPage(){
 
   const allowed=(report:TenantReportLink)=>access&&tenantToolVisible(report.href,access);
   const visibleQuick=quick.filter(allowed),visibleLibrary=library.filter(allowed);
-  return <div className="friendly-admin-page is-wide">
+  return <ReportHistory key={historyScope} scope={historyScope} reports={visibleLibrary}><div className="friendly-admin-page is-wide">
     <div className="friendly-admin-head reports-parity-head"><div><h1>Reports</h1><p>Find, run and export detailed business reports.</p></div><div className="friendly-admin-actions"><Link href="/dashboard/reports/overview" className="friendly-admin-primary">Detailed Report Dashboard</Link></div></div>
 
     <ReportSearch reports={visibleLibrary}/>
@@ -84,7 +86,7 @@ export default async function ReportsPage(){
     <section className="mb-7">
       <h2 className="mb-3 text-base font-bold text-slate-900">Quick Reports</h2>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {visibleQuick.map(report=><Link key={report.title} href={report.href} className="friendly-admin-card !mb-0 flex min-h-[110px] flex-col justify-between !p-4 hover:border-green-700">
+        {visibleQuick.map(report=><Link key={report.title} href={report.href} data-report-title={report.title} className="friendly-admin-card !mb-0 flex min-h-[110px] flex-col justify-between !p-4 hover:border-green-700">
           <div className="flex items-center justify-between"><span className="text-xl">{report.icon}</span><span className="text-slate-300">→</span></div>
           <div><div className="text-sm font-semibold text-slate-900">{report.title}</div><div className="mt-1 line-clamp-1 text-xs text-slate-500">{report.description}</div></div>
         </Link>)}
@@ -95,9 +97,10 @@ export default async function ReportsPage(){
       <section className="friendly-admin-card !mb-0"><h2 className="mb-3 text-sm font-bold">Order Summary</h2><div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">{statusGroups.map(row=><div key={row.status} className="flex min-w-0 items-center justify-between gap-2"><span className="capitalize text-slate-500 break-words">{row.status.replaceAll("_"," ")}</span><b>{row._count._all}</b></div>)}</div>{!statusGroups.length&&<p className="text-sm text-slate-500">No orders yet.</p>}<div className="mt-3 flex flex-wrap gap-4 border-t pt-3 text-xs text-slate-500">{fulfillmentGroups.map(row=><span key={row.deliveryType} className="capitalize">{row.deliveryType==="pickup"?"Customer pickup":row.deliveryType}: <b>{row._count._all}</b></span>)}</div>{canOrders&&<Link href="/dashboard/orders" className="mt-3 inline-block text-xs font-bold text-green-800 hover:underline">View all orders →</Link>}</section>
       <section className="friendly-admin-card !mb-0"><div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="text-sm font-bold">Outstanding Balances</h2><span className="text-xs text-slate-500">{outstandingCount} orders · {money(outstanding)}</span></div>{canOrders?<div className="divide-y">{balances.slice(0,5).map(order=><div key={order.id} className="flex items-center justify-between gap-3 py-2"><div className="min-w-0 break-words"><Link href={"/dashboard/orders/"+order.id} className="text-sm font-semibold text-[#1a6fd4] hover:underline">#{order.orderNumber}{canCustomers?" · "+order.customer.firstName+" "+order.customer.lastName:""}</Link><div className="text-xs text-slate-500">{order.eventDate.toLocaleDateString("en-US",{timeZone:"UTC"})}</div></div><b className="shrink-0 text-sm text-amber-700">{money(order.balance)}</b></div>)}{!balances.length&&<p className="py-3 text-sm text-slate-500">No outstanding booked balances.</p>}</div>:<p className="py-3 text-sm text-slate-500">Individual orders require order-view permission.</p>}{canOrders&&<Link href="/dashboard/reports/overview?tab=payments#receivables" className="mt-3 inline-block text-xs font-bold text-green-800 hover:underline">View all {outstandingCount} balances →</Link>}</section>
     </div>
+    <RecentReports/>
     <section>
       <h2 className="mb-3 text-base font-bold text-slate-900">Report Library</h2>
       <ReportLibrary reports={visibleLibrary} showSearch={false}/>
     </section>
-  </div>;
+  </div></ReportHistory>;
 }
