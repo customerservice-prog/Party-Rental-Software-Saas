@@ -9,7 +9,7 @@ const permissionByPath:Record<string,PermissionCode>={
  "/dashboard/marketing":"customers.message","/dashboard/marketing/campaigns":"customers.message","/dashboard/marketing/audiences":"customers.message","/dashboard/automations":"customers.message",
  "/dashboard/tasks":"orders.view","/dashboard/workforce":"staff.manage",
 };
-const always=new Set(["/dashboard","/dashboard/training","/dashboard/sessions"]);
+const always=new Set(["/dashboard","/dashboard/training","/dashboard/sessions","/dashboard/help"]);
 // Visibility is only a navigation aid. Server route authorization is unchanged.
 export function tenantToolVisible(href:string,access:TenantNavAccess,ownerOnly=false){
  if(!href.startsWith("/dashboard"))return false;

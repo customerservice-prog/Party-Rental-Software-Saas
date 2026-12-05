@@ -735,3 +735,8 @@
 .friendly-admin-settings-grid a,.friendly-admin-settings-grid span{padding:7px 0;font-size:16px;line-height:24px}
 .friendly-admin-settings-grid a{color:#1d6fb8;font-weight:400}
 .friendly-admin-settings-grid span small{font-size:10px}
+
+/* Help & Support entry in the tenant header */
+.tenant-parity-help{display:inline-flex;align-items:center;white-space:nowrap;border-radius:4px;padding:8px 10px;font-size:14px;line-height:20px;color:#fff;text-decoration:underline;text-underline-offset:3px}
+.tenant-parity-help:hover{background:#15803d}
+.tenant-parity-mobile-help{display:flex;align-items:center;border-top:1px solid #e5e7eb;padding:12px 20px;font-size:14px;font-weight:700;color:#2d6a2d}
