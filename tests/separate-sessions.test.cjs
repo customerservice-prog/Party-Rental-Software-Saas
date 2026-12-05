@@ -27,9 +27,9 @@ function load(file, mocks = {}) {
 }
 
 const noop = async () => {};
-function auth(users) {
+function auth(users, organizationStatus = 'active') {
   const db = {
-    organization: { findUnique: async () => ({ id: 'tenant-1', status: 'active' }) },
+    organization: { findUnique: async () => { if(organizationStatus === 'error') throw Error('lookup unavailable'); return organizationStatus === null ? null : { id: 'tenant-1', status: organizationStatus }; } },
     user: {
       findFirst: async ({ where }) => users.find(u => u.username === where.username && u.role === where.role) || null,
       findUnique: async ({ where }) => where.id ? users.find(u => u.id === where.id) || null : users.find(u => u.organizationId === where.organizationId_username.organizationId && u.username === where.organizationId_username.username) || null,
@@ -74,6 +74,18 @@ test('a token is revoked when presented to the other scope', async () => {
   assert.equal((await platformAuthOptions.callbacks.jwt({ token: { id: 'owner-1', role: 'owner', sessionVersion: 0, registryKey: 'k' } })).revoked, true);
   assert.notEqual((await platformAuthOptions.callbacks.jwt({ token: { id: 'admin-1', role: 'platform_admin', sessionVersion: 0, registryKey: 'k' } })).revoked, true);
   assert.notEqual((await authOptions.callbacks.jwt({ token: { id: 'owner-1', role: 'owner', sessionVersion: 0, registryKey: 'k' } })).revoked, true);
+});
+
+test('existing tenant sessions are revoked when the tenant is suspended, missing or unverifiable', async () => {
+  for (const status of ['suspended', null, 'error']) {
+    const {authOptions, platformAuthOptions} = auth(users, status);
+    const token = {id:'owner-1',role:'owner',sessionVersion:0,registryKey:'k'};
+    const result = await authOptions.callbacks.jwt({token});
+    assert.equal(result.revoked,true);
+    assert.equal(result.organizationId,null);
+    assert.equal(result.role,'revoked');
+    assert.notEqual((await platformAuthOptions.callbacks.jwt({token:{id:'admin-1',role:'platform_admin',sessionVersion:0,registryKey:'k'}})).revoked,true);
+  }
 });
 
 function sessions(cookie, platformUser) {
