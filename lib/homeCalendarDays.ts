@@ -10,3 +10,15 @@ export function calendarDayIsClosed(key:string,closedDates:readonly string[],clo
  const date=new Date(key+"T12:00:00Z");
  return closedDates.includes(key)||closedWeekdays.includes(date.getUTCDay());
 }
+
+// A delivery and its collection are different scheduled movements, even on the same date.
+export type RentalJobFilter="all"|"delivery"|"pickup"|"collection";
+export function rentalCalendarMovements(order:RentalDateRange&{deliveryType:string},key:string){
+ const start=order.eventDate.slice(0,10),rawEnd=(order.eventEndDate||order.eventDate).slice(0,10),end=rawEnd<start?start:rawEnd;
+ const counter=order.deliveryType==="pickup";
+ return {delivery:!counter&&key===start,collection:!counter&&key===end,pickup:counter&&(key===start||key===end),ongoing:key>start&&key<end};
+}
+export function matchesRentalJob(order:RentalDateRange&{deliveryType:string},key:string,filter:RentalJobFilter){
+ const movements=rentalCalendarMovements(order,key);
+ return filter==="all"?rentalCalendarPhase(order,key)!==null:movements[filter];
+}
