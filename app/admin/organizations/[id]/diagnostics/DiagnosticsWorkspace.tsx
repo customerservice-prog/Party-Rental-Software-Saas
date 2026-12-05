@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import ItemAvailabilityCheck from "./ItemAvailabilityCheck";
+import DeliveryQuoteCheck from "./DeliveryQuoteCheck";
 
 type Link_ = { label: string; href: string; scope: "admin" | "tenant" };
 type Result = { id: string; group: string; title: string; checked: string; state: "ok" | "warning" | "problem" | "info"; finding: string; meaning?: string; cause?: string; fix?: string; links?: Link_[] };
@@ -43,12 +44,12 @@ export default function DiagnosticsWorkspace({ organizationId }: { organizationI
     {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     {resolved.length > 0 && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">Verified on re-check: {resolved.length} issue{resolved.length === 1 ? " is" : "s are"} now resolved.</p>}
     {report && <div className="flex flex-wrap items-center justify-between gap-3"><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={onlyIssues} onChange={(e) => setOnlyIssues(e.target.checked)} /> Show only problems and items needing attention</label><p className="text-xs text-slate-500">Tenant links open the tenant dashboard. Start <b>View as tenant</b> first for audited access.</p></div>}
-    <ItemAvailabilityCheck organizationId={organizationId} />
     {report && !shown.length && <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-8 text-center text-emerald-900"><b>No problems detected.</b><p className="mt-1 text-sm">Untick the filter to see every check that passed.</p></div>}
     {groups.map((group) => <section key={group} className="platform-panel"><div className="platform-panel-title"><div><p>CHECK GROUP</p><h2>{group}</h2></div></div><div className="space-y-3">{shown.filter((r) => r.group === group).map((r) => { const [label, cls] = STATE[r.state]; const fixed = resolved.includes(r.id); return <article key={r.id} className={"rounded-xl border p-4 " + (fixed ? "border-emerald-300 bg-emerald-50" : cls.split(" ").slice(0, 2).join(" "))}>
       <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold text-slate-900">{r.title}</h3><span className={"rounded-full border px-2.5 py-1 text-xs font-semibold " + (fixed ? "border-emerald-300 bg-white text-emerald-800" : cls)}>{fixed ? "Resolved after re-check" : label}</span></div>
       <dl className="mt-2 grid gap-1 text-sm sm:grid-cols-[140px_minmax(0,1fr)]"><dt className="text-slate-500">What we checked</dt><dd>{r.checked}</dd><dt className="text-slate-500">What we found</dt><dd className="font-medium text-slate-900">{r.finding}</dd>{r.meaning && <><dt className="text-slate-500">What it means</dt><dd>{r.meaning}</dd></>}{r.cause && <><dt className="text-slate-500">Likely cause</dt><dd>{r.cause}</dd></>}{r.fix && <><dt className="text-slate-500">How to fix it</dt><dd>{r.fix}</dd></>}</dl>
       {r.links && r.links.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{r.links.map((l) => <Link key={l.href + l.label} href={l.href} target={l.scope === "tenant" ? "_blank" : undefined} className={"rounded-lg px-3 py-1.5 text-xs font-semibold " + (l.scope === "admin" ? "bg-blue-700 text-white" : "border bg-white text-slate-800")}>{l.label}{l.scope === "tenant" ? " ↗" : ""}</Link>)}</div>}
     </article>; })}</div></section>)}
+    <div className="grid gap-5 xl:grid-cols-2"><ItemAvailabilityCheck organizationId={organizationId} /><DeliveryQuoteCheck organizationId={organizationId} /></div>
   </div>;
 }

@@ -103,3 +103,40 @@ test('the lookup is support-only, audited, read-only and never returns customer 
   const orderSelect = lib.match(/order: \{ select: \{([^}]*)\} \}/)[1];
   assert.doesNotMatch(orderSelect, /customer|email|phone|address/i);
 });
+
+const deliveryLoad = () => {
+  const filename = path.join(root, 'lib/deliveryExplain.ts');
+  const output = ts.transpileModule(fs.readFileSync(filename, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText;
+  const zonesFile = path.join(root, 'lib/deliveryZones.ts');
+  const zonesOut = ts.transpileModule(fs.readFileSync(zonesFile, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+  const zones = { exports: {} }; vm.runInThisContext('(function(require,module,exports){' + zonesOut + '\n})', { filename: zonesFile })(require, zones, zones.exports);
+  const mod = { exports: {} }; vm.runInThisContext('(function(require,module,exports){' + output + '\n})', { filename })((n) => n === './deliveryZones' ? zones.exports : require(n), mod, mod.exports);
+  return mod.exports;
+};
+const { explainDeliveryQuote } = deliveryLoad();
+const zoned = { enabled: true, outside: 'contact', zones: [{ name: 'Near', zipCodes: ['13212'], feeCents: 4500 }] };
+
+test('delivery check prices an address exactly like checkout and explains the area', () => {
+  const r = explainDeliveryQuote(zoned, 75, '12 Main St, Syracuse, NY 13212');
+  assert.equal(r.quote.allowed, true); assert.equal(r.quote.fee, 45); assert.equal(r.quote.area, 'Near');
+  assert.match(r.summary, /\$45\.00 delivery .*Near area/);
+});
+
+test('delivery check explains refusals: outside areas, missing ZIP, broken settings', () => {
+  const outside = explainDeliveryQuote(zoned, 75, '1 Oak Rd, Albany, NY 12207');
+  assert.equal(outside.quote.allowed, false); assert.equal(outside.steps.find((s) => s.key === 'zone').state, 'problem');
+  const noZip = explainDeliveryQuote(zoned, 75, '12 Main St, Syracuse');
+  assert.equal(noZip.steps.find((s) => s.key === 'zip').state, 'problem');
+  const broken = explainDeliveryQuote({ enabled: true, outside: 'flat', zones: [] }, 75, '12 Main St, Syracuse, NY 13212');
+  assert.equal(broken.quote.allowed, false); assert.equal(broken.steps[0].state, 'problem');
+  const flatFree = explainDeliveryQuote(null, 0, 'anything');
+  assert.equal(flatFree.quote.fee, 0); assert.equal(flatFree.steps.find((s) => s.key === 'flat').state, 'warning');
+});
+
+test('delivery check keeps the address out of URLs and audit records', () => {
+  const route = fs.readFileSync(path.join(root, 'app/api/admin/organizations/[id]/diagnostics/delivery/route.ts'), 'utf8');
+  assert.match(route, /export async function POST/); assert.doesNotMatch(route, /export async function GET/);
+  assert.match(route, /requirePlatformAdmin\("support"\)/); assert.match(route, /isAdminRequestOriginAllowed\(request\)/);
+  const audit = route.match(/details: JSON\.stringify\(\{([^}]*)\}\)/)[1];
+  assert.doesNotMatch(audit, /address/);
+});
