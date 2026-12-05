@@ -1,0 +1,33 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),ts=require('typescript');
+const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8'),mod={exports:{}};
+new Function('exports',ts.transpileModule(read('lib/reportingDates.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(mod.exports);
+const {reportingDayStart,nextReportDay}=mod.exports;
+test('tenant-local report boundaries account for DST and non-hour offsets',()=>{
+ const start=(key,tz)=>reportingDayStart(key,tz).toISOString();
+ assert.equal(start('2026-12-01','America/New_York'),'2026-12-01T05:00:00.000Z');
+ assert.equal(start('2026-07-01','America/New_York'),'2026-07-01T04:00:00.000Z');
+ assert.equal(start('2026-03-08','America/New_York'),'2026-03-08T05:00:00.000Z');
+ assert.equal(start('2026-03-09','America/New_York'),'2026-03-09T04:00:00.000Z');
+ assert.equal(start('2026-11-01','America/New_York'),'2026-11-01T04:00:00.000Z');
+ assert.equal(start('2026-11-02','America/New_York'),'2026-11-02T05:00:00.000Z');
+ assert.equal(start('2026-12-01','Asia/Kathmandu'),'2026-11-30T18:15:00.000Z');
+ assert.equal(start('2026-12-01','invalid-zone'),'2026-12-01T00:00:00.000Z');
+ assert.equal(nextReportDay('2026-12-31'),'2027-01-01');
+ assert.equal(nextReportDay('2028-02-28'),'2028-02-29');
+ assert.equal(nextReportDay('2026-02-30'),null);
+ assert.equal(reportingDayStart('2026-02-30','UTC'),null);
+});
+test('report routes retain authorization and distinguish booked receivables from actual ledger receipts',()=>{
+ const home=read('app/dashboard/reports/page.tsx'),detail=read('app/dashboard/reports/overview/page.tsx');
+ assert.match(home,/requirePermission\(organization.id,"reports.view"\)/);
+ assert.match(home,/bookedStatuses=\["active","confirmed","completed"\]/);
+ assert.match(home,/row.type==="refund"\?-1:1/);
+ assert.match(home,/canCustomers\?/);
+ assert.match(home,/canOrders\?/);
+ assert.match(home,/tenantToolVisible\(report.href,access\)/);
+ assert.match(detail,/requirePermission\(organization.id, "reports.view"\)/);
+ assert.match(detail,/dateFilter.lt=toDate/);
+ assert.match(detail,/receivables.reduce\(\(sum,row\)=>sum\+row.balance,0\)/);
+ assert.match(detail,/ledgerNet=paymentMethodAgg.reduce/);
+ assert.match(detail,/id="receivables"/);
+});
