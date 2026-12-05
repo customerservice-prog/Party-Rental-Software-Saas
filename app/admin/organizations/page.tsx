@@ -7,7 +7,7 @@ import {prisma} from "@/lib/prisma";
 import {getPlan} from "@/lib/plans";
 import {directoryParams,knownPlanCode} from "@/lib/adminReadiness";
 import {tenantControlState,CONTROL_FILTERS,matchesControlFilter,type ControlFilter,type TenantControlRecord} from "@/lib/tenantControlCenter";
-import {ConsoleHeader,Metric,Empty} from "../_components/Console";
+import {Metric,Empty} from "../_components/Console";
 export const dynamic="force-dynamic";
 export const revalidate=0;
 const initials=(name:string)=>name.trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase()||"PR";
