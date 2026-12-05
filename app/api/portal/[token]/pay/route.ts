@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
 import { resolveCustomerPortalToken } from "@/lib/customerPortal";
+import { NOT_ACCEPTING_CARDS, tenantChargeData, tenantFeePercent, tenantPaymentAccount } from "@/lib/tenantPayments";
 
 export async function POST(req: NextRequest, { params: paramsPromise }: { params: Promise<{ token: string }> }) {
   const params = await paramsPromise;
@@ -19,6 +20,8 @@ export async function POST(req: NextRequest, { params: paramsPromise }: { params
 
   const balance = Math.max(0, Math.round((order.totalAmount - order.amountPaid) * 100) / 100);
   if (balance <= 0) return NextResponse.json({ error: "This order is already paid in full." }, { status: 409 });
+  const paymentAccount = await tenantPaymentAccount(order.organization.stripeAccountId);
+  if (!paymentAccount.ok) return NextResponse.json({ error: NOT_ACCEPTING_CARDS, code: "tenant_payments_not_ready" }, { status: 409 });
 
   try {
     const amountCents = Math.round(balance * 100);
@@ -34,10 +37,7 @@ export async function POST(req: NextRequest, { params: paramsPromise }: { params
         },
         quantity: 1,
       }],
-      payment_intent_data: order.organization.stripeAccountId ? {
-        application_fee_amount: Math.round(amountCents * 0.03),
-        transfer_data: { destination: order.organization.stripeAccountId },
-      } : undefined,
+      payment_intent_data: tenantChargeData(paymentAccount.accountId, amountCents, await tenantFeePercent()),
       metadata: {
         orderId: order.id,
         organizationId: order.organizationId,

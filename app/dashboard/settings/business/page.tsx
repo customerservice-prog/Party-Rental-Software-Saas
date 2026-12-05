@@ -98,6 +98,9 @@ export default function SettingsPage() {
     connected: boolean;
     payoutsEnabled?: boolean;
     detailsSubmitted?: boolean;
+    chargesEnabled?: boolean;
+    requirementsDue?: number;
+    error?: string;
   }>({ connected: false });
   const [connecting, setConnecting] = useState(false);
   const [orgSlug, setOrgSlug] = useState("");
@@ -991,14 +994,18 @@ export default function SettingsPage() {
         <h2 id="payments" className={sectionTitleClass}>Payments</h2>
         {stripeStatus.connected ? (
           <div>
-            <p className="text-gray-600 mb-3">
-              Stripe account connected.{" "}
-              {stripeStatus.payoutsEnabled
-                ? "Payouts are enabled."
-                : "Additional details are needed before payouts can start."}
-            </p>
+            {stripeStatus.error ? <p className="text-red-700 mb-3">{stripeStatus.error}</p> : stripeStatus.chargesEnabled ? (
+              <p className="text-gray-600 mb-3" data-testid="payments-ready">
+                Your Stripe account is ready. Customers can pay deposits and balances online, and the money goes straight to your own Stripe account.{" "}
+                {stripeStatus.payoutsEnabled ? "Payouts to your bank are enabled." : "Stripe still needs your bank details before it can pay out."}
+              </p>
+            ) : (
+              <p className="text-amber-800 mb-3" data-testid="payments-incomplete">
+                Stripe needs a few more details{stripeStatus.requirementsDue ? " (" + stripeStatus.requirementsDue + " item" + (stripeStatus.requirementsDue === 1 ? "" : "s") + ")" : ""} before you can accept card payments. Until then, online checkout cannot take payments.
+              </p>
+            )}
             <button disabled={connecting} onClick={handleConnectStripe} className={buttonClass}>
-              {connecting ? "Loading..." : "Update Stripe details"}
+              {connecting ? "Loading..." : stripeStatus.chargesEnabled ? "Update Stripe details" : "Finish Stripe setup"}
             </button>
           </div>
         ) : (

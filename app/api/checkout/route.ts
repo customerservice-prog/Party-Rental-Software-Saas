@@ -6,6 +6,7 @@ import { requireCurrentOrganization } from "@/lib/tenant";
 import { storefrontHiddenFromPublic } from "@/lib/storefrontVisibility";
 import { prisma } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
+import { NOT_ACCEPTING_CARDS, tenantChargeData, tenantFeePercent, tenantPaymentAccount } from "@/lib/tenantPayments";
 import { getAvailableQuantity, getPhysicalAvailableQuantityWithClient, getItemBookingRestriction } from "@/lib/availability";
 import { findDoNotRentMatch, recordBlockedAttempt } from "@/lib/doNotRent";
 import { getInventoryResourceIds, getRequestedResourceDemand } from "@/lib/packages";
@@ -69,6 +70,9 @@ export async function POST(request:NextRequest){
   if(!deliveryQuote.allowed)return NextResponse.json({error:deliveryQuote.reason},{status:400});
   let couponDiscount=0;const couponCode=text((body as any).couponCode,100).toUpperCase();if(couponCode){const coupon=await prisma.coupon.findFirst({where:{organizationId:organization.id,code:couponCode}});if(!coupon||!coupon.isActive||(coupon.expiresAt&&coupon.expiresAt<new Date()))return NextResponse.json({error:"That coupon code is invalid or has expired"},{status:400});const pre=subtotal+deliveryFee+addonsTotal;couponDiscount=coupon.discountType==="fixed"?Math.min(coupon.discountAmount,pre):Math.round(pre*coupon.discountAmount)/100;}
   const taxable=Math.max(0,subtotal+addonsTotal-couponDiscount),taxAmount=Math.round(taxable*(organization.taxRate||0))/100,totalAmount=Math.max(0,subtotal+deliveryFee+addonsTotal-couponDiscount+taxAmount),depositAmount=depositRule?(depositRule.type==="flat"?Math.min(depositRule.amount,totalAmount):Math.round(totalAmount*depositRule.amount)/100):totalAmount;
+  // Card payments go only to the rental company's own onboarded Stripe account; checked before any order is created.
+  const needsCard=totalAmount>0&&depositAmount>0,paymentAccount=needsCard?await tenantPaymentAccount(organization.stripeAccountId):null;
+  if(paymentAccount&&!paymentAccount.ok)return NextResponse.json({error:NOT_ACCEPTING_CARDS,code:"tenant_payments_not_ready"},{status:409});
 
   let order:any;
   try{
@@ -90,7 +94,7 @@ export async function POST(request:NextRequest){
   const proto=request.headers.get("x-forwarded-proto")||"https",host=request.headers.get("host"),origin=(process.env.PUBLIC_BASE_URL||`${proto}://${host}`).replace(/\/$/,""),callbackBase=process.env.PUBLIC_BASE_URL?origin+pathTenantBase(organization.slug):origin+(host===(process.env.NEXT_PUBLIC_ROOT_DOMAIN||"localhost:3000")?pathTenantBase(organization.slug):"");
   try{
     const itemSummary=lines.length===1?`${itemMap.get(lines[0].itemId)!.name} × ${lines[0].quantity}`:`${lines.length} rental items`;
-    const session=await stripe.checkout.sessions.create({mode:"payment",payment_intent_data:organization.stripeAccountId?{application_fee_amount:Math.round(depositAmount*100*0.03),transfer_data:{destination:organization.stripeAccountId}}:undefined,payment_method_types:["card"],customer_email:email,line_items:[{price_data:{currency:"usd",product_data:{name:`${itemSummary}${depositAmount<totalAmount?" — reservation deposit":" — reservation"}`},unit_amount:Math.round(depositAmount*100)},quantity:1}],success_url:`${callbackBase}/checkout/success?orderId=${order.id}`,cancel_url:`${callbackBase}/checkout?resumeOrderId=${order.id}`,metadata:{orderId:order.id,organizationId:organization.id,paymentKind:depositAmount<totalAmount?"booking_deposit":"booking_checkout"}});
+    const session=await stripe.checkout.sessions.create({mode:"payment",payment_intent_data:tenantChargeData((paymentAccount as {accountId:string}).accountId,Math.round(depositAmount*100),await tenantFeePercent()),payment_method_types:["card"],customer_email:email,line_items:[{price_data:{currency:"usd",product_data:{name:`${itemSummary}${depositAmount<totalAmount?" — reservation deposit":" — reservation"}`},unit_amount:Math.round(depositAmount*100)},quantity:1}],success_url:`${callbackBase}/checkout/success?orderId=${order.id}`,cancel_url:`${callbackBase}/checkout?resumeOrderId=${order.id}`,metadata:{orderId:order.id,organizationId:organization.id,paymentKind:depositAmount<totalAmount?"booking_deposit":"booking_checkout"}});
     await prisma.order.update({where:{id:order.id},data:{stripeSessionId:session.id}});return NextResponse.json({url:session.url,orderId:order.id});
   }catch(err){await prisma.contract.deleteMany({where:{orderId:order.id,organizationId:organization.id}}).catch(()=>undefined);await prisma.orderAddon.deleteMany({where:{orderId:order.id}}).catch(()=>undefined);await prisma.orderItem.deleteMany({where:{orderId:order.id}}).catch(()=>undefined);await prisma.order.delete({where:{id:order.id}}).catch(()=>undefined);console.error("checkout session creation failed",err);return NextResponse.json({error:"We couldn't start payment. Your card was not charged and the booking was not created. Please try again."},{status:502});}
 }
