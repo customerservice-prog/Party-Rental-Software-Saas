@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import {matchesRentalJob,rentalCalendarMovements} from "@/lib/homeCalendarDays";
 
 type OrderLite = {
   id: string;
@@ -12,6 +13,7 @@ type OrderLite = {
   eventDate: string;
   eventEndDate: string | null;
   createdAt: string;
+  createdDay: string;
   customerName: string;
   customerId: string;
   customerEmail: string | null;
@@ -35,27 +37,24 @@ type BusinessHour = {
 };
 
 const FILTERS = [
-  { key: "booked", label: "Booked orders (active & completed)" },
+  { key: "all", label: "Booked orders (active & completed)" },
   { key: "active", label: "Active" },
-  { key: "active-deliver", label: "Active-Deliver" },
-  { key: "active-pickup", label: "Active-Customer Pickup" },
+  { key: "active-deliver", label: "Active - Deliver" },
+  { key: "active-pickup", label: "Active - Customer Pickup" },
   { key: "incomplete", label: "Incomplete" },
   { key: "quote", label: "Sent Quotes" },
   { key: "canceled", label: "Canceled" },
   { key: "created", label: "Orders created (by date created)" },
-  { key: "all", label: "All saved records (audit)" },
+  { key: "audit", label: "All saved records (audit)" },
 ] as const;
-const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 
 type FilterKey = typeof FILTERS[number]["key"];
-type JobFilter="all"|"delivery"|"event_pickup"|"pickup";
+type JobFilter="all"|"delivery"|"pickup"|"collection";
 
 function matchesFilter(order: OrderLite, filter: FilterKey) {
   switch (filter) {
-    case "booked":
-      return ["active","confirmed","completed"].includes(order.status);
     case "all":
-      return true;
+      return ["active","confirmed","completed"].includes(order.status.toLowerCase());
     case "active":
       return order.status === "active" || order.status === "confirmed";
     case "active-deliver":
@@ -69,6 +68,7 @@ function matchesFilter(order: OrderLite, filter: FilterKey) {
     case "canceled":
       return order.status === "canceled" || order.status === "cancelled";
     case "created":
+    case "audit":
       return true;
     default:
       return false;
@@ -87,6 +87,8 @@ export default function SchedulingCalendar({
   year,
   month,
   initialSelectedDay,
+  todayKey,
+  canBook,
   businessHours,
   closedDates,
   ordersByEventDate,
@@ -95,19 +97,20 @@ export default function SchedulingCalendar({
   year: number;
   month: number;
   initialSelectedDay: string | null;
+  todayKey: string;
+  canBook: boolean;
   businessHours: BusinessHour[];
   closedDates: string[];
   ordersByEventDate: OrderLite[];
   ordersByCreatedAt: OrderLite[];
 }) {
   const router = useRouter();
-  const [filter, setFilter] = useState<FilterKey>("booked");
+  const [filter, setFilter] = useState<FilterKey>("all");
   const [jobFilter,setJobFilter]=useState<JobFilter>("all");
   const [selectedDay, setSelectedDay] = useState<string | null>(initialSelectedDay);
   const [taskDrafts, setTaskDrafts] = useState<Record<string, string>>({});
   const [savingTaskFor, setSavingTaskFor] = useState<string | null>(null);
 
-  const todayKey = useMemo(() => new Date().toISOString().slice(0, 10), []);
 
   const closedSet = useMemo(() => new Set(closedDates.map(dateKey)), [closedDates]);
   const businessHoursByDay = useMemo(() => {
@@ -118,20 +121,21 @@ export default function SchedulingCalendar({
 
   const activeOrders = filter === "created" ? ordersByCreatedAt : ordersByEventDate;
   const groupField = filter === "created" ? "createdAt" : "eventDate";
+  const recordFilter=["created","incomplete","quote","canceled","audit"].includes(filter);
 
   const ordersByDay = useMemo(() => {
     const map = new Map<string, OrderLite[]>();
     activeOrders
       .filter((order) => matchesFilter(order, filter))
-      .filter((order)=>jobFilter==="all"||(jobFilter==="pickup"?order.deliveryType==="pickup":order.deliveryType!=="pickup"))
       .forEach((order) => {
         const keys:string[]=[];
-        if(groupField==="createdAt"){
-          keys.push(dateKey(order.createdAt));
+        if(recordFilter){
+          keys.push(groupField==="createdAt"?order.createdDay:dateKey(order.eventDate));
         }else{
           const startKey=dateKey(order.eventDate),endKey=dateKey(order.eventEndDate||order.eventDate);
-          let cursor=new Date(startKey+"T12:00:00Z"),guard=0;
-          const endDate=new Date(endKey+"T12:00:00Z");
+          const visibleStart=new Date(Date.UTC(year,month,1)),visibleEnd=new Date(Date.UTC(year,month+1,0,23,59,59));
+          let cursor=new Date(Math.max(+new Date(startKey+"T12:00:00Z"),+visibleStart+12*3600000)),guard=0;
+          const endDate=new Date(Math.min(+new Date((endKey<startKey?startKey:endKey)+"T12:00:00Z"),+visibleEnd));
           while(cursor<=endDate&&guard<370){
             keys.push(cursor.toISOString().slice(0,10));
             cursor=new Date(cursor.getTime()+86400000);
@@ -139,50 +143,47 @@ export default function SchedulingCalendar({
           }
         }
         for(const key of keys){
+          if(recordFilter){if(jobFilter!=="all")continue;}else{
+            if(!matchesRentalJob(order,key,jobFilter))continue;
+            const movement=rentalCalendarMovements(order,key);
+            if(!movement.delivery&&!movement.collection&&!movement.pickup&&!(movement.ongoing&&jobFilter==="all"))continue;
+          }
           const list = map.get(key) || [];
           list.push(order);
           map.set(key, list);
         }
       });
     return map;
-  }, [activeOrders, filter, groupField, jobFilter]);
+  }, [activeOrders, filter, groupField, jobFilter,recordFilter,year,month]);
 
-  const firstOfMonth = new Date(year, month, 1);
-  const startWeekday = firstOfMonth.getDay();
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const firstOfMonth = new Date(Date.UTC(year, month, 1));
+  const startWeekday = firstOfMonth.getUTCDay();
+  const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
   const totalCells = Math.ceil((startWeekday + daysInMonth) / 7) * 7;
 
   const cells = Array.from({ length: totalCells }, (_, i) => {
     const dayNum = i - startWeekday + 1;
-    const cellDate = new Date(year, month, dayNum);
+    const cellDate = new Date(Date.UTC(year, month, dayNum));
     const inMonth = dayNum >= 1 && dayNum <= daysInMonth;
     const key = cellDate.toISOString().slice(0, 10);
-    const dow = cellDate.getDay();
+    const dow = cellDate.getUTCDay();
     const bh = businessHoursByDay.get(dow);
     const isClosed = closedSet.has(key) || (bh ? bh.isClosed : false);
     const isWeekend = dow === 0 || dow === 6;
     const isToday = key === todayKey;
     const dayOrders = ordersByDay.get(key) || [];
-    // Friendly colors: green delivery starts, blue delivered rental ends
-    // (pickup from event), red customer pickup / return. Created-date view
-    // and in-between rental days fall back to a neutral count.
-    const counts = { delivery: 0, eventPickup: 0, counter: 0, other: 0 };
-    for (const o of dayOrders) {
-      const first = dateKey(o.eventDate), last = dateKey(o.eventEndDate || o.eventDate);
-      if (groupField === "createdAt") { counts.other++; continue; }
-      if (o.deliveryType === "pickup") { if (key === first || key === last) { if (jobFilter === "all" || jobFilter === "pickup") counts.counter++; } else counts.other++; continue; }
-      if (key === first) { if (jobFilter === "all" || jobFilter === "delivery") counts.delivery++; }
-      else if (key === last) { if (jobFilter === "all" || jobFilter === "event_pickup") counts.eventPickup++; }
-      else counts.other++;
-    }
+    const counts={delivery:0,collection:0,pickup:0,records:0,ongoing:0};
+    for(const order of dayOrders){if(recordFilter){counts.records++;continue;}const m=rentalCalendarMovements(order,key);if(m.delivery&&(jobFilter==="all"||jobFilter==="delivery"))counts.delivery++;if(m.collection&&(jobFilter==="all"||jobFilter==="collection"))counts.collection++;if(m.pickup&&(jobFilter==="all"||jobFilter==="pickup"))counts.pickup++;if(m.ongoing&&jobFilter==="all")counts.ongoing++;}
     return { key, cellDate, inMonth, isClosed, isWeekend, isToday, dayOrders, counts };
   });
 
-  function goTo(nextYear: number, nextMonth: number) {
-    const next = new Date(nextYear, nextMonth, 1);
-    router.push("/dashboard/scheduling?year=" + next.getFullYear() + "&month=" + next.getMonth());
+  function goToMonth(nextYear:number,nextMonth:number) {
+    const next = new Date(Date.UTC(nextYear,nextMonth,1));
+    const y=next.getUTCFullYear(),m=next.getUTCMonth();
+    if(y<2000||y>2100)return;
+    setSelectedDay(null);
+    router.push("/dashboard/scheduling?year=" + y + "&month=" + m);
   }
-  function goToMonth(delta: number) { goTo(year, month + delta); }
 
   async function addTask(order: OrderLite) {
     const title = taskDrafts[order.id];
@@ -205,71 +206,39 @@ export default function SchedulingCalendar({
   }
 
   const selectedOrders = selectedDay ? ordersByDay.get(selectedDay) || [] : [];
-  const monthLabel = firstOfMonth.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+  const monthNames=Array.from({length:12},(_,m)=>new Date(Date.UTC(2026,m,1)).toLocaleDateString("en-US",{month:"long",timeZone:"UTC"}));
+  const years=Array.from({length:Math.min(2100,Math.max(year,Number(todayKey.slice(0,4))+2))-2000+1},(_,i)=>2000+i);
 
   return (
-    <div>
-      <label className="mb-3 flex items-center gap-3 text-sm font-semibold text-gray-700">Job type
-        <select data-coach="calendar-filter" aria-label="Scheduling job type" value={jobFilter} onChange={e=>setJobFilter(e.target.value as JobFilter)} className="min-w-[240px] rounded border bg-white px-3 py-2 text-sm">
-          <option value="all">All jobs</option>
-          <option value="delivery">Green · Delivery / drop-off</option>
-          <option value="event_pickup">Blue · Pickup from event</option>
-          <option value="pickup">Red · Customer pickup / return</option>
+    <div className="tenant-reference-calendar tenant-scheduling-calendar">
+      <label className="tenant-calendar-job-filter">Job type
+        <select aria-label="Calendar job type" data-coach="calendar-filter" value={jobFilter} onChange={e=>setJobFilter(e.target.value as JobFilter)}>
+          <option value="all">All jobs</option><option value="delivery">Delivery / drop-off</option><option value="collection">Pickup from event</option><option value="pickup">Customer pickup / return</option>
         </select>
       </label>
-
-      <div className="overflow-hidden rounded-lg border bg-white shadow-sm">
-        <div className="flex items-center gap-2 border-b bg-gray-50 px-3 py-3">
-          <button onClick={() => goToMonth(-1)} aria-label="Previous month" className="flex h-9 w-9 items-center justify-center rounded text-xl text-gray-500 hover:bg-white">‹</button>
-          <div className="flex flex-1 flex-wrap items-center justify-center gap-2">
-            <button type="button" onClick={() => { const t = new Date(); goTo(t.getFullYear(), t.getMonth()); }} className="rounded border-2 border-[#2d6a2d] bg-white px-3 py-1.5 text-sm font-bold text-[#2d6a2d]">Today</button>
-            <select aria-label="Scheduling month" value={month} onChange={e=>goTo(year, Number(e.target.value))} className="rounded border bg-white px-3 py-2 text-sm">{MONTHS.map((label, index) => <option key={label} value={index}>{label}</option>)}</select>
-            <select aria-label="Scheduling year" value={year} onChange={e=>goTo(Number(e.target.value), month)} className="rounded border bg-white px-3 py-2 text-sm">{Array.from({ length: 9 }, (_, i) => year - 4 + i).map(v => <option key={v} value={v}>{v}</option>)}</select>
+      <div className="tenant-calendar-body">
+        <div className="tenant-calendar-toolbar">
+          <button type="button" aria-label="Previous month" className="tenant-calendar-arrow" onClick={()=>goToMonth(year,month-1)}>‹</button>
+          <div className="tenant-calendar-month-controls">
+            <button type="button" className="tenant-calendar-today" onClick={()=>goToMonth(Number(todayKey.slice(0,4)),Number(todayKey.slice(5,7))-1)}>Today</button>
+            <select aria-label="Calendar month" value={month} onChange={e=>goToMonth(year,+e.target.value)}>{monthNames.map((label,i)=><option key={i} value={i}>{label}</option>)}</select>
+            <select aria-label="Calendar year" value={year} onChange={e=>goToMonth(+e.target.value,month)}>{years.map(y=><option key={y} value={y}>{y}</option>)}</select>
           </div>
-          <button onClick={() => goToMonth(1)} aria-label="Next month" className="flex h-9 w-9 items-center justify-center rounded text-xl text-gray-500 hover:bg-white">›</button>
+          <button type="button" aria-label="Next month" className="tenant-calendar-arrow" onClick={()=>goToMonth(year,month+1)}>›</button>
         </div>
-        <div className="border-b px-3 py-2.5">
-          <select aria-label="Scheduling order status" value={filter} onChange={e=>setFilter(e.target.value as FilterKey)} className="w-full rounded border bg-white px-3 py-2 text-sm">{FILTERS.map(f => <option key={f.key} value={f.key}>{f.label}</option>)}</select>
-        </div>
-
-        <div className="grid grid-cols-7">
-          {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
-            <div key={d} className="border-b p-2 text-center text-sm text-gray-600">{d}</div>
-          ))}
-          {cells.map((cell) => (
-            <button
-              key={cell.key}
-              onClick={() => setSelectedDay(cell.key)}
-              aria-label={"Open orders for " + cell.key}
-              className={
-                "relative h-24 border-b border-r p-2 text-left align-top text-xs sm:h-28 " +
-                (cell.inMonth ? "bg-white" : "bg-gray-50 text-gray-400") +
-                (cell.isClosed ? " bg-red-50" : "") +
-                (cell.isToday || selectedDay === cell.key ? " outline outline-2 -outline-offset-2 outline-blue-600" : "")
-              }
-            >
-              <div className="text-sm font-medium text-gray-700">{cell.inMonth ? cell.cellDate.getDate() : ""}</div>
-              {cell.isClosed && <div className="mt-1 text-red-500">Closed</div>}
-              {cell.inMonth && (
-                <div className="mt-1.5 flex flex-wrap items-center gap-1">
-                  {cell.counts.delivery > 0 && <span aria-label={cell.counts.delivery + " delivery / drop-off"} className="flex h-6 min-w-6 items-center justify-center rounded-full bg-green-500 px-1.5 text-[11px] font-bold text-white">{cell.counts.delivery}</span>}
-                  {cell.counts.eventPickup > 0 && <span aria-label={cell.counts.eventPickup + " pickup from event"} className="flex h-6 min-w-6 items-center justify-center rounded-full bg-blue-600 px-1.5 text-[11px] font-bold text-white">{cell.counts.eventPickup}</span>}
-                  {cell.counts.counter > 0 && <span aria-label={cell.counts.counter + " customer pickup / return"} className="flex h-6 min-w-6 items-center justify-center rounded-full bg-red-600 px-1.5 text-[11px] font-bold text-white">{cell.counts.counter}</span>}
-                  {cell.counts.other > 0 && <span aria-label={cell.counts.other + (groupField === "createdAt" ? " orders created" : " ongoing rentals")} className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-semibold text-gray-600">{cell.counts.other}{groupField === "createdAt" ? " created" : " ongoing"}</span>}
-                </div>
-              )}
-            </button>
-          ))}
-        </div>
-
-        <div className="space-y-2 px-3 py-3 text-sm text-gray-600">
-          <div className="flex flex-wrap items-center gap-4">
-            <span className="flex items-center gap-1.5"><i className="h-3.5 w-3.5 border-2 border-green-600" />Delivery / drop-off</span>
-            <span className="flex items-center gap-1.5"><i className="h-3.5 w-3.5 border-2 border-blue-600" />Pickup from event</span>
-            <span className="flex items-center gap-1.5"><i className="h-3.5 w-3.5 border-2 border-red-600" />Customer pickup / return</span>
-          </div>
-          <p>Only booked deliveries, event pickups and customer pickups are colored. Quotes, unfinished checkouts and canceled records appear only when you choose that status.</p>
-        </div>
+        <div className="tenant-calendar-status-row"><select aria-label="Calendar order status" value={filter} onChange={e=>{setFilter(e.target.value as FilterKey);setSelectedDay(null);if(["created","incomplete","quote","canceled","audit"].includes(e.target.value))setJobFilter("all");}}>{FILTERS.map(f=><option key={f.key} value={f.key}>{f.label}</option>)}</select></div>
+        <div className="tenant-calendar-weekdays">{["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(d=><div key={d}>{d}</div>)}</div>
+        <div className="tenant-calendar-grid">{cells.map(cell=><button type="button" key={cell.key} disabled={!cell.inMonth} onClick={()=>setSelectedDay(cell.key)} data-calendar-date={cell.inMonth?cell.key:undefined} aria-current={cell.isToday?"date":undefined} aria-label={cell.inMonth?"Open orders for "+cell.key:undefined} className={"tenant-calendar-cell "+(!cell.inMonth?"is-outside ":"")+(cell.isToday?"is-today ":"")+(cell.isClosed?"tenant-calendar-closed ":"")+(selectedDay===cell.key?"is-selected":"")}>
+          <div className="tenant-calendar-cell-heading"><span className="tenant-calendar-day-number">{cell.inMonth?cell.cellDate.getUTCDate():""}</span>{cell.inMonth&&cell.isClosed&&<span className="tenant-calendar-closed-label">Closed</span>}</div>
+          {cell.inMonth&&<div className="tenant-calendar-counts">
+            {cell.counts.delivery>0&&<span data-job-kind="delivery" className="tenant-calendar-dot is-delivery" title={cell.counts.delivery+" deliveries"}>{cell.counts.delivery}</span>}
+            {cell.counts.collection>0&&<span data-job-kind="collection" className="tenant-calendar-dot is-collection" title={cell.counts.collection+" pickups from event"}>{cell.counts.collection}</span>}
+            {cell.counts.pickup>0&&<span data-job-kind="counter" className="tenant-calendar-dot is-counter" title={cell.counts.pickup+" customer pickup / return"}>{cell.counts.pickup}</span>}
+            {cell.counts.ongoing>0&&<span data-job-kind="ongoing" className="tenant-calendar-dot is-ongoing" title={cell.counts.ongoing+" rentals in progress"}>{cell.counts.ongoing}</span>}
+            {cell.counts.records>0&&<span data-job-kind="record" className="tenant-calendar-dot is-record" title={cell.counts.records+" saved records"}>{cell.counts.records}</span>}
+          </div>}
+        </button>)}</div>
+        <div className="tenant-calendar-legend"><span><i className="tenant-calendar-dot is-delivery"/>Delivery / drop-off</span><span><i className="tenant-calendar-dot is-collection"/>Pickup from event</span><span><i className="tenant-calendar-dot is-counter"/>Customer pickup / return</span><span><i className="tenant-calendar-dot is-ongoing"/>Rental in progress</span><span><i className="tenant-calendar-dot is-record"/>Saved records (audit)</span><p>Only booked delivery, pickup and customer counter movements are colored. Unfinished checkouts, quotes and canceled records require an explicit audit filter.</p></div>
       </div>
 
       {selectedDay && (
@@ -284,7 +253,7 @@ export default function SchedulingCalendar({
               })}
             </h2>
             <div className="flex items-center gap-2">
-              <Link href={`/dashboard/orders/new?date=${selectedDay}`} className="friendly-admin-primary">+ BOOK</Link>
+              {canBook&&<Link href={`/dashboard/orders/new?date=${selectedDay}`} className="friendly-admin-primary">+ BOOK</Link>}
               <button onClick={() => setSelectedDay(null)} className="text-sm text-gray-500 hover:underline">
                 Close
               </button>
@@ -295,9 +264,10 @@ export default function SchedulingCalendar({
             <p className="text-sm text-gray-500">No orders match the current filter for this day.</p>
           )}
 
-          <div className="space-y-4">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {selectedOrders.map((order) => {
               const balanceDue = order.totalAmount - order.amountPaid;
+              const movement=selectedDay?rentalCalendarMovements(order,selectedDay):null;
               return (
                 <div key={order.id} className="border rounded-md overflow-hidden">
                   <div className="bg-[#2d6a2d] text-white text-sm px-3 py-2 flex items-center justify-between">
@@ -309,11 +279,11 @@ export default function SchedulingCalendar({
                   <div className="p-3 text-sm space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="font-medium">{order.customerName}</span>
-                      <span className="capitalize text-gray-500">{order.deliveryType}</span>
+                      <span className="font-semibold text-gray-500">{recordFilter?"Order record":movement?.pickup?"Customer counter":movement?.collection&&(!movement.delivery||jobFilter==="collection")?"Pickup from event":movement?.delivery?"Delivery / drop-off":"Rental in progress"}</span>
                     </div>
                     <div className="text-xs text-gray-500">
-                      {new Date(order.eventDate).toLocaleString()}
-                      {order.eventEndDate ? " - " + new Date(order.eventEndDate).toLocaleString() : ""}
+                      {new Date(order.eventDate).toLocaleDateString("en-US",{timeZone:"UTC"})}
+                      {order.eventEndDate ? " – " + new Date(order.eventEndDate).toLocaleDateString("en-US",{timeZone:"UTC"}) : ""} · Time not confirmed
                     </div>
                     {order.deliveryAddress && order.deliveryType!=="pickup" && <div className="rounded-md bg-slate-50 px-2 py-1.5 text-xs text-slate-600"><b>Delivery:</b> {order.deliveryAddress}</div>}
                     {order.items.length>0 && <ul className="space-y-1 rounded-md border border-slate-100 bg-white p-2 text-xs text-slate-700">

@@ -407,7 +407,7 @@ test('customer CSV export respects the directory full-name and date filters',asy
     '@/lib/prisma':{prisma:{customer:{findMany:async args=>{listing=args;return [];}}}},
   });
   const response=await api.GET(new Request('http://localhost/api/customers/export?q=Jane+Doe&from=2026-09-01&to=2026-09-19'));
-  assert.equal(response.status,200);assert.equal(listing.where.organizationId,'tenant-1');assert.equal(listing.where.AND.length,2);assert.equal(listing.where.createdAt.lte.toISOString(),'2026-09-19T23:59:59.999Z');
+  assert.equal(response.status,200);assert.equal(listing.where.organizationId,'tenant-1');assert.equal(listing.where.AND.length,2);assert.equal(listing.where.AND[0].OR[4].orders.some.organizationId,'tenant-1');assert.equal(listing.where.AND[0].OR[4].orders.some.orderNumber.contains,'Jane');assert.equal(listing.where.createdAt.lte.toISOString(),'2026-09-19T23:59:59.999Z');
 });
 
 test('signup field validation always produces readable text instead of a React object error',()=>{
@@ -451,7 +451,7 @@ test('limited home workspace does not query payment, customer or inventory recor
   '@/lib/prisma':{prisma:new Proxy({},{get(){throw Error('protected home data accessed')}})},
   './HomeCalendar':{__esModule:true,default:()=>null},'./HomeTasks':{__esModule:true,default:()=>null},'./HomeWeather':{__esModule:true,default:()=>null},'./HomeScreen':{__esModule:true,default:()=>null},'./HomeMeetings':{__esModule:true,default:()=>null},'./HomeTools':{__esModule:true,default:()=>null},'./TenantSetupEntry':{__esModule:true,default:()=>null},'./BestSellersChart':{__esModule:true,default:()=>null},'./MonthlyPaymentsChart':{__esModule:true,default:()=>null},
  });
- const html=require('react-dom/server').renderToStaticMarkup(await page.default({searchParams:{}}));assert.match(html,/staff-home-scope/);assert.doesNotMatch(html,/Net Payments Today|Net Payments Received by Month|Inventory Count/);
+ const html=require('react-dom/server').renderToStaticMarkup(await page.default({searchParams:{}}));assert.match(html,/staff-home-scope/);assert.doesNotMatch(html,/Collected Today|Net Payments Today|Monthly Payments Received|Net Payments Received by Month|Inventory Count/);
 });
 
 test('tenant provisioning requires an owner password change unless the administrator opts out, and audits the choice', async () => {

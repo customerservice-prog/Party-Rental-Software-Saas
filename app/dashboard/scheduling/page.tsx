@@ -4,14 +4,11 @@ import Link from "next/link";
 import { requireCurrentOrganization } from "@/lib/tenant";
 import { prisma } from "@/lib/prisma";
 import SchedulingCalendar from "./SchedulingCalendar";
+import {dashboardDates} from "@/lib/dashboardDates";
+import {reportingDayStart} from "@/lib/reportingDates";
+import {tenantToolVisible} from "@/lib/tenantNavigation";
 
-function monthRange(year: number, month: number) {
-  const start = new Date(year, month, 1);
-  const end = new Date(year, month + 1, 1);
-  return { start, end };
-}
-
-function serializeOrder(order: any) {
+function serializeOrder(order: any,timezone:string) {
   return {
     id: order.id,
     orderNumber: order.orderNumber,
@@ -20,6 +17,7 @@ function serializeOrder(order: any) {
     eventDate: order.eventDate.toISOString(),
     eventEndDate: order.eventEndDate ? order.eventEndDate.toISOString() : null,
     createdAt: order.createdAt.toISOString(),
+    createdDay: dashboardDates(order.createdAt,timezone).today.toISOString().slice(0,10),
     customerName: order.customer.firstName + " " + order.customer.lastName,
     customerId: order.customerId,
     customerEmail: order.customer.email || null,
@@ -44,13 +42,13 @@ export default async function SchedulingPage({
   const searchParams = await searchParamsPromise;
 
   const organization = await requireCurrentOrganization();
-  if(!allowsTenantPage(await readTenantPageAccess(organization.id),"orders.view"))return <TenantPageDenied/>;
-
-  const now = new Date();
-  const year = searchParams.year ? parseInt(searchParams.year, 10) : now.getFullYear();
-  const month = searchParams.month ? parseInt(searchParams.month, 10) : now.getMonth();
-
-  const { start, end } = monthRange(year, month);
+  const access=await readTenantPageAccess(organization.id);
+  if(!access||!allowsTenantPage(access,"orders.view"))return <TenantPageDenied/>;
+  const canBook=tenantToolVisible("/dashboard/orders/new",access);
+  const dates=dashboardDates(new Date(),organization.timezone,searchParams);
+  const {year,month,monthStart:start,monthEnd:end}=dates;
+  const createdStart=reportingDayStart(start.toISOString().slice(0,10),organization.timezone)||start;
+  const createdEnd=reportingDayStart(end.toISOString().slice(0,10),organization.timezone)||end;
 
   const [businessHours, closedDates, ordersByEventDate, ordersByCreatedAt] = await Promise.all([
     prisma.businessHours.findMany({
@@ -72,31 +70,33 @@ export default async function SchedulingPage({
       orderBy: { eventDate: "asc" },
     }),
     prisma.order.findMany({
-      where: { organizationId: organization.id, createdAt: { gte: start, lt: end } },
+      where: { organizationId: organization.id, createdAt: { gte: createdStart, lt: createdEnd } },
       include: { customer: true, contract: true, items: { include: { item: true } } },
       orderBy: { createdAt: "asc" },
     }),
   ]);
 
   return (
-    <div className="friendly-admin-page is-wide">
+    <div className="friendly-admin-page is-wide tenant-scheduling-page">
       <div className="friendly-admin-head">
         <div>
           <h1>Scheduling</h1>
         </div>
         <div className="friendly-admin-actions">
-          <Link href="/dashboard/orders/new" className="friendly-admin-primary">+ BOOK</Link>
+          {canBook&&<Link href="/dashboard/orders/new" className="friendly-admin-primary">+ BOOK</Link>}
         </div>
       </div>
 
       <SchedulingCalendar
         year={year}
-        initialSelectedDay={typeof searchParams.date==="string"?searchParams.date:null}
+        todayKey={dates.today.toISOString().slice(0,10)}
+        canBook={canBook}
+        initialSelectedDay={typeof searchParams.date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(searchParams.date)?searchParams.date:null}
         month={month}
         businessHours={businessHours}
         closedDates={closedDates.map((d) => d.date.toISOString())}
-        ordersByEventDate={ordersByEventDate.map(serializeOrder)}
-        ordersByCreatedAt={ordersByCreatedAt.map(serializeOrder)}
+        ordersByEventDate={ordersByEventDate.map(order=>serializeOrder(order,organization.timezone))}
+        ordersByCreatedAt={ordersByCreatedAt.map(order=>serializeOrder(order,organization.timezone))}
       />
     </div>
   );

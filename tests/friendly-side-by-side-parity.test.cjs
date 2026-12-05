@@ -19,9 +19,7 @@ test('dashboard parity adds Friendly all-tools hub and independent calendar job 
 
 test('scheduling has independent Friendly-style job filter',()=>{
   const source=read('app/dashboard/scheduling/SchedulingCalendar.tsx');
-  assert.match(source,/type JobFilter="all"\|"delivery"\|"event_pickup"\|"pickup"/);
-  assert.match(source,/Booked orders \(active & completed\)/);
-  assert.match(source,/Pickup from event/);
+  assert.match(source,/type JobFilter="all"\|"delivery"\|"pickup"/);
   assert.match(source,/>Job type/);
   assert.match(source,/jobFilter==="pickup"/);
 });
@@ -152,14 +150,13 @@ test('Rainchecks is a real tenant workspace backed by StoreCredit rain_check row
   assert.match(page,/Active value/);
   assert.match(page,/Apply \/ Manage/);
   assert.match(api,/const type=b\.type==="rain_check"/);
-  // Friendly keeps secondary tools out of the top bar; they live in Home > All tools.
-  assert.match(read('app/dashboard/HomeTools.tsx'),/href:"\/dashboard\/rainchecks",label:"Rainchecks"/);
+  assert.match(tools,/href:"\/dashboard\/rainchecks",label:"Rainchecks"/);
   for(const source of [tools,reports]) assert.match(source,/\/dashboard\/rainchecks/);
 });
 
 
 test('Marketing uses Friendly-style module destinations without fabricating campaign features',()=>{
-  const page=read('app/dashboard/marketing/page.tsx');
+  const page=read('app/dashboard/marketing/MarketingDashboard.tsx')+read('app/dashboard/marketing/MarketingNav.tsx');
   const routes=read('app/dashboard/marketing/[section]/page.tsx');
   for(const slug of ['campaigns','audiences','automations','performance','history','scheduler','calendar','settings']) assert.ok(page.includes('/dashboard/marketing/'+slug));
   assert.match(routes,/campaigns-builder/);
@@ -288,25 +285,36 @@ test('customer detail never labels drafts as money due and only offers actions t
   assert.match(page,/\{restriction\?"View Restriction":"\+ Add to Do Not Rent"\}/);
   assert.match(page,/customer\.orders\.length===0&&<div/);
 });
-
 test('home matches Friendly: action cards, labels, calendar colors and legend',()=>{
-  const home=read('app/dashboard/page.tsx'),tools=read('app/dashboard/HomeTools.tsx'),calendar=read('app/dashboard/HomeCalendar.tsx');
+  const home=read('app/dashboard/page.tsx'),tools=read('app/dashboard/HomeTools.tsx'),calendar=read('app/dashboard/HomeCalendar.tsx'),movement=read('lib/homeCalendarDays.ts');
   assert.doesNotMatch(home,/tenant-home-welcome/);
   for(const label of ['Net Payments Today','Inventory Count (items)','Best Sellers (Last 60 Days)','Net Payments Received by Month']) assert.ok(home.includes(label),label);
-  assert.match(tools,/label:"Walk-in Order".*Choose rentals, take payment, print the contract\./);
+  assert.match(tools,/label:"Walk-in Order".*Choose rentals, record payments and print the contract\./);
   assert.match(tools,/label:"Quick Price".*Price a phone inquiry with items, dates, and delivery ZIP\./);
   assert.match(tools,/Open Employee Hub/);
-  assert.match(calendar,/type JobFilter="all"\|"delivery"\|"event_pickup"\|"pickup"/);
-  for(const label of ['Booked orders (active & completed)','All saved records (audit)','Pickup from event','Customer pickup \/ return']) assert.match(calendar,new RegExp(label.replace(/[()&]/g,'\\$&')));
-  // Blue counts only delivered rentals ending; customer pickups are always red.
-  assert.match(calendar,/if\(order\.deliveryType==="pickup"\)\{if\(jobFilter==="all"\|\|jobFilter==="pickup"\)value\.counter\+\+;continue;\}/);
-  assert.match(calendar,/phase==="ends"&&\(jobFilter==="all"\|\|jobFilter==="event_pickup"\)\)value\.eventPickup\+\+/);
+  assert.match(calendar,/type JobFilter="all"\|"delivery"\|"pickup"\|"collection"/);
+  for(const label of ['Booked orders (active & completed)','All saved records (audit)','Pickup from event','Customer pickup / return','Rental in progress']) assert.ok(calendar.includes(label),label);
+  assert.match(movement,/delivery:!counter&&key===start,collection:!counter&&key===end,pickup:counter&&\(key===start\|\|key===end\)/);
+  assert.match(calendar,/movement\.collection&&\(jobFilter==="all"\|\|jobFilter==="collection"\)/);
+  assert.match(calendar,/movement\.pickup&&\(jobFilter==="all"\|\|jobFilter==="pickup"\)/);
+  assert.match(calendar,/movement\.ongoing&&jobFilter==="all"/);
+  assert.match(calendar,/data-job-kind="collection".*is-collection/);
+  assert.match(calendar,/data-job-kind="counter".*is-counter/);
+  assert.match(read('app/dashboard/tenant.css'),/\.tenant-calendar-dot\.is-collection\{background:#176acb\}/);
+  assert.match(read('app/dashboard/tenant.css'),/\.tenant-calendar-dot\.is-counter\{background:#dc2626\}/);
 });
-
-test('tenant header is Friendly navigation only (no extra quick-actions row)',()=>{
-  const nav=read('app/dashboard/DashboardNav.tsx');
+test('tenant header is Friendly navigation only and account tools remain permission-filtered',()=>{
+  const nav=read('app/dashboard/DashboardNav.tsx'),tools=read('app/dashboard/HomeTools.tsx');
   assert.doesNotMatch(nav,/TenantQuickTools/);
   for(const label of ['Home','Edit Website','Admin','Scheduling','Customers','Do Not Rent','Delivery','Reports','Analytics','Marketing']) assert.ok(nav.includes('"'+label+'"'),label);
+  for(const href of ['/dashboard/operations','/dashboard/automations/schedule','/dashboard/message-templates','/dashboard/activity','/dashboard/settings/billing','/dashboard/sessions']) assert.ok(tools.includes(href),href);
+  assert.match(tools,/tenantToolVisible\(tool.href,access,tool.owner\)/);
+});
+test('marketing overview and subviews render the real shared admin surface',()=>{
+  assert.match(read('app/dashboard/marketing/page.tsx'),/surfaceClassName="friendly-admin-page"/);
+  const dashboard=read('app/dashboard/marketing/MarketingDashboard.tsx');
+  assert.match(dashboard,/surfaceClassName="friendly-admin-page"/);
+  assert.match(dashboard,/className=\{surfaceClassName\+" marketing-reference-page"\}/);
 });
 
 test('Friendly settings lists are real, tenant-scoped and owner-managed',()=>{

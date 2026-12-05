@@ -29,7 +29,7 @@ import {
 type Device = "desktop" | "tablet" | "mobile";
 
 const DEVICE_WIDTH: Record<Device, string> = {
-  desktop: "100%",
+  desktop: "1280px",
   tablet: "768px",
   mobile: "390px",
 };
@@ -61,6 +61,9 @@ export default function WebsiteEditorPage() {
   const [accentColor, setAccentColor] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [device, setDevice] = useState<Device>("desktop");
+  const [zoom,setZoom]=useState(85);
+  const [brand,setBrand]=useState<{name:string;logoUrl:string|null}>({name:"",logoUrl:null});
+  const [navPages,setNavPages]=useState<{id:string;slug:string;title:string;navLabel:string|null}[]>([]);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [publishing, setPublishing] = useState(false);
   const [addMenuAt, setAddMenuAt] = useState<number | null>(null);
@@ -76,10 +79,11 @@ export default function WebsiteEditorPage() {
   useEffect(() => {
     async function load() {
       try {
-        const [wsRes, catRes, orgRes] = await Promise.all([
+        const [wsRes, catRes, orgRes,pagesRes] = await Promise.all([
           fetch("/api/website"),
           fetch("/api/categories").catch(() => null),
           fetch("/api/organizations").catch(() => null),
+          fetch("/api/pages?publishedOnly=true&navOnly=true").catch(()=>null),
         ]);
         if (wsRes.status === 401 || wsRes.status === 403) {
           setPermissionDenied(true);
@@ -109,7 +113,9 @@ export default function WebsiteEditorPage() {
           const orgData = await orgRes.json();
           setOrgSlug(orgData.organization?.slug || "");
           setAccentColor(orgData.organization?.primaryColor || "");
+          setBrand({name:orgData.organization?.name||"",logoUrl:orgData.organization?.logoUrl||null});
         }
+        if(pagesRes?.ok){const data=await pagesRes.json();setNavPages(Array.isArray(data.pages)?data.pages:[]);}
       } catch {
         setLoadError("Something went wrong loading your website. Try refreshing the page.");
       } finally {
@@ -346,7 +352,7 @@ export default function WebsiteEditorPage() {
   }
 
   return (
-    <div className="website-editor-shell flex h-[calc(100vh-4rem)] w-full min-w-0 max-w-full flex-col overflow-hidden friendly-legacy-page !max-w-none !p-0">
+    <div className="website-editor-shell website-reference-shell flex w-full min-w-0 max-w-full flex-col overflow-hidden">
       <input
         ref={fileInputRef}
         type="file"
@@ -355,105 +361,29 @@ export default function WebsiteEditorPage() {
         onChange={onImageFileChosen}
       />
 
-      {/* Global toolbar */}
-      <div className="flex min-w-0 max-w-full flex-wrap items-center gap-3 border-b bg-white px-4 py-2 shadow-sm max-sm:px-3">
-        <h1 className="text-sm font-semibold text-gray-900">Website Builder</h1>
-
-        <span
-          className={
-            "rounded-full px-2 py-0.5 text-xs font-medium " +
-            (publishedAt ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-600")
-          }
-        >
-          {publishedAt ? "Live" : "Not published yet"}
-        </span>
-        {hasUnpublishedChanges && (
-          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">
-            Unpublished changes
-          </span>
-        )}
-
-        <span className="text-xs text-gray-400">
-          {saveStatus === "saving" && "Saving..."}
-          {saveStatus === "saved" && "Saved"}
-          {saveStatus === "error" && "Error saving - retry by editing again"}
-        </span>
-
-        <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center gap-2 max-sm:ml-0 max-sm:w-full">
-          <button
-            type="button"
-            onClick={undo}
-            title="Undo (Ctrl+Z)"
-            className="rounded border px-2 py-1 text-xs text-gray-600 hover:bg-gray-50"
-          >
-            Undo
-          </button>
-          <button
-            type="button"
-            onClick={redo}
-            title="Redo (Ctrl+Shift+Z)"
-            className="rounded border px-2 py-1 text-xs text-gray-600 hover:bg-gray-50"
-          >
-            Redo
-          </button>
-
-          <div className="flex min-w-0 items-center rounded border">
-            {(["desktop", "tablet", "mobile"] as Device[]).map((d) => (
-              <button
-                key={d}
-                type="button"
-                onClick={() => setDevice(d)}
-                className={
-                  "px-2 py-1 text-xs capitalize " +
-                  (device === d ? "bg-[#2d6a2d] text-white" : "text-gray-600 hover:bg-gray-50")
-                }
-              >
-                {d}
-              </button>
-            ))}
-          </div>
-
-          {orgSlug && (
-            <a
-              href={"/t/" + orgSlug}
-              target="_blank"
-              rel="noreferrer"
-              className="rounded border px-2 py-1 text-xs text-gray-600 hover:bg-gray-50"
-            >
-              View site &rarr;
-            </a>
-          )}
-
-          <button
-            type="button"
-            onClick={handleDiscard}
-            disabled={!hasUnpublishedChanges}
-            className="rounded border px-2 py-1 text-xs text-gray-600 hover:bg-gray-50 disabled:opacity-40"
-          >
-            Discard changes
-          </button>
-          <button
-            data-coach="website-publish"
-            type="button"
-            onClick={handlePublish}
-            disabled={publishing || !hasUnpublishedChanges}
-            className="rounded bg-[#2d6a2d] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#245824] disabled:opacity-40"
-          >
-            {publishing ? "Publishing..." : "Publish"}
-          </button>
+      <div className="website-reference-top">
+        <div className="website-reference-title"><div className="website-builder-symbol" aria-hidden="true">✦</div><div><div><h1>Website Builder</h1><span className="website-reference-pill">HOMEPAGE</span></div><p>{publishedAt?"Published "+new Date(publishedAt).toLocaleDateString():"Not published yet"} · <b>{hasUnpublishedChanges?"Unpublished draft":"Live site is current"}</b></p></div></div>
+        <div className="website-reference-controls">
+          <span className={"website-save-state "+(saveStatus==="error"?"is-error":"")}>{saveStatus==="saving"?"Saving…":saveStatus==="error"?"Save failed — edit to retry":hasUnpublishedChanges?"Draft changes":"✓ Up to date"}</span>
+          <button type="button" aria-label="Undo" title="Undo (Ctrl+Z)" disabled={!past.current.length||publishing} onClick={undo}>↶ Undo</button>
+          <button type="button" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled={!future.current.length||publishing} onClick={redo}>↷ Redo</button>
+          <details className="website-reference-history"><summary>◷ History</summary><div><p>Editing-session history</p>{past.current.length?past.current.map((snapshot,i)=><button type="button" key={i} disabled={publishing} onClick={()=>{if(confirm("Restore this earlier draft from your editing session?"))commitChange(snapshot);}}>Restore edit {i+1}</button>):<p>No earlier edits in this session.</p>}<p>Published content is preserved until Publish Live.</p></div></details>
+          <a href="/dashboard/pages" className="website-pages-button">▤ All pages</a>
+          {orgSlug&&<a href={"/t/"+encodeURIComponent(orgSlug)} target="_blank" rel="noreferrer">↗ Live site</a>}
+          <button type="button" disabled={!hasUnpublishedChanges||publishing} onClick={handleDiscard}>↻ Discard draft / Reload live</button>
+          <span className="website-version-status">{hasUnpublishedChanges?"Draft differs from live":"Matches live version"}</span>
+          <button type="button" data-coach="website-publish" className="website-publish-live" disabled={publishing||!hasUnpublishedChanges} onClick={handlePublish}>{publishing?"Publishing…":"Publish Live"}</button>
         </div>
       </div>
-
-      <div data-coach="website-tools" className="flex min-w-0 max-w-full flex-wrap items-center gap-2 border-b bg-slate-50 px-4 py-2 text-xs">
-        <span className="mr-1 font-semibold text-slate-600">Website tools</span>
-        <label className="flex items-center gap-2 font-semibold">Design style <select data-coach="website-style" aria-label="Website design style" value={currentTheme} disabled={publishing} onChange={e=>chooseTheme(normalizeWebsiteTheme(e.target.value))} className="rounded-lg border bg-white px-3 py-2">{WEBSITE_THEMES.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
-        <a href="/dashboard/pages" className="friendly-admin-secondary !min-h-0 !px-3 !py-1">Website Pages</a>
-        <a href="/dashboard/settings/business#website" className="friendly-admin-secondary !min-h-0 !px-3 !py-1">Images & Branding</a>
-        <a href="/dashboard/inventory" className="friendly-admin-secondary !min-h-0 !px-3 !py-1">Inventory</a>
-        <a href="/dashboard/categories" className="friendly-admin-secondary !min-h-0 !px-3 !py-1">Categories</a>
-        <a href="/dashboard/inventory/packages" className="friendly-admin-secondary !min-h-0 !px-3 !py-1">Packages</a>
-        <a href="/dashboard/settings" className="friendly-admin-secondary !min-h-0 !px-3 !py-1">Admin Settings</a>
+      <div className="website-reference-darkbar">
+        <div className="website-device-switch" role="group" aria-label="Preview device">{(["desktop","tablet","mobile"] as Device[]).map(d=><button key={d} type="button" aria-pressed={device===d} onClick={()=>setDevice(d)}>{d==="desktop"?"▣":d==="tablet"?"▯":"▯"} {d.charAt(0).toUpperCase()+d.slice(1)}</button>)}</div>
+        <span className="website-edit-hint">Click text to type · Add real sections · Select sections to edit</span>
+        <div className="website-dark-controls"><details className="website-add-menu"><summary>＋ Add section</summary><div>{SECTION_TYPES.map(type=><button key={type} type="button" onClick={event=>{addSection(type,sections.length);event.currentTarget.closest("details")?.removeAttribute("open");}}>{SECTION_LABELS[type]}</button>)}</div></details><label>Zoom <select aria-label="Preview zoom" value={zoom} onChange={e=>setZoom(Number(e.target.value))}>{[50,65,75,85,100].map(z=><option key={z} value={z}>{z}%</option>)}</select></label></div>
       </div>
+      <details className="website-reference-tools" data-coach="website-tools"><summary>Website tools</summary><div>
+        <label>Design style <select data-coach="website-style" aria-label="Website design style" value={currentTheme} disabled={publishing} onChange={e=>chooseTheme(normalizeWebsiteTheme(e.target.value))}>{WEBSITE_THEMES.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
+        <a href="/dashboard/pages">Website Pages</a><a href="/dashboard/settings/business#website">Images & Branding</a><a href="/dashboard/inventory">Inventory</a><a href="/dashboard/categories">Categories</a><a href="/dashboard/inventory/packages">Packages</a><a href="/dashboard/settings">Admin Settings</a>
+      </div></details>
 
       {/* Section toolbar - only shown once a section is selected */}
       {selectedSection && (
@@ -496,12 +426,14 @@ export default function WebsiteEditorPage() {
       )}
 
       {/* Canvas */}
-      <div className="min-w-0 max-w-full flex-1 overflow-auto bg-gray-100 p-6 max-sm:p-2" onClick={() => setSelectedId(null)}>
+      <div className="website-reference-canvas min-w-0 max-w-full flex-1 overflow-auto" onClick={() => setSelectedId(null)}>
+        <div className="website-preview-caption"><span>HOMEPAGE PREVIEW</span><span>{DEVICE_WIDTH[device]} · {zoom}%</span></div>
         <div
-          className="mx-auto min-h-full bg-white shadow"
-          style={{ width: DEVICE_WIDTH[device], maxWidth: "100%" }}
+          className="website-reference-preview"
+          style={{ width: DEVICE_WIDTH[device], zoom: zoom/100 }}
           onClick={(e) => e.stopPropagation()}
         >
+          <div className="website-preview-brand"><div>{brand.logoUrl?<img src={brand.logoUrl} alt={brand.name}/>:<strong>{brand.name||"Your rental business"}</strong>}</div><span>Storefront header preview</span><a href="/dashboard/settings/business#website" className="website-preview-header-edit">Edit header</a></div><div className="website-preview-nav"><span>Home</span><span>Rentals</span><span>Track Order</span>{navPages.map(page=><span key={page.id}>{page.navLabel||page.title}</span>)}</div>
           <InsertBar onAdd={(type) => addSection(type, 0)} />
           {sections.length === 0 && (
             <p className="p-10 text-center text-sm text-gray-400">
@@ -541,14 +473,14 @@ function InsertBar({ onAdd }: { onAdd: (type: SectionType) => void }) {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="z-10 mx-2 rounded-full border border-dashed border-gray-300 px-2 py-0.5 text-xs text-gray-400 opacity-0 hover:border-green-500 hover:text-green-700 group-hover:opacity-100"
+        className="z-10 mx-2 rounded-full border border-dashed border-gray-300 px-2 py-0.5 text-xs text-gray-400 opacity-100 hover:border-green-500 hover:text-green-700"
       >
         + Add section
       </button>
       <div className="h-px flex-1 bg-transparent group-hover:bg-indigo-200" />
 
       {open && (
-        <div className="absolute top-6 z-20 flex gap-1 rounded border bg-white p-2 shadow-lg">
+        <div className="relative z-20 flex max-w-full flex-wrap gap-1 rounded border bg-white p-2 shadow-lg">
           {SECTION_TYPES.map((type) => (
             <button
               key={type}

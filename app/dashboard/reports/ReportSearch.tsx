@@ -28,7 +28,7 @@ export default function ReportSearch({reports}:{reports:TenantReportLink[]}){
     />
     {query&&<button type="button" aria-label="Clear search" onClick={()=>setQuery("")} className="absolute right-3 top-[22px] -translate-y-1/2 text-slate-400 hover:text-slate-700">×</button>}
     {query&&<div className="absolute z-30 mt-2 w-full overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg">
-      {results.length?results.map(report=><Link key={report.title} href={report.href} className="flex items-center justify-between gap-4 border-b border-slate-100 px-4 py-3 last:border-0 hover:bg-slate-50">
+      {results.length?results.map(report=><Link key={report.title} href={report.href} data-report-title={report.title} className="flex items-center justify-between gap-4 border-b border-slate-100 px-4 py-3 last:border-0 hover:bg-slate-50">
         <div className="min-w-0"><div className="text-sm font-semibold text-slate-900">{report.title}</div><div className="truncate text-xs text-slate-500">{report.description}</div></div>
         <span className="shrink-0 text-xs text-slate-400">{report.category}</span>
       </Link>):<div className="px-4 py-4 text-sm text-slate-500">No reports match “{query}”.</div>}

@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import {useEffect,useState} from "react";
+import MarketingNav from "../MarketingNav";
 type Draft={id?:string;name:string;subject:string;body:string;leadSource:string|null;excludeUpcoming:boolean;excludedEmails:string[];updatedAt?:string};
 type Preview={eligibleCount:number;reviewed:number;customerCount:number;truncated:boolean;counts:Record<string,number>;preview:{email:string;name:string}[];sources:string[]};
 const blank:Draft={name:"",subject:"",body:"",leadSource:null,excludeUpcoming:true,excludedEmails:[]};
@@ -16,14 +17,14 @@ export default function CampaignsPage(){
  const update=<K extends keyof Draft>(key:K,value:Draft[K])=>{setForm(old=>({...old,[key]:value}));setPreview(null);setNotice("")};
  async function api(body?:unknown){const r=await fetch("/api/marketing/campaigns",body===undefined?{cache:"no-store"}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const data=await r.json();if(!r.ok)throw Error(data.error||"Request could not be completed.");return data}
  async function refresh(){const data=await api();setCampaigns(data.campaigns||[])}
- useEffect(()=>{refresh().catch(e=>setError(e.message))},[]);
+ useEffect(()=>{api().then(data=>{const list:Draft[]=data.campaigns||[];setCampaigns(list);const id=new URLSearchParams(window.location.search).get("draft");const selected=list.find(d=>d.id===id);if(selected)select(selected);}).catch(e=>setError(e.message))},[]);
  function select(d:Draft){setForm({...d});setExcluded(d.excludedEmails.join("\n"));setPreview(null);setError("");setNotice("")}
  const rule=()=>({leadSource:form.leadSource,excludeUpcoming:form.excludeUpcoming,excludedEmails:excluded.split(/[\n,;]+/).map(x=>x.trim()).filter(Boolean)});
  async function previewAudience(){setBusy(true);setError("");try{const data=await api({action:"preview",...rule()});setPreview(data);setSources(data.sources)}catch(e){setError(e instanceof Error?e.message:"Preview failed")}finally{setBusy(false)}}
  async function save(e:React.FormEvent){e.preventDefault();setBusy(true);setError("");setNotice("");try{const data=await api({action:"save",...form,...rule(),expectedUpdatedAt:form.updatedAt});select(data.campaign);await refresh();setNotice("Campaign draft saved. No email has been sent.")}catch(e){setError(e instanceof Error?e.message:"Save failed")}finally{setBusy(false)}}
  async function remove(){if(!form.id||!confirm("Delete this campaign draft?"))return;setBusy(true);setError("");try{await api({action:"delete",id:form.id});select(blank);await refresh();setNotice("Draft deleted.")}catch(e){setError(e instanceof Error?e.message:"Delete failed")}finally{setBusy(false)}}
- return <div className="mx-auto max-w-7xl space-y-5 p-4 sm:p-6">
-  <header className="rounded-2xl border border-green-200 bg-gradient-to-br from-[#e5f2e4] to-white p-6"><Link href="/dashboard/marketing" className="text-sm font-bold text-green-800">← Marketing</Link><h1 className="mt-2 text-3xl font-black">Email campaign workspace</h1><p className="mt-2 text-sm text-slate-700">Create and save campaigns, review customer consent, preview your audience and exclude contacts. Bulk sending is not enabled yet.</p><Link href="/dashboard/marketing/audiences" className="mt-4 inline-block rounded-lg bg-green-800 px-4 py-3 text-sm font-bold text-white">Manage audiences and don't-send list →</Link></header>
+ return <div className="marketing-reference-page"><div className="marketing-reference-heading"><h1>Marketing</h1><p>Bring customers back and see which campaigns lead to bookings.</p></div><MarketingNav active="campaigns"/><div className="space-y-5 p-4 sm:p-6">
+  <header className="rounded-2xl border border-green-200 bg-white p-6"><Link href="/dashboard/marketing" className="text-sm font-bold text-green-800">← Marketing</Link><h1 className="mt-2 text-3xl font-black">Email campaign workspace</h1><p className="mt-2 text-sm text-slate-700">Create and save campaigns, review customer consent, preview your audience and exclude contacts. Bulk sending is not enabled yet.</p><Link href="/dashboard/marketing/audiences" className="mt-4 inline-block rounded-lg bg-green-800 px-4 py-3 text-sm font-bold text-white">Manage audiences and don't-send list →</Link></header>
   {error&&<p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}{notice&&<p role="status" className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">{notice}</p>}
   <div className="grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
    <aside className="space-y-4"><section className="rounded-xl border bg-white p-4"><div className="flex items-center justify-between gap-2"><h2 className="font-bold">Saved drafts</h2><button type="button" disabled={busy} onClick={()=>select(blank)} className="rounded border px-3 py-2 text-sm font-bold">+ New</button></div>{campaigns.length?campaigns.map(c=><button type="button" key={c.id} disabled={busy} onClick={()=>select(c)} className={"mt-2 block w-full rounded-lg border p-3 text-left text-sm "+(form.id===c.id?"border-green-600 bg-green-50":"")}>{c.name}<span className="block text-xs text-slate-500">Draft</span></button>):<p className="mt-3 text-sm text-slate-500">No campaign drafts yet.</p>}</section>
@@ -35,5 +36,5 @@ export default function CampaignsPage(){
     <section className="rounded-xl border bg-white p-5"><h2 className="font-bold">3. Review and save draft</h2><div className="mt-4 rounded-lg border p-4"><p className="font-bold">{form.subject||"Email subject"}</p><p className="mt-2 whitespace-pre-wrap break-words text-sm text-slate-600">{form.body||"Write your email above to see it here."}</p></div><div className="mt-4 flex flex-wrap gap-2"><button data-coach="campaign-save" disabled={busy} className="rounded-lg bg-green-800 px-5 py-3 text-sm font-bold text-white disabled:opacity-40">Save draft</button>{form.id&&<button type="button" disabled={busy} onClick={remove} className="rounded-lg border border-red-200 px-4 py-2 text-sm text-red-700">Delete draft</button>}</div><p className="mt-3 text-xs text-slate-500">Saving does not schedule or send email. Delivery, unsubscribe handling and scheduling are separate release gates.</p></section>
    </form>
   </div>
- </div>;
+ </div></div>;
 }
