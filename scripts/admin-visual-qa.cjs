@@ -89,6 +89,22 @@ async function main(){
     ['/dashboard/settings/google-integration','settings-google-integration-gap'],
     ['/dashboard/settings/navigation-editor','settings-navigation-editor'],
    ])await inspect(route,'tenant-'+label);
+   for(const route of ['/dashboard/scheduling','/dashboard/settings','/dashboard/reports','/dashboard/analytics','/dashboard/marketing','/dashboard/website','/dashboard/customers','/dashboard/deliveries','/dashboard/do-not-rent']){
+    await page.goto('http://localhost:3000'+route);
+    assert.equal(await page.locator('.tenant-parity-nav + .tenant-quick-tools').count(),0,route+' must start directly under shared navigation');
+   }
+   await page.goto('http://localhost:3000/dashboard/scheduling');
+   await page.getByRole('heading',{name:'Scheduling',exact:true}).waitFor();
+   assert.equal(await page.getByRole('link',{name:'+ BOOK',exact:true}).count(),1);
+   await page.getByRole('combobox',{name:'Calendar order status'}).selectOption('quote');
+   assert.equal(await page.locator('.tenant-calendar-grid [data-job-kind="delivery"],.tenant-calendar-grid [data-job-kind="collection"],.tenant-calendar-grid [data-job-kind="counter"]').count(),0,'Quotes are not scheduled jobs');
+   await page.getByRole('combobox',{name:'Calendar order status'}).selectOption('all');
+   await page.getByRole('button',{name:'Today',exact:true}).click();
+   await page.screenshot({path:out+'/'+viewport.name+'-tenant-scheduling-reference-layout.png',fullPage:true,animations:'disabled'});
+   await page.goto('http://localhost:3000/dashboard/settings');
+   await page.getByRole('heading',{name:'General Config',exact:true}).waitFor();
+   assert.equal(await page.locator('.tenant-settings-extra').getAttribute('open'),null);
+   await page.screenshot({path:out+'/'+viewport.name+'-tenant-settings-reference-layout.png',fullPage:true,animations:'disabled'});
    await page.goto('http://localhost:3000/dashboard/reports');
    await page.evaluate(()=>localStorage.setItem('tenant-report-history:v1:foreign-fixture',JSON.stringify(['Tax Report'])));
    const recent=page.getByRole('region',{name:'Recent Reports',exact:true});

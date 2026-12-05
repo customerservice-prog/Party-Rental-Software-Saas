@@ -108,10 +108,9 @@ export default function DashboardNav({showSettings,orgName="Your rental business
       <button type="button" onClick={logout} className="tenant-parity-mobile-logout">Logout</button>
     </div>}
    </header>
-   {pathname!=="/dashboard"&&<TenantQuickTools primary={visiblePrimary} groups={moreGroups} owner={showSettings} permissions={permissions}/>}
   </div>
 
-  <main id="tenant-main" tabIndex={-1} className={"tenant-content "+(pathname==="/dashboard"?"tenant-content-home":"tenant-friendly-surface")}>{children}{pathname==="/dashboard"&&<div className="tenant-home-extra-tools"><TenantQuickTools primary={visiblePrimary} groups={moreGroups} owner={showSettings} permissions={permissions}/></div>}</main>
+  <main id="tenant-main" tabIndex={-1} className={"tenant-content "+(pathname==="/dashboard"?"tenant-content-home":"tenant-friendly-surface")}>{children}<details className="tenant-home-extra-tools tenant-secondary-directory"><summary>Additional account tools</summary><TenantQuickTools primary={visiblePrimary} groups={moreGroups} owner={showSettings} permissions={permissions}/></details></main>
   <TenantCoach pathname={pathname} owner={showSettings}/>
  </div></TenantNavigationContext.Provider>;
 }

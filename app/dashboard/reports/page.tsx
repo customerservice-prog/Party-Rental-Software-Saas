@@ -75,14 +75,6 @@ export default async function ReportsPage(){
 
     <ReportSearch reports={visibleLibrary}/>
 
-    <section className="mb-8 grid grid-cols-2 gap-3 md:grid-cols-5">
-      <div className="friendly-admin-kpi"><small>Booked sales this month</small><strong>{money(monthOrders._sum.totalAmount||0)}</strong></div>
-      <div className="friendly-admin-kpi"><small>Payments less refunds this month</small><strong>{money(netReceived)}</strong></div>
-      <div className="friendly-admin-kpi"><small>Outstanding balances</small><strong>{money(outstanding)}</strong><span className="mt-1 block text-[9px] text-slate-400">{outstandingCount} orders</span></div>
-      <div className="friendly-admin-kpi"><small>Upcoming 7 days</small><strong>{upcoming7}</strong></div>
-      <div className="friendly-admin-kpi"><small>New customers this month</small><strong>{newCustomers}</strong><span className="mt-1 block text-[9px] text-slate-400">{inventoryCount} inventory items</span></div>
-    </section>
-
     <section className="mb-7">
       <h2 className="mb-3 text-base font-bold text-slate-900">Quick Reports</h2>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -91,6 +83,14 @@ export default async function ReportsPage(){
           <div><div className="text-sm font-semibold text-slate-900">{report.title}</div><div className="mt-1 line-clamp-1 text-xs text-slate-500">{report.description}</div></div>
         </Link>)}
       </div>
+    </section>
+
+    <section className="mb-8 grid grid-cols-2 gap-3 md:grid-cols-5">
+      <div className="friendly-admin-kpi"><small>Booked sales this month</small><strong>{money(monthOrders._sum.totalAmount||0)}</strong></div>
+      <div className="friendly-admin-kpi"><small>Payments less refunds this month</small><strong>{money(netReceived)}</strong></div>
+      <div className="friendly-admin-kpi"><small>Outstanding balances</small><strong>{money(outstanding)}</strong><span className="mt-1 block text-[9px] text-slate-400">{outstandingCount} orders</span></div>
+      <div className="friendly-admin-kpi"><small>Upcoming 7 days</small><strong>{upcoming7}</strong></div>
+      <div className="friendly-admin-kpi"><small>New customers this month</small><strong>{newCustomers}</strong><span className="mt-1 block text-[9px] text-slate-400">{inventoryCount} inventory items</span></div>
     </section>
 
     <div className="mb-8 grid min-w-0 gap-4 lg:grid-cols-2">
