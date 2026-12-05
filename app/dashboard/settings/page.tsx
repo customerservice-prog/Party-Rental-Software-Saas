@@ -1,6 +1,7 @@
 "use client";
 import {useState} from "react";
 import Link from "next/link";
+import { TENANT_RENTSKETCH_RELEASED } from "@/lib/rentsketchRelease";
 
 type SettingEntry={label:string;href?:string};
 type SettingSection={title:string;items:SettingEntry[]};
@@ -87,7 +88,7 @@ const sections:SettingSection[]=[
   {title:"Party Rental CRM Account",items:[
     {label:"Business Settings",href:"/dashboard/settings/business"},
     {label:"Plan & Billing",href:"/dashboard/settings/billing"},
-    {label:"Apps & Add-ons",href:"/dashboard/apps"},
+    ...(TENANT_RENTSKETCH_RELEASED ? [{label:"Apps & Add-ons",href:"/dashboard/apps"}] : []),
     {label:"Sign-in Sessions",href:"/dashboard/sessions"},
     {label:"Staff Accounts",href:"/dashboard/staff"},
     {label:"Roles & Permissions",href:"/dashboard/roles"},

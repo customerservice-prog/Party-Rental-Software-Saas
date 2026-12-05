@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { TENANT_RENTSKETCH_RELEASED } from "@/lib/rentsketchRelease";
 import { getCurrentOrganization } from "@/lib/tenant";
 import { requireOwnerSession, authzErrorResponse } from "@/lib/authz";
 import { platformFeatureEnabled } from "@/lib/platformControl";
@@ -26,6 +27,7 @@ async function enabled(org: { id: string; planTier: string }) {
 }
 
 export async function GET(request: Request) {
+  if (!TENANT_RENTSKETCH_RELEASED) return reply({ error: "Not found." }, 404);
   const a = await owner(request, false);
   if ("response" in a) return a.response;
   if (!(await enabled(a.org))) return reply({ state: "not_enabled", canCreate: false, supportView: a.supportView });
@@ -34,6 +36,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  if (!TENANT_RENTSKETCH_RELEASED) return reply({ error: "Not found." }, 404);
   const a = await owner(request, true);
   if ("response" in a) return a.response;
   const body: unknown = await request.json().catch(() => null);

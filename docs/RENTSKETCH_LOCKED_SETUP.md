@@ -1,5 +1,9 @@
 # RentSketch marketplace: locked setup phase
 
+**Owner release hold (December 5, 2026):** RentSketch is completely hidden from tenants until a separately approved paid-upgrade release. `lib/rentsketchRelease.ts` locks the dashboard entry and both API methods before any tenant or provider lookup, even when the legacy setup flag is globally enabled. The provisioning implementation remains dormant for future work. Do not activate it, attach billing, or publish an embed during unrelated admin parity, hosting or security releases. The current CI browser test verifies the hold even with the legacy flag enabled; the protocol unit tests still validate the preserved integration code.
+
+The following describes the preserved setup implementation, not currently available tenant features.
+
 This phase exposes an owner-only Apps & Add-ons page, a public demo link, and an authenticated service-to-service status/provisioning flow. The RentSketch service is authoritative for the workspace. No local payment or subscription record is created, no paid activation is offered, and no embed key is exposed to the browser.
 
 - Disabled by default using the existing platform feature flag `rentsketch_locked_setup`. Missing flag or flag lookup failure denies setup.

@@ -39,3 +39,34 @@ test('locked provisioning uses only the real organization, checks status first, 
  let count=0;assert.equal(await requestLockedWorkspace(org,env,async()=>{count++;throw Error('unavailable')}),'unavailable');assert.equal(count,1);
  let unknown=0;assert.equal(await requestLockedWorkspace(org,env,async()=>{unknown++;return new Response('Unknown route',{status:404})}),'unavailable');assert.equal(unknown,1);
 });
+
+test('owner-requested release lock denies both tenant API methods before any database, session, flag or provider access',async()=>{
+ const releaseFile=fs.readFileSync(path.join(__dirname,'../lib/rentsketchRelease.ts'),'utf8');
+ const release={exports:{}};
+ const compiled=ts.transpileModule(releaseFile,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+ vm.runInThisContext('(function(module,exports){'+compiled+'\n})')(release,release.exports);
+ assert.equal(release.exports.TENANT_RENTSKETCH_RELEASED,false);
+ const source=fs.readFileSync(path.join(__dirname,'../app/api/apps/rentsketch/route.ts'),'utf8');
+ const out=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+ const m={exports:{}};
+ const fail=()=>{throw Error('Disabled release must not access tenant or provider data');};
+ const forbidden=new Proxy({}, {get:()=>fail});
+ const mocks={
+  'next/server':{NextResponse:Response},
+  '@/lib/rentsketchRelease':release.exports,
+  '@/lib/tenant':{getCurrentOrganization:fail},
+  '@/lib/authz':{requireOwnerSession:fail,authzErrorResponse:fail},
+  '@/lib/platformControl':{platformFeatureEnabled:async()=>{fail();return true;}},
+  '@/lib/tenantMutationOrigin':{tenantMutationOriginAllowed:fail},
+  '@/lib/prisma':{prisma:forbidden},
+  '@/lib/rentsketchSetup':{RENTSKETCH_SETUP_FLAG:'rentsketch_locked_setup',workspaceStatus:fail,workspaceSetupReady:fail,requestLockedWorkspace:fail},
+ };
+ vm.runInThisContext('(function(require,module,exports){'+out+'\n})')(name=>{assert.ok(name in mocks,name);return mocks[name];},m,m.exports);
+ for(const method of ['GET','POST']){
+  const req=new Request('http://localhost:3000/api/apps/rentsketch',{method,...(method==='POST'?{body:JSON.stringify({confirm:'CREATE_LOCKED_WORKSPACE'}),headers:{'content-type':'application/json'}}:{})});
+  const result=await m.exports[method](req);
+  assert.equal(result.status,404);
+  assert.equal(result.headers.get('cache-control'),'private, no-store');
+  assert.deepEqual(await result.json(),{error:'Not found.'});
+ }
+});
