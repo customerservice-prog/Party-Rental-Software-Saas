@@ -64,11 +64,13 @@ async function main(){
   await admin.getByRole('button',{name:'Internal note'}).click();
   await admin.getByPlaceholder('Only the platform team can see internal notes.').fill(NOTE);
   await admin.getByRole('button',{name:'Save note'}).click();
-  await admin.getByText(NOTE).waitFor();
+  await admin.getByText('Internal note saved. The tenant cannot see it.').waitFor();
+  await admin.locator('ol > li').filter({hasText:NOTE}).waitFor();
   await admin.getByRole('button',{name:'Reply to tenant'}).click();
   await admin.getByPlaceholder('Write your reply to the tenant…').fill(REPLY);
   await admin.getByRole('button',{name:'Send reply'}).click();
-  await admin.getByText(REPLY).waitFor();
+  await admin.getByText('Reply sent. The tenant will see it in Help & Support.').waitFor();
+  await admin.locator('ol > li').filter({hasText:REPLY}).waitFor();
   const messages=await db.supportMessage.findMany({where:{ticketId:ticket.id},orderBy:{createdAt:'asc'}});
   assert.equal(messages.length,3);assert.equal(messages[1].internal,true);assert.equal(messages[2].internal,false);
   const replied=await db.supportTicket.findUniqueOrThrow({where:{id:ticket.id}});
@@ -78,7 +80,7 @@ async function main(){
   await owner.goto(base+'/dashboard/help');
   await owner.getByText('NEW REPLY').waitFor();
   await owner.getByText(SUBJECT).click();
-  await owner.getByText(REPLY).waitFor();
+  await owner.locator('ol > li').filter({hasText:REPLY}).waitFor();
   assert.equal(await owner.getByText(NOTE).count(),0,'internal notes never reach the tenant');
   const ownerJson=await (await ownerCtx.request.get(base+'/api/support/tickets/'+ticket.id)).text();
   assert.equal(ownerJson.includes(NOTE),false);
