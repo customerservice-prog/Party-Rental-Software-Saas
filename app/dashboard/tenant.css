@@ -744,3 +744,70 @@
 
 .tenant-calendar-collection{display:block;width:fit-content;border-radius:4px;padding:3px 5px;font-size:9px;font-weight:750;background:#dbeafe;color:#1e40af}.tenant-calendar-range{background:#f1f5f9;color:#475569}
 @media(max-width:639px){.tenant-calendar-collection{font-size:8px;padding:2px 4px}}
+
+/* Friendly screenshot reference: Home layout, exact hierarchy and responsive behavior.
+   Only presentation; values and controls remain tenant-owned and permission-checked. */
+.tenant-parity-nav{box-shadow:none}
+.tenant-parity-brand.has-logo{flex:0 0 80px;max-width:80px;width:80px;overflow:hidden}
+.tenant-parity-brand.has-logo .tenant-parity-logo{height:48px;max-width:80px;flex:0 0 80px}
+.tenant-parity-brand.has-logo img{display:block;max-width:80px;max-height:48px;width:auto;height:auto;object-fit:contain}
+.tenant-parity-link span{white-space:normal;max-width:100%}
+.tenant-parity-link svg{width:24px;height:24px;flex-shrink:0}
+.tenant-parity-account>span{font-weight:400;line-height:1.4;overflow-wrap:anywhere}
+.tenant-content.tenant-content-home{max-width:none;width:100%;padding:16px;box-sizing:border-box}
+.tenant-app:has(.tenant-content-home){background:#f1f2f4}
+.tenant-content-home .phase3-dashboard{padding-bottom:16px}
+.tenant-home-actions{display:flex;flex-direction:column;align-items:flex-start;gap:16px;margin-bottom:16px}
+.tenant-home-counter-actions{display:flex;flex-wrap:wrap;gap:12px;width:100%}
+.tenant-home-counter-action{min-height:74px;padding:14px 20px;border-radius:12px;max-width:100%;box-sizing:border-box;box-shadow:none;gap:16px}
+.tenant-home-counter-action b{font-size:16px;font-weight:700;line-height:1.35}
+.tenant-home-counter-action small{font-size:14px;line-height:1.45;margin-top:4px}
+.tenant-home-counter-action.is-primary{background:#166534;border-color:#166534}
+.tenant-home-counter-action.is-primary:hover{background:#14532d}
+.tenant-home-counter-arrow{width:23px;height:23px}
+.tenant-home-employee-link{min-height:44px;padding:9px 16px;box-shadow:none;border-radius:8px}
+.tenant-home-all-tools{width:100%;border:1px solid #d9dde3!important;border-radius:9px!important;box-shadow:0 1px 2px #00000012!important;box-sizing:border-box}
+.tenant-home-all-tools summary{min-height:44px;padding:12px 16px;box-sizing:border-box}
+.tenant-content-home .phase3-main{grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px;align-items:start}
+.tenant-content-home .phase3-primary-column,.tenant-content-home .phase3-rail{min-width:0;gap:16px}
+.tenant-content-home .phase3-kpi{min-height:116px;box-sizing:border-box;border:0;border-left:6px solid #2d6a2d;padding:24px;border-radius:9px;box-shadow:0 3px 6px rgba(0,0,0,.13);display:flex;flex-direction:column;justify-content:center;gap:6px;background:#fff}
+.tenant-content-home .phase3-kpi-blue{border-left-color:#176acb}
+.tenant-content-home .phase3-kpi span{color:#6b7280;font-weight:600;font-size:16px;line-height:1.4}
+.tenant-content-home .phase3-kpi strong{font-size:36px;font-weight:700;line-height:1.15;color:#1c1c1c;margin:0;overflow-wrap:anywhere}
+.tenant-home-setup,.tenant-home-extra-tools{margin-top:20px}
+.tenant-home-extra-tools{border:1px solid #e0e4e7;border-radius:8px;overflow:hidden}
+.tenant-reference-calendar{width:100%;min-width:0}
+.tenant-calendar-job-filter{display:flex;align-items:center;flex-wrap:wrap;gap:8px;color:#4b5563;font-size:12px;font-weight:600;margin:0 0 28px}
+.tenant-calendar-job-filter select{width:210px;max-width:100%;padding:10px 14px;border-radius:5px;border:1px solid #d8dce3;background:white;font-size:14px;color:#374151;min-height:37px}
+.tenant-calendar-body{background:transparent;width:100%}
+.tenant-calendar-toolbar{min-height:54px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-bottom:1px solid #dfe3e8;background:#f8f9fa;box-sizing:border-box}
+.tenant-calendar-month-controls{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0}
+.tenant-calendar-toolbar select,.tenant-calendar-status-row select{font:inherit;font-size:14px;background:white;border:1px solid #d5d9e0;border-radius:4px;padding:4px 9px;color:#4b5563;min-height:29px;max-width:100%}
+.tenant-calendar-today{font-size:12px;color:#166534;border:1px solid #166534;padding:4px 9px;border-radius:4px;background:white;font-weight:600;white-space:nowrap}
+.tenant-calendar-arrow{font-size:24px;line-height:1;min-width:26px;min-height:28px;color:#4b5563;background:transparent}
+.tenant-calendar-arrow:hover,.tenant-calendar-today:hover{background:#e8f2e8}
+.tenant-calendar-status-row{padding:8px;border-bottom:1px solid #dfe3e8}
+.tenant-calendar-status-row select{width:100%;display:block}
+.tenant-calendar-weekdays,.tenant-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.tenant-calendar-weekdays{border-bottom:1px solid #dfe3e8;text-align:center;font-size:12px;font-weight:500;color:#6b7280}
+.tenant-calendar-weekdays>div{padding:8px 2px}
+.tenant-calendar-cell{display:flex;flex-direction:column;align-items:flex-start;min-width:0;min-height:80px;text-align:left;padding:5px;border:1px solid #e5e7eb;background:transparent;color:#4b5563;overflow:hidden;cursor:pointer}
+.tenant-calendar-cell.is-outside{background:#f8f9fa;cursor:default}
+.tenant-calendar-cell:not(:disabled):hover{background:#eff6ff}
+.tenant-calendar-cell.is-today{box-shadow:inset 0 0 0 2px #176acb}
+.tenant-calendar-cell:focus-visible{outline:2px solid #166534;outline-offset:-2px}
+.tenant-calendar-cell-heading{display:flex;align-items:center;justify-content:space-between;gap:2px;width:100%;flex-wrap:wrap}
+.tenant-calendar-day-number{font-size:12px;font-weight:500;line-height:1.2}
+.tenant-calendar-counts{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.tenant-calendar-dot{display:inline-flex;align-items:center;justify-content:center;border-radius:999px;min-width:19px;height:19px;box-sizing:border-box;padding:0 4px;color:white;font-size:11px;font-weight:700;line-height:1}
+.tenant-calendar-dot.is-delivery{background:#22c55e}
+.tenant-calendar-dot.is-collection{background:#176acb}
+.tenant-calendar-dot.is-counter{background:#dc2626}
+.tenant-calendar-dot.is-record{background:#64748b}
+.tenant-calendar-legend{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;padding:10px 4px;color:#64748b;font-size:11px;border-top:1px solid #dfe3e8}
+.tenant-calendar-legend>span{display:inline-flex;align-items:center;gap:5px}
+.tenant-calendar-legend i{width:10px;min-width:10px;height:10px;padding:0}
+@media(min-width:1024px){.tenant-parity-nav{height:80px;padding:0 24px;gap:12px}.tenant-parity-desktop{align-items:center}.tenant-parity-link{font-size:14px;line-height:16px;font-weight:400;padding:4px 6px}.tenant-parity-account{gap:16px}.tenant-parity-account>span{font-size:15px;max-width:170px}.tenant-parity-account button{font-size:15px;padding:10px 16px}.tenant-parity-brand.no-logo{max-width:150px;flex:0 1 150px}}
+@media(min-width:1024px) and (max-width:1199px){.tenant-parity-nav{padding:0 12px;gap:6px}.tenant-parity-link{font-size:12px;padding:4px 2px}.tenant-parity-account{gap:8px}.tenant-parity-account>span{font-size:12px;max-width:128px}.tenant-parity-account button{font-size:12px;padding:8px 10px}}
+@media(max-width:1023px){.tenant-content-home .phase3-main{grid-template-columns:minmax(0,1fr);gap:16px}.tenant-content-home .phase3-rail{grid-template-columns:repeat(2,minmax(0,1fr))}.tenant-calendar-job-filter{margin-bottom:16px}}
+@media(max-width:639px){.tenant-content.tenant-content-home{padding:12px}.tenant-home-actions{gap:12px;margin-bottom:14px}.tenant-home-counter-actions{gap:8px}.tenant-home-counter-action{width:100%;min-height:64px;padding:12px 14px}.tenant-home-counter-action b{font-size:15px}.tenant-home-counter-action small{font-size:13px}.tenant-content-home .phase3-rail{grid-template-columns:minmax(0,1fr)}.tenant-content-home .phase3-kpi{padding:18px;min-height:100px}.tenant-content-home .phase3-kpi strong{font-size:30px}.tenant-calendar-cell{min-height:66px;padding:3px}.tenant-calendar-cell-heading{justify-content:flex-start}.tenant-calendar-closed-label{font-size:8px}.tenant-calendar-counts{gap:2px}.tenant-calendar-dot{font-size:10px;height:17px;min-width:17px;padding:0 3px}.tenant-calendar-toolbar{gap:4px;padding:8px 4px}.tenant-calendar-month-controls{gap:4px}.tenant-calendar-toolbar select{font-size:12px;padding:4px 5px}.tenant-calendar-arrow{min-width:22px}.tenant-calendar-today{padding:4px 6px}.tenant-calendar-job-filter select{width:190px}.tenant-calendar-weekdays{font-size:11px}}
