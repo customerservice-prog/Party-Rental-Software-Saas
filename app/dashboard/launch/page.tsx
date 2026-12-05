@@ -76,7 +76,7 @@ export default async function BusinessLaunchPage(){
       <li>Verify all required emails and reminders using approved test recipients.</li>
       <li>Confirm crew access, loading, delivery, pickup and return workflows.</li>
      </ul>
-     <div className="mt-4 flex flex-wrap gap-2"><Link href={publicHref} target="_blank" rel="noopener noreferrer" className="rounded-lg border px-3 py-2 text-sm font-bold">Open public homepage ↗</Link><Link href="/dashboard/settings/business#payments" className="rounded-lg border px-3 py-2 text-sm font-bold">Payment settings</Link></div>
+     <div className="mt-4 flex flex-wrap gap-2"><Link href={publicHref} target="_blank" rel="noopener noreferrer" className="rounded-lg border px-3 py-2 text-sm font-bold">Open public homepage ↗</Link><Link href="/dashboard/payments" className="rounded-lg border px-3 py-2 text-sm font-bold">Open Payments Center</Link></div>
     </section>
     <section className="rounded-xl border bg-white p-5">
      <h2 className="text-lg font-bold">Learn with real tools</h2>
