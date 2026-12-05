@@ -4,6 +4,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { requireCurrentOrganization } from "@/lib/tenant";
+import { storefrontHiddenFromPublic } from "@/lib/storefrontVisibility";
+import StorefrontUnpublished from "@/app/StorefrontUnpublished";
 import { prisma } from "@/lib/prisma";
 import { pageMetadata } from "@/lib/seo";
 import StorefrontNav from "../../StorefrontNav";
@@ -26,6 +28,7 @@ export default async function CategoryPage({ params: paramsPromise }: { params: 
   const params = await paramsPromise;
 
   const organization = await requireCurrentOrganization();
+  if (await storefrontHiddenFromPublic(organization)) return <StorefrontUnpublished name={organization.name}/>;
   const basePath = await getStorefrontBasePath(organization.slug);
   const category = await prisma.category.findFirst({ where: { organizationId: organization.id, slug: params.slug, displayToCustomer: true } });
   if (!category) notFound();

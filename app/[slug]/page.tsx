@@ -3,6 +3,8 @@ import { getStorefrontBasePath } from "@/lib/storefrontScope";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getCurrentOrganization } from "@/lib/tenant";
+import { storefrontHiddenFromPublic } from "@/lib/storefrontVisibility";
+import StorefrontUnpublished from "@/app/StorefrontUnpublished";
 import { prisma } from "@/lib/prisma";
 import { pageMetadata } from "@/lib/seo";
 import StorefrontNav from "../StorefrontNav";
@@ -89,6 +91,7 @@ export default async function CustomPage({
   if (!organization) {
     notFound();
   }
+  if (await storefrontHiddenFromPublic(organization)) return <StorefrontUnpublished name={organization.name}/>;
 
   const page = await prisma.page.findFirst({
     where: { organizationId: organization.id, slug: params.slug, isPublished: true },

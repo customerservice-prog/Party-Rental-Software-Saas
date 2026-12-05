@@ -2,6 +2,8 @@ import { storefrontHref } from "@/lib/storefrontPaths";
 import { getStorefrontBasePath } from "@/lib/storefrontScope";
 import Link from "next/link";
 import { requireCurrentOrganization } from "@/lib/tenant";
+import { storefrontHiddenFromPublic } from "@/lib/storefrontVisibility";
+import StorefrontUnpublished from "@/app/StorefrontUnpublished";
 import { prisma } from "@/lib/prisma";
 import StorefrontNav from "../StorefrontNav";
 import StorefrontFooter from "../StorefrontFooter";
@@ -10,6 +12,7 @@ const DAY_LABELS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Fri
 
 export default async function BookPage() {
   const organization = await requireCurrentOrganization();
+  if (await storefrontHiddenFromPublic(organization)) return <StorefrontUnpublished name={organization.name}/>;
   const basePath = await getStorefrontBasePath(organization.slug);
 
   const [items, businessHours] = await Promise.all([

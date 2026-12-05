@@ -3,6 +3,7 @@ import { pathTenantBase } from "@/lib/storefrontPaths";
 import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { requireCurrentOrganization } from "@/lib/tenant";
+import { storefrontHiddenFromPublic } from "@/lib/storefrontVisibility";
 import { prisma } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
 import { getAvailableQuantity, getPhysicalAvailableQuantityWithClient, getItemBookingRestriction } from "@/lib/availability";
@@ -31,6 +32,7 @@ function normalizeLines(body:any):RequestedLine[]{
 
 export async function POST(request:NextRequest){
   const organization=await requireCurrentOrganization();
+  if(await storefrontHiddenFromPublic(organization))return NextResponse.json({error:"This rental website is not taking online bookings yet."},{status:404});
   const body=await request.json().catch(()=>null);
   if(!body||typeof body!=="object")return NextResponse.json({error:"Invalid booking request"},{status:400});
   const lines=normalizeLines(body);
