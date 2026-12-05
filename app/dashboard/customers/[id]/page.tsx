@@ -1,3 +1,5 @@
+import {readTenantPageAccess,allowsTenantPage} from "@/lib/authz";
+import TenantPageDenied from "../../components/TenantPageDenied";
 import Link from "next/link";
 import {notFound} from "next/navigation";
 import {requireCurrentOrganization} from "@/lib/tenant";
@@ -12,6 +14,7 @@ const money=(value:number)=>new Intl.NumberFormat("en-US",{style:"currency",curr
 export default async function CustomerDetailPage({params:paramsPromise}:{params:Promise<{id:string}>}){
   const params=await paramsPromise;
   const organization=await requireCurrentOrganization();
+  if(!allowsTenantPage(await readTenantPageAccess(organization.id),"customers.view"))return <TenantPageDenied/>;
   const customer=await prisma.customer.findFirst({
     where:{id:params.id,organizationId:organization.id},
     include:{orders:{orderBy:{createdAt:"desc"}}},

@@ -1,3 +1,5 @@
+import {readTenantPageAccess,allowsTenantPage} from "@/lib/authz";
+import TenantPageDenied from "../components/TenantPageDenied";
 import Link from "next/link";
 import { requireCurrentOrganization } from "@/lib/tenant";
 import { prisma } from "@/lib/prisma";
@@ -42,6 +44,7 @@ export default async function SchedulingPage({
   const searchParams = await searchParamsPromise;
 
   const organization = await requireCurrentOrganization();
+  if(!allowsTenantPage(await readTenantPageAccess(organization.id),"orders.view"))return <TenantPageDenied/>;
 
   const now = new Date();
   const year = searchParams.year ? parseInt(searchParams.year, 10) : now.getFullYear();

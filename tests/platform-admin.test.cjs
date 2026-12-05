@@ -248,7 +248,7 @@ test('admin monitoring includes burst locks and excludes expired locks',async()=
 function supportFixture() {
   const users=[
     {id:'owner-1',organizationId:'tenant-1',name:'Tenant owner',role:'owner',isActive:true,sessionVersion:0,forcePasswordReset:false,organization:{status:'active'},tenantRole:null},
-    {id:'staff-1',organizationId:'tenant-1',name:'Tenant staff',role:'staff',isActive:true,sessionVersion:0,forcePasswordReset:false,organization:{status:'active'},tenantRole:{permissions:['orders.view']}},
+    {id:'staff-1',organizationId:'tenant-1',name:'Tenant staff',role:'staff',isActive:true,sessionVersion:0,forcePasswordReset:false,organization:{status:'active'},tenantRole:{organizationId:'tenant-1',isActive:true,permissions:['orders.view']}},
     {id:'other-owner',organizationId:'tenant-2',name:'Other owner',role:'owner',isActive:true,sessionVersion:0},
   ];
   const events=[];let cookie;let options;
@@ -358,6 +358,7 @@ test('overview reports all recorded payments less refunds and all eligible balan
   const queries=[];const capture=(kind,value)=>async args=>{queries.push({kind,...args});return value;};
   const totalField={name:'totalAmount'};
   const page=load('app/dashboard/page.tsx',{
+    '@/lib/authz':{readTenantPageAccess:async()=>({owner:true,permissions:[]}),allowsTenantPage:(access)=>!!access?.owner},
     '@/lib/tenant':{requireCurrentOrganization:async()=>({id:'tenant-1',timezone:'America/New_York',contactEmail:null,address:null,city:null,state:null,zip:null})},
     '@/lib/weather':{getOrganizationWeather:async()=>null},
     '@/lib/prisma':{prisma:{item:{count:capture('items',8)},order:{fields:{totalAmount:totalField},findMany:capture('orders',[]),count:capture('count',4),aggregate:capture('balances',{_sum:{totalAmount:2000,amountPaid:1250}})},payment:{groupBy:capture('payments',[{type:'payment',_sum:{amount:1200}},{type:'refund',_sum:{amount:150}}]),findMany:capture('paymentHistory',[])},orderItem:{findMany:capture('popular',[])},closedDate:{findMany:capture('closedDates',[{date:new Date('2026-09-20T00:00:00Z')}])},businessHours:{findMany:capture('businessHours',[{dayOfWeek:0,isClosed:true}])}}},
@@ -374,6 +375,7 @@ test('overview reports all recorded payments less refunds and all eligible balan
 test('order search supports full customer names, status, balance, and bounded pagination',async()=>{
   let listing;
   const page=load('app/dashboard/orders/page.tsx',{
+    '@/lib/authz':{readTenantPageAccess:async()=>({owner:true,permissions:[]}),allowsTenantPage:(access)=>!!access?.owner},
     '@/lib/tenant':{requireCurrentOrganization:async()=>({id:'tenant-1'})},
     '@/lib/prisma':{prisma:{order:{fields:{totalAmount:'total-field'},count:async()=>27,findMany:async args=>{listing=args;return [];}}}},
   });
@@ -415,4 +417,34 @@ test('malformed signup requests return validation errors without creating an acc
  let writes=0;const api=load('app/api/signup/route.ts',{'@/lib/prisma':{prisma:{organization:{create:async()=>{writes++;}}}}});
  const response=await api.POST(new Request('http://localhost/api/signup',{method:'POST',body:'invalid json'}));
  assert.equal(response.status,400);assert.equal(writes,0);
+});
+
+test('disabled and foreign tenant roles grant no page or API access',async()=>{
+ const f=supportFixture();await f.start({userId:'staff-1'});
+ assert.equal(f.authz.allowsTenantPage(await f.authz.readTenantPageAccess('tenant-1'),'orders.view'),true);
+ f.users[1].tenantRole.isActive=false;
+ assert.equal(f.authz.allowsTenantPage(await f.authz.readTenantPageAccess('tenant-1'),'orders.view'),false);
+ await assert.rejects(()=>f.authz.requirePermission('tenant-1','orders.view'),e=>e.status===403);
+ f.users[1].tenantRole.isActive=true;f.users[1].tenantRole.organizationId='tenant-2';
+ await assert.rejects(()=>f.authz.requirePermission('tenant-1','orders.view'),e=>e.status===403);
+ assert.equal(await f.authz.readTenantPageAccess('tenant-2'),null);
+});
+test('direct orders page refuses reads before querying protected records',async()=>{
+ const page=load('app/dashboard/orders/page.tsx',{
+  '@/lib/tenant':{requireCurrentOrganization:async()=>({id:'tenant-1'})},
+  '@/lib/authz':{readTenantPageAccess:async()=>({owner:false,permissions:[]}),allowsTenantPage:()=>false},
+  '@/lib/prisma':{prisma:new Proxy({},{get(){throw Error('protected data accessed')}})},
+ });
+ const html=require('react-dom/server').renderToStaticMarkup(await page.default({searchParams:{}}));
+ assert.match(html,/Access restricted/);
+});
+test('limited home workspace does not query payment, customer or inventory records',async()=>{
+ const page=load('app/dashboard/page.tsx',{
+  '@/lib/tenant':{requireCurrentOrganization:async()=>({id:'tenant-1',name:'Training business',timezone:'America/New_York',contactEmail:null})},
+  '@/lib/authz':{readTenantPageAccess:async()=>({owner:false,permissions:[]}),allowsTenantPage:()=>false},
+  '@/lib/weather':{getOrganizationWeather:async()=>null},
+  '@/lib/prisma':{prisma:new Proxy({},{get(){throw Error('protected home data accessed')}})},
+  './HomeCalendar':{__esModule:true,default:()=>null},'./HomeTasks':{__esModule:true,default:()=>null},'./HomeWeather':{__esModule:true,default:()=>null},'./HomeScreen':{__esModule:true,default:()=>null},'./HomeMeetings':{__esModule:true,default:()=>null},'./HomeTools':{__esModule:true,default:()=>null},'./TenantSetupEntry':{__esModule:true,default:()=>null},'./BestSellersChart':{__esModule:true,default:()=>null},'./MonthlyPaymentsChart':{__esModule:true,default:()=>null},
+ });
+ const html=require('react-dom/server').renderToStaticMarkup(await page.default({searchParams:{}}));assert.match(html,/staff-home-scope/);assert.doesNotMatch(html,/Collected Today|Monthly Payments Received|Inventory Count/);
 });

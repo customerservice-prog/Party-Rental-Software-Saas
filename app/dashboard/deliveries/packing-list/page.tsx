@@ -1,3 +1,5 @@
+import {readTenantPageAccess,allowsTenantPage} from "@/lib/authz";
+import TenantPageDenied from "../../components/TenantPageDenied";
 import { requireCurrentOrganization } from "@/lib/tenant";
 import { prisma } from "@/lib/prisma";
 import { createElement as h } from "react";
@@ -23,6 +25,7 @@ export default async function PackingListPage({
   const searchParams = await searchParamsPromise;
 
   const organization = await requireCurrentOrganization();
+  if(!allowsTenantPage(await readTenantPageAccess(organization.id),"drivers.view"))return <TenantPageDenied/>;
 
   const dateParam = searchParams?.date;
   let start: Date | null = null;
