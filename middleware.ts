@@ -7,9 +7,17 @@ const ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "localhost:3000";
 
 // Paths that are platform-level (not tenant storefronts), e.g. marketing site,
 // tenant signup, and the platform super-admin area.
+// Extra hosts that also serve the platform site (comma-separated), e.g. the
+// original Railway address kept working while the permanent domain goes live.
+// Without this, any host outside ROOT_DOMAIN is treated as a tenant custom domain.
+const PLATFORM_HOST_ALIASES = (process.env.PLATFORM_HOST_ALIASES || "")
+  .split(",")
+  .map((host) => host.trim().toLowerCase())
+  .filter(Boolean);
 const PLATFORM_ONLY_HOSTS = new Set([
   ROOT_DOMAIN,
   `www.${ROOT_DOMAIN}`,
+  ...PLATFORM_HOST_ALIASES,
 ]);
 
 // Paths that stay platform-level even when a tenant_slug cookie is present.
@@ -30,7 +38,7 @@ function isPlatformOnlyPath(pathname: string) {
 }
 
 export function middleware(req: NextRequest) {
-  const host = req.headers.get("host") || "";
+  const host = (req.headers.get("host") || "").toLowerCase();
   const isPlatformHost = PLATFORM_ONLY_HOSTS.has(host);
   const url = req.nextUrl.clone();
   const pathname = url.pathname;
