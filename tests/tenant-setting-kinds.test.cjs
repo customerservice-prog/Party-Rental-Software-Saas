@@ -1,0 +1,25 @@
+const assert=require('node:assert/strict');const {test}=require('node:test');const fs=require('node:fs');const path=require('node:path');const vm=require('node:vm');const ts=require('typescript');
+const root=path.resolve(__dirname,'..');const src=ts.transpileModule(fs.readFileSync(path.join(root,'lib/tenantSettingKinds.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+const m={exports:{}};vm.runInThisContext('(function(module,exports){'+src+'\n})')(m,m.exports);const k=m.exports;
+test('settings values are validated per field and unknown fields are dropped',()=>{
+  const fees=k.settingKind('special-request-fees');
+  assert.deepEqual(k.cleanSettingRecord(fees,{name:'  Stairs   carry ',data:{amount:'25.555',evil:'x'}}),{name:'Stairs carry',data:{amount:25.56},isActive:true});
+  assert.match(k.cleanSettingRecord(fees,{name:'Stairs',data:{}}).error,/Amount/);
+  assert.match(k.cleanSettingRecord(fees,{name:'',data:{amount:1}}).error,/fee name/);
+  assert.match(k.cleanSettingRecord(fees,{name:'x',data:{amount:-1}}).error,/between/);
+  const tiers=k.settingKind('pricing-tiers');
+  assert.match(k.cleanSettingRecord(tiers,{name:'Weekend',data:{minDays:3,maxDays:2,percent:150}}).error,/To day/);
+  assert.match(k.cleanSettingRecord(tiers,{name:'Weekend',data:{minDays:1.5,percent:150}}).error,/whole number/);
+  const docs=k.settingKind('general-documents');
+  assert.match(k.cleanSettingRecord(docs,{name:'Safety',data:{fileUrl:'javascript:alert(1)'}}).error,/https/);
+  assert.equal(k.cleanSettingRecord(docs,{name:'Safety',data:{fileUrl:'https://example.com/a.pdf'}}).data.fileUrl,'https://example.com/a.pdf');
+  const sched=k.settingKind('schedule-profiles');
+  assert.deepEqual(k.cleanSettingRecord(sched,{name:'Summer',data:{daysOfWeek:['Sun','Mon']}}).data.daysOfWeek,['Mon','Sun']);
+  assert.match(k.cleanSettingRecord(sched,{name:'Summer',data:{daysOfWeek:['Funday']}}).error,/valid days/);
+  const adj=k.settingKind('adjustments');
+  assert.match(k.cleanSettingRecord(adj,{name:'Promo',data:{type:'Percent',value:150}}).error,/100%/);
+  assert.match(k.cleanSettingRecord(adj,{name:'Promo',data:{type:'Bogus',value:1}}).error,/valid type/);
+  const sharing=k.settingKind('product-sharing');
+  assert.equal(k.cleanSettingRecord(sharing,{data:{shareAcrossLocations:true}}).name,'Product Sharing');
+  assert.equal(k.settingKind('__proto__'),null);assert.equal(k.settingKind('constructor'),null);
+});
