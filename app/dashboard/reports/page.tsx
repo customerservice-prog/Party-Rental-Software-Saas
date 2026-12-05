@@ -1,7 +1,8 @@
 import Link from "next/link";
 import {requireCurrentOrganization} from "@/lib/tenant";
 import {prisma} from "@/lib/prisma";
-import {requirePermission} from "@/lib/authz";
+import {requirePermission,readTenantPageAccess,allowsTenantPage} from "@/lib/authz";
+import {dashboardDates} from "@/lib/dashboardDates";
 import ReportLibrary,{type TenantReportLink} from "./ReportLibrary";
 import ReportSearch from "./ReportSearch";
 
@@ -11,24 +12,29 @@ export default async function ReportsPage(){
   const organization=await requireCurrentOrganization();
   await requirePermission(organization.id,"reports.view");
 
-  const now=new Date();
-  const startOfMonth=new Date(now.getFullYear(),now.getMonth(),1);
-  const sevenDays=new Date(now.getTime()+7*86400000);
-  const [monthOrders,monthCollected,allOpen,newCustomers,upcoming7,inventoryCount]=await Promise.all([
-    prisma.order.aggregate({where:{organizationId:organization.id,createdAt:{gte:startOfMonth},status:{notIn:["cancelled","canceled"]}},_sum:{totalAmount:true},_count:{_all:true}}),
-    prisma.payment.aggregate({where:{organizationId:organization.id,createdAt:{gte:startOfMonth},type:"payment"},_sum:{amount:true}}),
-    prisma.order.findMany({where:{organizationId:organization.id,status:{notIn:["cancelled","canceled"]}},select:{id:true,totalAmount:true,amountPaid:true}}),
+  const access=await readTenantPageAccess(organization.id);
+  const canOrders=allowsTenantPage(access,"orders.view"),canCustomers=allowsTenantPage(access,"customers.view");
+  const now=new Date(),dates=dashboardDates(now,organization.timezone);
+  const startOfMonth=dates.monthStart,sevenDays=dates.weekEnd;
+  const bookedStatuses=["active","confirmed","completed"];
+  const [monthOrders,monthPayments,allOpen,newCustomers,upcoming7,inventoryCount,statusGroups,fulfillmentGroups]=await Promise.all([
+    prisma.order.aggregate({where:{organizationId:organization.id,createdAt:{gte:startOfMonth},status:{in:bookedStatuses}},_sum:{totalAmount:true},_count:{_all:true}}),
+    prisma.payment.groupBy({by:["type"],where:{organizationId:organization.id,createdAt:{gte:startOfMonth,lte:now},type:{in:["payment","refund"]}},_sum:{amount:true}}),
+    prisma.order.findMany({where:{organizationId:organization.id,status:{in:bookedStatuses},amountPaid:{lt:prisma.order.fields.totalAmount}},select:{id:true,totalAmount:true,amountPaid:true,orderNumber:true,eventDate:true,customer:{select:{firstName:true,lastName:true}}}}),
     prisma.customer.count({where:{organizationId:organization.id,createdAt:{gte:startOfMonth}}}),
-    prisma.order.count({where:{organizationId:organization.id,eventDate:{gte:now,lte:sevenDays},status:{notIn:["cancelled","canceled"]}}}),
+    prisma.order.count({where:{organizationId:organization.id,eventDate:{gte:dates.today,lt:sevenDays},status:{in:["active","confirmed"]}}}),
     prisma.item.count({where:{organizationId:organization.id}}),
+    prisma.order.groupBy({by:["status"],where:{organizationId:organization.id},_count:{_all:true},orderBy:{status:"asc"}}),
+    prisma.order.groupBy({by:["deliveryType"],where:{organizationId:organization.id,status:{in:bookedStatuses}},_count:{_all:true},orderBy:{deliveryType:"asc"}}),
   ]);
 
-  const outstanding=allOpen.reduce((sum,order)=>sum+Math.max(0,order.totalAmount-order.amountPaid),0);
-  const outstandingCount=allOpen.filter(order=>order.totalAmount-order.amountPaid>0.009).length;
+  const balances=allOpen.map(order=>({...order,balance:Math.max(0,order.totalAmount-order.amountPaid)})).filter(order=>order.balance>0.009).sort((a,b)=>b.balance-a.balance||a.orderNumber.localeCompare(b.orderNumber));
+  const outstanding=balances.reduce((sum,order)=>sum+order.balance,0),outstandingCount=balances.length;
+  const netReceived=monthPayments.reduce((sum,row)=>sum+(row.type==="refund"?-1:1)*(row._sum.amount||0),0);
   const from=startOfMonth.toISOString().slice(0,10),to=now.toISOString().slice(0,10);
 
   const quick:TenantReportLink[]=[
-    {title:"Outstanding Balances",description:"Open balances still owed on active orders.",category:"Sales & Revenue",href:"/dashboard/reports/overview?tab=overview",icon:"💰"},
+    {title:"Outstanding Balances",description:"Open balances still owed on active orders.",category:"Sales & Revenue",href:"/dashboard/reports/overview?tab=payments#receivables",icon:"💰"},
     {title:"Sales Overview",description:"Booked sales, collection and monthly trend.",category:"Sales & Revenue",href:"/dashboard/reports/overview?tab=sales",icon:"📈"},
     {title:"Payments",description:"Recent payments, methods, tips and refunds.",category:"Payments & Accounting",href:"/dashboard/reports/overview?tab=payments",icon:"💳"},
     {title:"Orders",description:"Open the complete order directory.",category:"Orders & Bookings",href:"/dashboard/orders",icon:"📦"},
@@ -63,9 +69,9 @@ export default async function ReportsPage(){
     <ReportSearch reports={library}/>
 
     <section className="mb-8 grid grid-cols-2 gap-3 md:grid-cols-5">
-      <div className="friendly-admin-kpi"><small>Revenue this month</small><strong>{money(monthOrders._sum.totalAmount||0)}</strong></div>
-      <div className="friendly-admin-kpi"><small>Collected this month</small><strong>{money(monthCollected._sum.amount||0)}</strong></div>
-      <div className="friendly-admin-kpi"><small>Outstanding</small><strong>{money(outstanding)}</strong><span className="mt-1 block text-[9px] text-slate-400">{outstandingCount} orders</span></div>
+      <div className="friendly-admin-kpi"><small>Booked sales this month</small><strong>{money(monthOrders._sum.totalAmount||0)}</strong></div>
+      <div className="friendly-admin-kpi"><small>Payments less refunds this month</small><strong>{money(netReceived)}</strong></div>
+      <div className="friendly-admin-kpi"><small>Outstanding balances</small><strong>{money(outstanding)}</strong><span className="mt-1 block text-[9px] text-slate-400">{outstandingCount} orders</span></div>
       <div className="friendly-admin-kpi"><small>Upcoming 7 days</small><strong>{upcoming7}</strong></div>
       <div className="friendly-admin-kpi"><small>New customers this month</small><strong>{newCustomers}</strong><span className="mt-1 block text-[9px] text-slate-400">{inventoryCount} inventory items</span></div>
     </section>
@@ -80,6 +86,10 @@ export default async function ReportsPage(){
       </div>
     </section>
 
+    <div className="mb-8 grid min-w-0 gap-4 lg:grid-cols-2">
+      <section className="friendly-admin-card !mb-0"><h2 className="mb-3 text-sm font-bold">Order Summary</h2><div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">{statusGroups.map(row=><div key={row.status} className="flex min-w-0 items-center justify-between gap-2"><span className="capitalize text-slate-500 break-words">{row.status.replaceAll("_"," ")}</span><b>{row._count._all}</b></div>)}</div>{!statusGroups.length&&<p className="text-sm text-slate-500">No orders yet.</p>}<div className="mt-3 flex flex-wrap gap-4 border-t pt-3 text-xs text-slate-500">{fulfillmentGroups.map(row=><span key={row.deliveryType} className="capitalize">{row.deliveryType==="pickup"?"Customer pickup":row.deliveryType}: <b>{row._count._all}</b></span>)}</div>{canOrders&&<Link href="/dashboard/orders" className="mt-3 inline-block text-xs font-bold text-green-800 hover:underline">View all orders →</Link>}</section>
+      <section className="friendly-admin-card !mb-0"><div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="text-sm font-bold">Outstanding Balances</h2><span className="text-xs text-slate-500">{outstandingCount} orders · {money(outstanding)}</span></div>{canOrders?<div className="divide-y">{balances.slice(0,5).map(order=><div key={order.id} className="flex items-center justify-between gap-3 py-2"><div className="min-w-0 break-words"><Link href={"/dashboard/orders/"+order.id} className="text-sm font-semibold text-[#1a6fd4] hover:underline">#{order.orderNumber}{canCustomers?" · "+order.customer.firstName+" "+order.customer.lastName:""}</Link><div className="text-xs text-slate-500">{order.eventDate.toLocaleDateString("en-US",{timeZone:"UTC"})}</div></div><b className="shrink-0 text-sm text-amber-700">{money(order.balance)}</b></div>)}{!balances.length&&<p className="py-3 text-sm text-slate-500">No outstanding booked balances.</p>}</div>:<p className="py-3 text-sm text-slate-500">Individual orders require order-view permission.</p>}{canOrders&&<Link href="/dashboard/reports/overview?tab=payments#receivables" className="mt-3 inline-block text-xs font-bold text-green-800 hover:underline">View all {outstandingCount} balances →</Link>}</section>
+    </div>
     <section>
       <h2 className="mb-3 text-base font-bold text-slate-900">Report Library</h2>
       <ReportLibrary reports={library} showSearch={false}/>
