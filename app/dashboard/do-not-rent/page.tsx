@@ -105,7 +105,7 @@ export default function DoNotRentManager(){
    <div className="friendly-admin-card-title">New Rental Restriction</div>
    <div className="mb-4">
     <label className="text-xs font-medium text-gray-700">Search existing customer (optional)</label>
-    <input type="search" className="friendly-admin-field mt-1 w-full max-w-lg" placeholder="Search by name, email, or phone..." value={customerSearch} onChange={e=>setCustomerSearch(e.target.value)}/>
+    <input aria-label="Search existing customer" type="search" className="friendly-admin-field mt-1 w-full max-w-lg" placeholder="Search by name, email, or phone..." value={customerSearch} onChange={e=>setCustomerSearch(e.target.value)}/>
     {customerResults.length>0&&<div className="mt-1 max-w-lg overflow-hidden rounded border border-slate-200 bg-white">{customerResults.map(customer=><button key={customer.id} type="button" onClick={()=>pickCustomer(customer)} className="block w-full border-b border-slate-100 px-3 py-2 text-left text-xs hover:bg-slate-50 last:border-0"><b>{customer.firstName} {customer.lastName}</b><span className="ml-2 text-slate-500">{customer.email}{customer.phone?" · "+customer.phone:""}</span></button>)}</div>}
    </div>
    <div className="grid gap-3 md:grid-cols-2">
@@ -113,7 +113,7 @@ export default function DoNotRentManager(){
     <label className="text-xs font-medium text-gray-700">Email<input type="email" className="friendly-admin-field mt-1 w-full" placeholder="jane@example.com" value={form.email} onChange={e=>setForm({...form,email:e.target.value})}/></label>
     <label className="text-xs font-medium text-gray-700">Phone<input className="friendly-admin-field mt-1 w-full" placeholder="(555) 555-5555" value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})}/></label>
     <label className="text-xs font-medium text-gray-700">Address<input className="friendly-admin-field mt-1 w-full" placeholder="123 Main St, City, State ZIP" value={form.address} onChange={e=>setForm({...form,address:e.target.value})}/></label>
-    <label className="text-xs font-medium text-gray-700">Reason category<select className="friendly-admin-field mt-1 w-full" value={reasonCategory} onChange={e=>setReasonCategory(e.target.value)}>{REASON_CATEGORIES.map(reason=><option key={reason}>{reason}</option>)}</select></label>
+    <label className="text-xs font-medium text-gray-700">Reason category<select aria-label="Reason category" className="friendly-admin-field mt-1 w-full" value={reasonCategory} onChange={e=>setReasonCategory(e.target.value)}>{REASON_CATEGORIES.map(reason=><option key={reason}>{reason}</option>)}</select></label>
     <label className="text-xs font-medium text-gray-700">Internal notes<input className="friendly-admin-field mt-1 w-full" placeholder="Details for staff reviewing this restriction..." value={form.reason} onChange={e=>setForm({...form,reason:e.target.value})}/></label>
    </div>
    <div className="mt-4 flex gap-2"><button className="friendly-admin-primary" disabled={busy} type="submit">Create Restriction</button><button type="button" onClick={()=>setShowAdd(false)} className="friendly-admin-secondary">Cancel</button></div>
@@ -122,7 +122,7 @@ export default function DoNotRentManager(){
   <form onSubmit={handleSearch} className="friendly-admin-card accent-blue">
    <div className="friendly-admin-filters">
     <label className="min-w-[240px] flex-1"><span>Search</span><input className="w-full" placeholder="Search by name, email, phone, or address..." value={query} onChange={e=>setQuery(e.target.value)}/></label>
-    <label><span>Status</span><select value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}><option value="active">Active</option><option value="inactive">Inactive</option><option value="">All</option></select></label>
+    <label><span>Status</span><select aria-label="Status" value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}><option value="active">Active</option><option value="inactive">Inactive</option><option value="">All</option></select></label>
     <button type="submit" className="friendly-admin-secondary">Search</button>
     {query&&<button type="button" className="friendly-admin-secondary" onClick={()=>{setQuery("");void loadRestrictions("",statusFilter);}}>Clear</button>}
    </div>
