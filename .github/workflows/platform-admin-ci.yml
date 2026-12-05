@@ -100,6 +100,8 @@ jobs:
         run: node scripts/walk-in-pricing-browser-qa.cjs
       - name: Support Center end to end (tenant request, isolation, internal notes, reply, rating)
         run: node scripts/support-center-browser-qa.cjs
+      - name: RentSketch locked workspace authorization and owner navigation
+        run: node scripts/rentsketch-setup-browser-qa.cjs
       - name: Disposable database backup and restore drill
         run: bash scripts/restore-drill.sh
       - name: Preserve validation evidence
