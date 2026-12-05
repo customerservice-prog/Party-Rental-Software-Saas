@@ -8,7 +8,7 @@ export default function TenantAccountNav({id,role,active}:{id:string;role:Platfo
  {key:"account",label:"Account & plan",detail:"Status, trial, subscription",href:tenant,permissionPath:tenant,icon:"box"},
  {key:"support",label:"Users & support",detail:"Access, setup, notes",href:tenant+"/support",permissionPath:tenant+"/support",icon:"users"},
  {key:"billing",label:"Billing & invoices",detail:"Stripe subscription evidence",href:"/admin/billing/"+encodeURIComponent(id),permissionPath:"/admin/billing",icon:"wallet"},
- {key:"features",label:"Feature rollout",detail:"Manage feature targeting",href:"/admin/feature-flags",permissionPath:"/admin/feature-flags",icon:"settings"},
+ {key:"features",label:"Feature access",detail:"Direct tenant feature grants",href:tenant+"/features",permissionPath:"/admin/feature-flags",icon:"settings"},
  {key:"data",label:"Data & exports",detail:"This company's data",href:"/admin/data?org="+encodeURIComponent(id),permissionPath:"/admin/data",icon:"orders"},
  {key:"audit",label:"Audit history",detail:"Changes for this company",href:"/admin/audit-log?org="+encodeURIComponent(id),permissionPath:"/admin/audit-log",icon:"shield"},
  ];
