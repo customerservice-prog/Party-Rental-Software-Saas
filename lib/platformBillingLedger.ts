@@ -4,6 +4,10 @@ import {prisma} from '@/lib/prisma';
 import {stripe} from '@/lib/stripe';
 import {recurringRunRate,type RevenueSubscription} from '@/lib/recurringRevenue';
 import {knownPlanCode} from '@/lib/adminReadiness';
+import {stripeKeyMode} from '@/lib/stripeMode';
+// Events and subscriptions count only in the mode of the configured key: a sandbox
+// deployment (sk_test_) processes test events; a live deployment never does.
+const expectLive=()=>stripeKeyMode()!=='test';
 export class BillingReconciliationError extends Error{constructor(public code:string){super(code);}}
 export function subscriptionIdFromEvent(event:{type:string;data:{object:any}}):string|null{
  const object=event.data.object;
@@ -36,8 +40,8 @@ export async function reconcileTenantBilling(organizationId:string,options:{subs
   if(!previous||previous.subscriptionId!==sub.id||previous.status!==sub.status||previous.netMonthlyCents!==rate.netMonthlyCents||previous.currency!==rate.currency||previous.liveMode!==sub.livemode){
    await tx.$executeRawUnsafe(`INSERT INTO "PlatformBillingHistory" ("id","organizationId","subscriptionId","status","liveMode","currency","netMonthlyCents") VALUES ($1,$2,$3,$4,$5,$6,$7)`,randomUUID(),organizationId,sub.id,sub.status,sub.livemode,rate.currency,rate.netMonthlyCents);
   }
-  // Test events and manual inspections never activate a production tenant.
-  if(options.applyEntitlements&&sub.livemode){
+  // Test events never activate a live deployment's tenant; sandbox deployments use test data only.
+  if(options.applyEntitlements&&sub.livemode===expectLive()){
    const plan=recognizedPlan(sub.items.data[0]?.price.lookup_key);
    const interval=sub.items.data[0]?.price.recurring?.interval;
    await tx.platformSubscription.update({where:{organizationId},data:{stripeSubId:sub.id,stripeCustomerId:customerId(sub.customer),status:sub.status,currentPeriodEnd:periodEnd,...(interval==='year'?{billingInterval:'annual'}:interval==='month'?{billingInterval:'monthly'}:{}),...(plan?{planTier:plan}:{}),pastDueSince:sub.status==='past_due'?local.pastDueSince||new Date():null}});
@@ -49,7 +53,7 @@ export async function reconcileTenantBilling(organizationId:string,options:{subs
 export async function acceptBillingEvent(event:Stripe.Event){
  const id=subscriptionIdFromEvent(event),object=event.data.object as any;
  await prisma.$executeRawUnsafe(`INSERT INTO "PlatformWebhookReceipt" ("eventId","eventType","subscriptionId","liveMode","providerCreatedAt") VALUES ($1,$2,$3,$4,$5) ON CONFLICT ("eventId") DO NOTHING`,event.id,event.type,id,event.livemode,new Date(event.created*1000));
- if(!event.livemode||!id){await prisma.$executeRawUnsafe(`UPDATE "PlatformWebhookReceipt" SET "state"='ignored',"processedAt"=CURRENT_TIMESTAMP,"errorCode"=$2 WHERE "eventId"=$1 AND "state"='received'`,event.id,event.livemode?'not_a_subscription_event':'test_mode');return {ignored:true};}
+ if(event.livemode!==expectLive()||!id){await prisma.$executeRawUnsafe(`UPDATE "PlatformWebhookReceipt" SET "state"='ignored',"processedAt"=CURRENT_TIMESTAMP,"errorCode"=$2 WHERE "eventId"=$1 AND "state"='received'`,event.id,event.livemode!==expectLive()?(event.livemode?'live_event_on_test_deployment':'test_mode'):'not_a_subscription_event');return {ignored:true};}
  const incomingCustomer=typeof object.customer==='string'?object.customer:object.customer?.id;
  const local=await prisma.platformSubscription.findFirst({where:{organization:{slug:{not:'_platform_internal'}},OR:[{stripeSubId:id},...(incomingCustomer?[{stripeCustomerId:incomingCustomer}]:[])]},select:{organizationId:true,stripeSubId:true}});
  let organizationId=local?.organizationId;
@@ -64,7 +68,7 @@ export async function acceptBillingEvent(event:Stripe.Event){
  return reconcileBillingReceipt(event.id);
 }
 export async function reconcileBillingReceipt(eventId:string){
- const claimed=await prisma.$queryRawUnsafe<Array<{organizationId:string;subscriptionId:string}>>(`UPDATE "PlatformWebhookReceipt" SET "state"='processing',"attempts"="attempts"+1,"processedAt"=CURRENT_TIMESTAMP,"errorCode"=NULL WHERE "eventId"=$1 AND "liveMode"=true AND "organizationId" IS NOT NULL AND ("state" IN ('received','failed') OR ("state"='processing' AND "processedAt" < CURRENT_TIMESTAMP-INTERVAL '15 minutes')) RETURNING "organizationId","subscriptionId"`,eventId);
+ const claimed=await prisma.$queryRawUnsafe<Array<{organizationId:string;subscriptionId:string}>>(`UPDATE "PlatformWebhookReceipt" SET "state"='processing',"attempts"="attempts"+1,"processedAt"=CURRENT_TIMESTAMP,"errorCode"=NULL WHERE "eventId"=$1 AND "liveMode"=$2 AND "organizationId" IS NOT NULL AND ("state" IN ('received','failed') OR ("state"='processing' AND "processedAt" < CURRENT_TIMESTAMP-INTERVAL '15 minutes')) RETURNING "organizationId","subscriptionId"`,eventId,expectLive());
  if(!claimed.length){
   const rows=await prisma.$queryRawUnsafe<Array<{state:string}>>(`SELECT "state" FROM "PlatformWebhookReceipt" WHERE "eventId"=$1`,eventId);
   if(rows[0]?.state==='processing')throw new BillingReconciliationError('already_processing');

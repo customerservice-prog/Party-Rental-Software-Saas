@@ -1,57 +1,53 @@
 import type Stripe from "stripe";
 import { stripe } from "./stripe";
-import { getPlatformSetting } from "./platformControl";
+import { prisma } from "./prisma";
+import { applicationFeeCents, stripeKeyMode } from "./merchantPayments";
 
 // Rental payments belong to the rental company. A charge is only ever created
-// for a tenant's own connected Stripe account that Stripe reports as able to
-// accept card payments; otherwise no Stripe session is created at all, so a
-// customer's rental money can never settle in Party Rental CRM's own account
-// (which only holds platform subscription revenue).
+// as a DIRECT charge on the tenant's own Party Rental CRM Payments merchant
+// account, after Stripe reports it can accept cards and only while Party
+// Rental CRM has not paused it. Otherwise no Stripe session is created at all,
+// so a customer's rental money can never settle in Party Rental CRM's own
+// account (which only holds platform subscription revenue and earned fees).
 
-export const TENANT_FEE_SETTING = "tenant_payment_fee_percent";
-export const DEFAULT_TENANT_FEE_PERCENT = 3;
-export const MAX_TENANT_FEE_PERCENT = 10;
 export const NOT_ACCEPTING_CARDS = "This rental company is not accepting online card payments yet. Please contact them directly to book or pay.";
 
 export type TenantPaymentAccount =
-  | { ok: true; accountId: string }
-  | { ok: false; reason: "not_connected" | "invalid_account" | "onboarding_incomplete" | "provider_unavailable" };
+  | { ok: true; accountId: string; feeBasisPoints: number; feeFixedCents: number }
+  | { ok: false; reason: "not_connected" | "invalid_account" | "onboarding_incomplete" | "provider_unavailable" | "paused" | "fee_not_accepted" };
 
 export function validConnectedAccountId(value: string | null | undefined): value is string {
   return typeof value === "string" && /^acct_[A-Za-z0-9]+$/.test(value);
 }
 
+type MerchantRow = { stripeAccountId: string | null; pausedAt: Date | null; feeBasisPoints: number | null; feeFixedCents: number | null; termsAcceptedAt: Date | null } | null;
 type AccountReader = (id: string) => Promise<Pick<Stripe.Account, "id" | "charges_enabled">>;
 const readAccount: AccountReader = (id) => stripe.accounts.retrieve(id, {}, { timeout: 8000, maxNetworkRetries: 1 });
+const readMerchant = (organizationId: string): Promise<MerchantRow> => prisma.merchantAccount.findUnique({ where: { organizationId }, select: { stripeAccountId: true, pausedAt: true, feeBasisPoints: true, feeFixedCents: true, termsAcceptedAt: true } });
 
-export async function tenantPaymentAccount(stripeAccountId: string | null | undefined, read: AccountReader = readAccount): Promise<TenantPaymentAccount> {
-  if (!stripeAccountId) return { ok: false, reason: "not_connected" };
-  if (!validConnectedAccountId(stripeAccountId)) return { ok: false, reason: "invalid_account" };
-  if (!process.env.STRIPE_SECRET_KEY) return { ok: false, reason: "provider_unavailable" };
+export async function tenantPaymentAccount(organizationId: string, deps: { read?: AccountReader; merchant?: (id: string) => Promise<MerchantRow> } = {}): Promise<TenantPaymentAccount> {
+  const merchant = await (deps.merchant || readMerchant)(organizationId).catch(() => null);
+  if (!merchant?.stripeAccountId) return { ok: false, reason: "not_connected" };
+  if (!validConnectedAccountId(merchant.stripeAccountId)) return { ok: false, reason: "invalid_account" };
+  if (merchant.pausedAt) return { ok: false, reason: "paused" };
+  if (!merchant.termsAcceptedAt || merchant.feeBasisPoints === null || merchant.feeFixedCents === null) return { ok: false, reason: "fee_not_accepted" };
+  if (!stripeKeyMode()) return { ok: false, reason: "provider_unavailable" };
   try {
-    const account = await read(stripeAccountId);
-    if (account.id !== stripeAccountId) return { ok: false, reason: "invalid_account" };
-    return account.charges_enabled ? { ok: true, accountId: stripeAccountId } : { ok: false, reason: "onboarding_incomplete" };
+    const account = await (deps.read || readAccount)(merchant.stripeAccountId);
+    if (account.id !== merchant.stripeAccountId) return { ok: false, reason: "invalid_account" };
+    if (!account.charges_enabled) return { ok: false, reason: "onboarding_incomplete" };
+    return { ok: true, accountId: merchant.stripeAccountId, feeBasisPoints: merchant.feeBasisPoints, feeFixedCents: merchant.feeFixedCents };
   } catch {
     return { ok: false, reason: "provider_unavailable" };
   }
 }
 
-export function clampFeePercent(value: unknown) {
-  const n = typeof value === "number" ? value : Number(value);
-  if (!Number.isFinite(n) || n < 0) return DEFAULT_TENANT_FEE_PERCENT;
-  return Math.min(MAX_TENANT_FEE_PERCENT, Math.round(n * 100) / 100);
-}
-
-export async function tenantFeePercent() {
-  return clampFeePercent(await getPlatformSetting<unknown>(TENANT_FEE_SETTING, DEFAULT_TENANT_FEE_PERCENT).catch(() => DEFAULT_TENANT_FEE_PERCENT));
-}
-
-// Destination charge settled by the rental company: on_behalf_of makes the
-// connected account the merchant of record (its name on the customer's card
-// statement, its country and payouts); transfer_data sends the funds to it.
-export function tenantChargeData(accountId: string, amountCents: number, feePercent: number): Stripe.Checkout.SessionCreateParams.PaymentIntentData {
-  if (!validConnectedAccountId(accountId)) throw new Error("A connected account is required for rental payments.");
-  const fee = Math.min(amountCents, Math.max(0, Math.round(amountCents * clampFeePercent(feePercent) / 100)));
-  return { on_behalf_of: accountId, transfer_data: { destination: accountId }, ...(fee > 0 ? { application_fee_amount: fee } : {}) };
+// Direct charge on the merchant account: the rental company is the merchant
+// of record (its name on the card statement), Stripe fees come from its
+// account, and the platform's accepted transaction fee is the application fee.
+export function tenantDirectCharge(account: { accountId: string; feeBasisPoints: number; feeFixedCents: number }, amountCents: number, metadata: Record<string, string>) {
+  if (!validConnectedAccountId(account.accountId)) throw new Error("A merchant account is required for rental payments.");
+  const fee = applicationFeeCents(amountCents, account.feeBasisPoints, account.feeFixedCents);
+  const paymentIntentData: Stripe.Checkout.SessionCreateParams.PaymentIntentData = { ...(fee > 0 ? { application_fee_amount: fee } : {}), metadata: { ...metadata, applicationFeeCents: String(fee) } };
+  return { paymentIntentData, applicationFeeCents: fee, requestOptions: { stripeAccount: account.accountId } as Stripe.RequestOptions };
 }
