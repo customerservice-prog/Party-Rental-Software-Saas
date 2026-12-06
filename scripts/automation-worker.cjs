@@ -5,7 +5,7 @@ const {PrismaClient}=require('@prisma/client'),{randomUUID}=require('node:crypto
 const {runBookingBatch}=require('../lib/automationEngine.cjs');
 // Only allowlisted static stages and database error codes reach logs/history.
 // Raw messages, SQL, stack traces, connection strings and tenant data stay private.
-const stages=new Set(['record_start','recover_interrupted','select_tenants','record_finish','disconnect']);
+const stages=new Set(['configure_database','record_start','recover_interrupted','select_tenants','record_finish','disconnect']);
 const prismaCodes=new Set(['P1000','P1001','P1002','P1003','P1008','P1010','P1011','P1012','P1013','P1017','P2021','P2022','P2024','P2028','P2034','P2010']);
 const sqlCodes=new Set(['08001','08003','08006','28P01','3D000','3F000','42501','42P01','42703','40001','40P01','53300','57014']);
 function failureDetails(stage,error){
@@ -37,5 +37,29 @@ async function tick(db,{send,now=()=>Date.now()}={}){
   throw new SchedulerFailure(details);
  }
 }
-module.exports={tick,failureDetails,SchedulerFailure};
-if(require.main===module){const db=new PrismaClient();const watchdog=setTimeout(()=>{console.error('Scheduler exceeded its bounded runtime; unfinished sends require review.');process.exit(1);},230000);tick(db).then(result=>console.log('Scheduled booking automation:',JSON.stringify(result))).catch(error=>{console.error('Scheduled booking automation failed:',JSON.stringify(error instanceof SchedulerFailure?error.details:failureDetails('unknown',error)));process.exitCode=1;}).finally(async()=>{clearTimeout(watchdog);try{await db.$disconnect();}catch(error){console.error('Scheduler disconnect failed:',JSON.stringify(failureDetails('disconnect',error)));process.exitCode=1;}});}
+// A missing connection setting is a distinct deployment failure, not a failed SQL query.
+// Never print or copy a connection string. This does not change tenant sending policy.
+function requireDatabaseConfiguration(env){
+ if(typeof env.DATABASE_URL!=='string'||!env.DATABASE_URL.trim()){
+  throw new SchedulerFailure({error:'scheduler_failed',stage:'configure_database',configurationCode:'database_url_missing'});
+ }
+}
+module.exports={tick,failureDetails,SchedulerFailure,requireDatabaseConfiguration};
+if(require.main===module){
+ let db;
+ const watchdog=setTimeout(()=>{console.error('Scheduler exceeded its bounded runtime; unfinished sends require review.');process.exit(1);},230000);
+ (async()=>{
+  try{
+   db=new PrismaClient();
+   requireDatabaseConfiguration(process.env);
+   const result=await tick(db);
+   console.log('Scheduled booking automation:',JSON.stringify(result));
+  }catch(error){
+   console.error('Scheduled booking automation failed:',JSON.stringify(error instanceof SchedulerFailure?error.details:failureDetails(db?'unknown':'configure_database',error)));
+   process.exitCode=1;
+  }finally{
+   // Keep the watchdog active until disconnect completes, too.
+   try{if(db)await db.$disconnect();}catch(error){console.error('Scheduler disconnect failed:',JSON.stringify(failureDetails('disconnect',error)));process.exitCode=1;}finally{clearTimeout(watchdog);}
+  }
+ })();
+}
