@@ -5,8 +5,10 @@ import { prisma } from "@/lib/prisma";
 import { logActivity } from "@/lib/audit";
 
 function escapeCsv(value: string | null | undefined): string {
-  const str = value == null ? "" : String(value);
-  if (/[",\n]/.test(str)) {
+  const raw = value == null ? "" : String(value);
+  // Lead sources may originate from customer imports. Keep them literal in spreadsheets.
+  const str = /^\s*[=+@-]/.test(raw) || /^[\t\r\n]/.test(raw) ? "'" + raw : raw;
+  if (/[",\r\n]/.test(str)) {
     return '"' + str.replace(/"/g, '""') + '"';
   }
   return str;
