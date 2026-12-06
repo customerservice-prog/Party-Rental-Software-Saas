@@ -30,3 +30,14 @@ export function reportingDayRange(from:string|null|undefined,to:string|null|unde
  if(end)result.lt=end;
  return result;
 }
+
+// Format an instant using the same local calendar as reportingDayRange.
+// Avoid host timezone/locale-dependent date strings in CSV exports.
+export function reportingDateKey(date:Date,timeZone:string):string {
+ let fmt:Intl.DateTimeFormat;
+ try{fmt=new Intl.DateTimeFormat("en-US",{timeZone,year:"numeric",month:"2-digit",day:"2-digit"});}
+ catch{fmt=new Intl.DateTimeFormat("en-US",{timeZone:"UTC",year:"numeric",month:"2-digit",day:"2-digit"});}
+ const parts=fmt.formatToParts(date);
+ const part=(name:string)=>parts.find(p=>p.type===name)?.value||"";
+ return part("year").padStart(4,"0")+"-"+part("month")+"-"+part("day");
+}

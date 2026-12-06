@@ -3,20 +3,10 @@ import { requireCurrentOrganization } from "@/lib/tenant";
 import { requireOwnerSession, authzErrorResponse } from "@/lib/authz";
 import { prisma } from "@/lib/prisma";
 import { logActivity } from "@/lib/audit";
-import { customerDirectorySearch } from "@/lib/customerDirectory";
-import { reportingDayRange } from "@/lib/reportingDates";
+import { customerDirectorySearch, customerCsvCell as escapeCsv } from "@/lib/customerDirectory";
+import { reportingDayRange, reportingDateKey } from "@/lib/reportingDates";
 
 type CustomerExportRow = { firstName: string; lastName: string; email: string; phone: string | null; address: string | null; city: string | null; state: string | null; zip: string | null; leadSource: string; createdAt: Date; _count: { orders: number } };
-
-function escapeCsv(value: string | null | undefined): string {
-  const raw = value == null ? "" : String(value);
-  // Prevent spreadsheet formulas in imported customer-controlled text.
-  const str = /^[\s]*[=+@-]/.test(raw)||/^[\t\r\n]/.test(raw) ? "'"+raw : raw;
-  if (/[",\n]/.test(str)) {
-    return '"' + str.replace(/"/g, '""') + '"';
-  }
-  return str;
-}
 
 export async function GET(request: Request) {
   try {
@@ -63,7 +53,7 @@ export async function GET(request: Request) {
         escapeCsv(c.zip),
         escapeCsv(c.leadSource),
         String(c._count.orders),
-        escapeCsv(new Date(c.createdAt).toISOString().slice(0, 10)),
+        escapeCsv(reportingDateKey(c.createdAt, organization.timezone || "America/New_York")),
       ].join(",")
     );
 

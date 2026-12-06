@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),ts=require('typescript');
 const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8'),mod={exports:{}};
 new Function('exports',ts.transpileModule(read('lib/reportingDates.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(mod.exports);
-const {reportingDayStart,nextReportDay,reportingDayRange}=mod.exports;
+const {reportingDayStart,nextReportDay,reportingDayRange,reportingDateKey}=mod.exports;
 test('tenant-local report boundaries account for DST and non-hour offsets',()=>{
  const start=(key,tz)=>reportingDayStart(key,tz).toISOString();
  assert.equal(start('2026-12-01','America/New_York'),'2026-12-01T05:00:00.000Z');
@@ -47,4 +47,12 @@ test('customer date range includes the complete tenant-local day in directory an
  assert.match(csv,/reportingDayRange\(fromParam, toParam, organization\.timezone/);
  assert.match(csv,/requireOwnerSession\(organization.id\)/);
  assert.match(csv,/orders: \{ where: \{ organizationId: organization.id \} \}/);
+});
+
+test('exported joined dates use the same tenant-local calendar as date filters',()=>{
+ assert.equal(reportingDateKey(new Date('2026-12-02T02:00:00Z'),'America/New_York'),'2026-12-01');
+ assert.equal(reportingDateKey(new Date('2026-11-30T20:00:00Z'),'Asia/Kathmandu'),'2026-12-01');
+ assert.equal(reportingDateKey(new Date('2026-12-02T02:00:00Z'),'invalid-zone'),'2026-12-02');
+ const csv=read('app/api/customers/export/route.ts');
+ assert.match(csv,/reportingDateKey\(c\.createdAt, organization\.timezone/);
 });
