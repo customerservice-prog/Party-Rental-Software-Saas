@@ -377,6 +377,9 @@ model Order {
   // customer profile notes and follow-up tasks so office history is not
   // confused with reminders or customer-facing information.
   internalNotes     String?  @db.Text
+  // Snapshots of the optional tenant-defined booking selections, not live links.
+  bookingReference  String?
+  setupSurface      String?
   deliveryDriverId  String?
   deliveryDriver    Driver?  @relation("DeliveryDriver", fields: [deliveryDriverId], references: [id])
   pickupDriverId    String?

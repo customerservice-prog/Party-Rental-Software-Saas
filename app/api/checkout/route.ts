@@ -1,4 +1,5 @@
 import {quoteDelivery} from "@/lib/deliveryZones";
+import { resolveBookingDetails } from "@/lib/orderBookingOptions";
 import { pathTenantBase } from "@/lib/storefrontPaths";
 import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
@@ -48,6 +49,8 @@ export async function POST(request:NextRequest){
   if(rangeEnd&&rangeEnd<rangeStart)return NextResponse.json({error:"The event end date cannot be before the start date"},{status:400});
   const today=new Date();today.setHours(0,0,0,0);if(rangeStart<today)return NextResponse.json({error:"The event date cannot be in the past"},{status:400});
 
+  const bookingDetails=await resolveBookingDetails(prisma,organization.id,body);
+  if(!bookingDetails.ok)return NextResponse.json({error:bookingDetails.error},{status:400});
   const itemIds=lines.map(l=>l.itemId);
   const [itemsRaw,allAddonsRaw,depositRule]=await Promise.all([
     prisma.item.findMany({where:{id:{in:itemIds},organizationId:organization.id,displayToCustomer:true,status:"available"}}),
@@ -85,7 +88,7 @@ export async function POST(request:NextRequest){
       let customer=await tx.customer.findFirst({where:{organizationId:organization.id,email:{equals:email,mode:"insensitive"}}});
       if(!customer)customer=await tx.customer.create({data:{organizationId:organization.id,firstName,lastName,email,phone:phone||null,address:deliveryAddress||null}});
       else customer=await tx.customer.update({where:{id:customer.id},data:{firstName,lastName,phone:phone||customer.phone,address:deliveryAddress||customer.address}});
-      const created=await tx.order.create({data:{organizationId:organization.id,customerId:customer.id,orderNumber:`ORD-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2,6).toUpperCase()}`,eventDate:rangeStart,eventEndDate:rangeEnd,deliveryAddress:deliveryAddress||null,deliveryType,status:"pending",source:"online",deliveryFee,subtotal,taxAmount,totalAmount,items:{create:lines.map(line=>({itemId:line.itemId,quantity:line.quantity,price:currentMap.get(line.itemId)!.cost}))},orderAddons:{create:selectedAddons.map(a=>({addonId:a.id,name:a.name,price:a.price}))}}});
+      const created=await tx.order.create({data:{organizationId:organization.id,customerId:customer.id,orderNumber:`ORD-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2,6).toUpperCase()}`,eventDate:rangeStart,eventEndDate:rangeEnd,deliveryAddress:deliveryAddress||null,deliveryType,status:"pending",source:"online",...bookingDetails.data,deliveryFee,subtotal,taxAmount,totalAmount,items:{create:lines.map(line=>({itemId:line.itemId,quantity:line.quantity,price:currentMap.get(line.itemId)!.cost}))},orderAddons:{create:selectedAddons.map(a=>({addonId:a.id,name:a.name,price:a.price}))}}});
       const forwardedFor=request.headers.get("x-forwarded-for");await tx.contract.create({data:{organizationId:organization.id,orderId:created.id,signedAt:new Date(),signatureName,signatureIp:forwardedFor?.split(",")[0].trim()||null,contractText:organization.contractTerms||DEFAULT_TERMS}});return created;
     },{isolationLevel:"Serializable"});
   }catch(err){if(err instanceof Error&&err.message.startsWith("RESOURCE|")){const[,resourceId,availableRaw]=err.message.split("|"),availableNow=Number(availableRaw);const resource=await prisma.item.findFirst({where:{id:resourceId,organizationId:organization.id},select:{name:true}});const name=resource?.name||"required inventory";return NextResponse.json({error:availableNow>0?`Only ${availableNow} unit(s) of ${name} remain for those dates once all items in this reservation are counted.`:`${name} is fully committed for those dates. Please adjust your cart or choose another date.`},{status:409});}if(err instanceof Error&&err.message==="ITEM_GONE")return NextResponse.json({error:"One or more rentals are no longer available for online booking"},{status:404});if(err instanceof Error&&err.message.startsWith("RESTRICTION|"))return NextResponse.json({error:err.message.slice("RESTRICTION|".length)},{status:409});throw err;}

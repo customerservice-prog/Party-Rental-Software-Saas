@@ -67,6 +67,7 @@ test('unpublished storefront APIs return 404 before reading checkout or coupon r
     const route=load(file,{
       'next/server':{NextResponse:Response},
       '@/lib/tenant':{getCurrentOrganization:async()=>org},
+      '@/lib/orderBookingOptions':{listBookingOptions:async()=>{throw Error('Unpublished storefront options must not be read');}},
       '@/lib/storefrontVisibility':{storefrontHiddenFromPublic:async(o)=>{assert.equal(o.id,org.id);checks++;return true;}},
       '@/lib/prisma':{prisma:new Proxy({},{get(){throw Error('Unpublished tenant data must not be read');}})},
     });
