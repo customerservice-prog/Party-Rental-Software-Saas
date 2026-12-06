@@ -73,3 +73,25 @@ test('the support lookup is support-only, origin-checked, and never stores or re
   assert.match(response, /hasReason: Boolean/);
   assert.match(read('lib/tenantErasure.cjs'), /'BlockedBookingAttempt'/);
 });
+
+test('indexed directory matches use the booking normalizers and distinguish address-only restrictions', () => {
+  const index = dnr.indexDoNotRent([...rows, { id: 'inactive', email: 'inactive@example.test', phone: null, address: null, isActive: false }, { id: 'blank', email: '', phone: '123', address: '' }]);
+  const cases = [
+    [{ phone: '+1 (315) 555-0100' }, ['phone']],
+    [{ email: ' BANNED@example.test ', address: '99 oak rd.' }, ['email','address']],
+    [{ address: '12 main st syracuse ny 13212' }, ['address']],
+    [{ email: 'inactive@example.test' }, []],
+    [{ phone: '123', address: '', email: '' }, []],
+    [{ phone: '315-555-0101', address: '121 Main St Syracuse NY 13212' }, []],
+  ];
+  for (const [input, expected] of cases) assert.deepEqual(index(input), expected);
+  const list = read('app/dashboard/customers/page.tsx');
+  assert.match(list, /where:\{organizationId:org\.id,isActive:true\}/);
+  assert.match(list, /const restrictionFields=indexDoNotRent\(restrictions\)/);
+  assert.match(list, /const fields=restrictionFields\(customer\)/);
+  assert.match(list, /addressRestricted:Boolean\(!emailRestricted&&!phoneRestricted&&addressRestricted\)/);
+  const detail = read('app/dashboard/customers/[id]/page.tsx');
+  assert.match(detail, /where:\{organizationId:organization\.id,isActive:true\}/);
+  assert.match(detail, /matchDoNotRent\(activeRestrictions,customer\)/);
+  assert.match(detail, /include:\{orders:\{where:\{organizationId:organization\.id\}/);
+});

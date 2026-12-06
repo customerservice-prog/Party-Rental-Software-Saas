@@ -8,6 +8,7 @@ import DeleteCustomerButton from "@/app/dashboard/customers/DeleteCustomerButton
 import CustomerNotes from "@/app/dashboard/customers/CustomerNotes";
 import CustomerProfileEditor from "@/app/dashboard/customers/CustomerProfileEditor";
 import CustomerRelationships from "./relationships/CustomerRelationships";
+import {matchDoNotRent} from "@/lib/doNotRent";
 
 const money=(value:number)=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(value);
 
@@ -17,23 +18,15 @@ export default async function CustomerDetailPage({params:paramsPromise}:{params:
   if(!allowsTenantPage(await readTenantPageAccess(organization.id),"customers.view"))return <TenantPageDenied/>;
   const customer=await prisma.customer.findFirst({
     where:{id:params.id,organizationId:organization.id},
-    include:{orders:{orderBy:{createdAt:"desc"}}},
+    include:{orders:{where:{organizationId:organization.id},orderBy:{createdAt:"desc"}}},
   });
   if(!customer)notFound();
 
-  const normalizedPhone=(customer.phone||"").replace(/\D/g,"");
-  const normalizedEmail=customer.email.trim().toLowerCase();
-  const normalizedAddress=(customer.address||"").trim().toLowerCase();
   const[customerMessages,activeRestrictions]=await Promise.all([
     prisma.sentMessage.findMany({where:{organizationId:organization.id,customerId:customer.id},orderBy:{createdAt:"desc"},take:50}),
     prisma.doNotRentRestriction.findMany({where:{organizationId:organization.id,isActive:true},select:{id:true,email:true,phone:true,address:true}}),
   ]);
-  const restriction=activeRestrictions.find(row=>{
-    const email=(row.email||"").trim().toLowerCase();
-    const phone=(row.phone||"").replace(/\D/g,"");
-    const address=(row.address||"").trim().toLowerCase();
-    return Boolean((normalizedEmail&&email===normalizedEmail)||(normalizedPhone&&phone===normalizedPhone)||(normalizedAddress&&address===normalizedAddress));
-  })||null;
+  const restriction=matchDoNotRent(activeRestrictions,customer)?.restriction||null;
 
   const bookedStatuses=new Set(["active","confirmed","completed"]);
   const paidBookingByDate=new Map<string,(typeof customer.orders)[number]>();

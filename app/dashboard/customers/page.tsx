@@ -8,6 +8,7 @@ import CustomerAutoRefresh from "./CustomerAutoRefresh";
 import CustomerImportLink from "./CustomerImportLink";
 import {customerDirectorySearch,customerDirectoryAmounts} from "@/lib/customerDirectory";
 import {reportingDayRange} from "@/lib/reportingDates";
+import {indexDoNotRent} from "@/lib/doNotRent";
 
 const money=(value:number)=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(value);
 const ts=(date:Date|null|undefined)=>date?date.getTime():0;
@@ -42,9 +43,7 @@ export default async function CustomersPage({searchParams:searchParamsPromise}:{
     prisma.doNotRentRestriction.findMany({where:{organizationId:org.id,isActive:true},select:{email:true,phone:true,address:true}}),
   ]);
 
-  const restrictionEmails=new Set(restrictions.map(r=>r.email?.trim().toLowerCase()).filter(Boolean));
-  const restrictionPhones=new Set(restrictions.map(r=>(r.phone||"").replace(/\D/g,"")).filter(Boolean));
-  const restrictionAddresses=new Set(restrictions.map(r=>r.address?.trim().toLowerCase()).filter(Boolean));
+  const restrictionFields=indexDoNotRent(restrictions);
 
   const customers=rows.map(customer=>{
     const nonCanceled=customer.orders.filter(order=>!["canceled","cancelled"].includes(order.status.toLowerCase()));
@@ -70,9 +69,8 @@ export default async function CustomersPage({searchParams:searchParamsPromise}:{
         if(ts(payment.createdAt)>ts(latestAt)){latestAt=payment.createdAt;latestType=payment.type==="refund"?"Refund":"Payment";}
       }
     }
-    const emailRestricted=customer.email&&restrictionEmails.has(customer.email.trim().toLowerCase());
-    const phoneRestricted=customer.phone&&restrictionPhones.has(customer.phone.replace(/\D/g,""));
-    const addressRestricted=customer.address&&restrictionAddresses.has(customer.address.trim().toLowerCase());
+    const fields=restrictionFields(customer);
+    const emailRestricted=fields.includes("email"),phoneRestricted=fields.includes("phone"),addressRestricted=fields.includes("address");
     return {...customer,orderCount:bookingOrders.length,totalPaid,balance,openCart,excludedDraftCount,lastOrder,latestAt,latestType,restricted:Boolean(emailRestricted||phoneRestricted),addressRestricted:Boolean(!emailRestricted&&!phoneRestricted&&addressRestricted)};
   }).sort((a,b)=>ts(b.latestAt)-ts(a.latestAt)||a.lastName.localeCompare(b.lastName)||a.firstName.localeCompare(b.firstName));
 
