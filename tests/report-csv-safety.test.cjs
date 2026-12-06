@@ -5,6 +5,9 @@ const path = require('node:path');
 const ts = require('typescript');
 const source = ts.transpileModule(fs.readFileSync(path.join(__dirname,'../app/api/reports/export/route.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
 
+const datesModule={exports:{}};
+new Function('exports',ts.transpileModule(fs.readFileSync(path.join(__dirname,'../lib/reportingDates.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(datesModule.exports);
+
 function fixture(allowed=true) {
   const checks=[], queries=[], audits=[];
   const db={
@@ -19,9 +22,10 @@ function fixture(allowed=true) {
   };
   const modules={
     'next/server':{NextResponse:class {constructor(body,init){this.body=body;this.status=init.status;this.headers=init.headers;}}},
-    '@/lib/tenant':{requireCurrentOrganization:async()=>({id:'tenant-a'})},
+    '@/lib/tenant':{requireCurrentOrganization:async()=>({id:'tenant-a',timezone:'America/New_York'})},
     '@/lib/authz':{requirePermission:async(org,code)=>{checks.push([org,code]);if(!allowed)throw Error('denied');return {id:'real-actor'};},authzErrorResponse:()=>({status:403})},
     '@/lib/prisma':{prisma:db},
+    '@/lib/reportingDates':datesModule.exports,
     '@/lib/audit':{logActivity:async entry=>{audits.push(entry);}},
   };
   const mod={exports:{}};
@@ -52,3 +56,13 @@ test('report CSV denies staff without reports.view before reads or audit',async(
  assert.deepEqual(checks,[['tenant-a','reports.view']]);
  assert.deepEqual(queries,[]);assert.deepEqual(audits,[]);
 });
+
+ test('summary CSV applies tenant-local inclusive date range across DST to every order query',async()=>{
+ const {api,queries}=fixture();
+ const result=await api.GET(new Request('https://test.invalid/api/reports/export?from=2026-03-08&to=2026-03-08'));
+ assert.equal(result.status,200);
+ const expected={gte:new Date('2026-03-08T05:00:00Z'),lt:new Date('2026-03-09T04:00:00Z')};
+ assert.equal(queries.length,4);
+ for(const q of queries.slice(0,3)) assert.deepEqual(q,{organizationId:'tenant-a',createdAt:expected});
+ assert.deepEqual(queries[3],{organizationId:'tenant-a'});
+ });
