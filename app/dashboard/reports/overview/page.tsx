@@ -1,7 +1,7 @@
 import { requireCurrentOrganization } from "@/lib/tenant";
 import { prisma } from "@/lib/prisma";
 import { requirePermission, AuthzError, readTenantPageAccess, allowsTenantPage } from "@/lib/authz";
-import { reportingDayStart, nextReportDay } from "@/lib/reportingDates";
+import { reportingDayStart, nextReportDay, reportingDateKey } from "@/lib/reportingDates";
 import Link from "next/link";
 
 const TABS = [
@@ -179,8 +179,7 @@ take: 10,
 
 const monthly = new Map<string, { revenue: number; collected: number; orders: number; tax: number }>();
 for (const o of salesOrders) {
-const d = new Date(o.createdAt);
-const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+const key = reportingDateKey(o.createdAt, organization.timezone).slice(0,7);
 const entry = monthly.get(key) || { revenue: 0, collected: 0, orders: 0, tax: 0 };
 entry.revenue += o.totalAmount || 0;
 entry.collected += o.amountPaid || 0;
@@ -297,7 +296,7 @@ className={
 Apply
 </button>
 {hasDateFilter && (
-<a href={tabHref(activeTab)} className="px-3 py-2 text-sm text-gray-500 hover:text-gray-700">
+<a href={`/dashboard/reports/overview?tab=${encodeURIComponent(activeTab)}`} className="px-3 py-2 text-sm text-gray-500 hover:text-gray-700">
 Clear
 </a>
 )}
