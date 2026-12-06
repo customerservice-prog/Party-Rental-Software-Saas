@@ -1,4 +1,5 @@
 import {quoteDelivery} from "@/lib/deliveryZones";
+import { resolveBookingDetails } from "@/lib/orderBookingOptions";
 import { NextRequest, NextResponse } from "next/server";
 import { requireCurrentOrganization } from "@/lib/tenant";
 import { requirePermission, authzErrorResponse } from "@/lib/authz";
@@ -51,6 +52,8 @@ export async function POST(request:NextRequest){
     return NextResponse.json({preview:true,subtotal,deliveryFee,taxAmount,totalAmount,deposit,deliveryArea:deliveryQuote.area,checkedAt:new Date().toISOString()});
   }
   try{await requirePermission(organization.id,"customers.view")}catch(err){return authzErrorResponse(err)}
+  const bookingDetails=await resolveBookingDetails(prisma,organization.id,body);
+  if(!bookingDetails.ok)return NextResponse.json({error:bookingDetails.error},{status:400});
   let customer=null;
   if(customerId&&typeof customerId==="string")customer=await prisma.customer.findFirst({where:{id:customerId,organizationId:organization.id}});
   if(customerId&&!customer)return NextResponse.json({error:"Customer not found in your company."},{status:404});
@@ -63,7 +66,7 @@ export async function POST(request:NextRequest){
     const resourceItems=await tx.item.findMany({where:{id:{in:resourceIds},organizationId:organization.id}});if(resourceItems.length!==resourceIds.length)throw new Error("ITEM_GONE");const resourceMap=new Map(resourceItems.map(i=>[i.id,i]));
     const requestedDemand=await getRequestedResourceDemand(tx,organization.id,resolved.map(r=>({itemId:r.item.id,quantity:r.quantity})));
     for(const[resourceId,requested]of requestedDemand){const resourceItem=resourceMap.get(resourceId);if(!resourceItem)throw new Error("ITEM_GONE");const restriction=getItemBookingRestriction(resourceItem,rangeStart);if(restriction)throw new Error(`RESTRICTION|${restriction}`);const remaining=await getPhysicalAvailableQuantityWithClient(tx,organization.id,resourceId,resourceItem.quantity,rangeStart,rangeEnd);if(requested>remaining)throw new Error(`RESOURCE|${resourceId}|${remaining}`)}
-    const created=await tx.order.create({data:{organizationId:organization.id,customerId:customer!.id,orderNumber,eventDate:rangeStart,eventEndDate:rangeEnd,deliveryType:isDelivery?"delivery":"pickup",deliveryAddress:deliveryAddress||null,status:orderStatus,source:"manual",deliveryFee,subtotal,taxAmount,totalAmount,amountPaid:paid,stripeSessionId:null,items:{create:resolved.map(r=>({itemId:r.item.id,quantity:r.quantity,price:r.item.cost}))}}});
+    const created=await tx.order.create({data:{organizationId:organization.id,customerId:customer!.id,orderNumber,eventDate:rangeStart,eventEndDate:rangeEnd,deliveryType:isDelivery?"delivery":"pickup",deliveryAddress:deliveryAddress||null,status:orderStatus,source:"manual",...bookingDetails.data,deliveryFee,subtotal,taxAmount,totalAmount,amountPaid:paid,stripeSessionId:null,items:{create:resolved.map(r=>({itemId:r.item.id,quantity:r.quantity,price:r.item.cost}))}}});
     if(paid>0){const dbUser=await tx.user.findUnique({where:{id:actor.id},select:{name:true}});await tx.payment.create({data:{organizationId:organization.id,orderId:created.id,amount:paid,type:"payment",method:"other",tip:0,note:"Initial payment recorded during manual order creation",recordedBy:dbUser?.name||null}})}
     await tx.auditLog.create({data:{organizationId:organization.id,action:"order.created.manual",performedBy:actor.id,details:JSON.stringify({orderId:created.id,orderNumber:created.orderNumber,status:orderStatus,totalAmount,amountPaid:paid})}});
     return created;

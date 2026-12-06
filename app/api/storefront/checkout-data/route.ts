@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentOrganization } from "@/lib/tenant";
 import { storefrontHiddenFromPublic } from "@/lib/storefrontVisibility";
 import { prisma } from "@/lib/prisma";
+import { listBookingOptions } from "@/lib/orderBookingOptions";
 
 export async function GET(req: NextRequest) {
   const organization = await getCurrentOrganization();
@@ -12,7 +13,9 @@ export async function GET(req: NextRequest) {
   const itemIds = Array.from(new Set((rawIds ? rawIds.split(",") : singleItemId ? [singleItemId] : []).map(v => v.trim()).filter(Boolean))).slice(0, 100);
   if (!itemIds.length) return NextResponse.json({ error: "At least one rental item is required" }, { status: 400 });
 
-  const [items, depositRule, addons] = await Promise.all([
+  const [bookingOptions, items, depositRule, addons] = await Promise.all([
+    // Read only active option IDs and labels for this published storefront.
+    listBookingOptions(prisma, organization.id),
     prisma.item.findMany({
       where: { id: { in: itemIds }, organizationId: organization.id, displayToCustomer: true, status: "available" },
       select: { id: true, name: true, cost: true, picture: true, description: true },
@@ -38,6 +41,7 @@ export async function GET(req: NextRequest) {
     items: orderedItems,
     depositRule,
     addons,
+    bookingOptions,
     checkout: {
       organizationId: organization.id,
       flatDeliveryFee: organization.flatDeliveryFee || 0,
