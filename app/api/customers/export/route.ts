@@ -4,6 +4,7 @@ import { requireOwnerSession, authzErrorResponse } from "@/lib/authz";
 import { prisma } from "@/lib/prisma";
 import { logActivity } from "@/lib/audit";
 import { customerDirectorySearch } from "@/lib/customerDirectory";
+import { reportingDayRange } from "@/lib/reportingDates";
 
 type CustomerExportRow = { firstName: string; lastName: string; email: string; phone: string | null; address: string | null; city: string | null; state: string | null; zip: string | null; leadSource: string; createdAt: Date; _count: { orders: number } };
 
@@ -25,26 +26,15 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const fromParam = searchParams.get("from");
     const toParam = searchParams.get("to");
-    const dateFilter: { gte?: Date; lte?: Date } = {};
-    if (fromParam) {
-      const fromDate = new Date(fromParam);
-      if (!isNaN(fromDate.getTime())) dateFilter.gte = fromDate;
-    }
-    if (toParam) {
-      const toDate = new Date(toParam);
-      if (!isNaN(toDate.getTime())) {
-        toDate.setUTCHours(23, 59, 59, 999);
-        dateFilter.lte = toDate;
-      }
-    }
-    const dateWhere = (dateFilter.gte || dateFilter.lte) ? { createdAt: dateFilter } : {};
+    const dateFilter = reportingDayRange(fromParam, toParam, organization.timezone || "America/New_York");
+    const dateWhere = (dateFilter.gte || dateFilter.lt) ? { createdAt: dateFilter } : {};
 
     const q=(searchParams.get("q")||"").trim().slice(0,200);
     const searchWhere=customerDirectorySearch(q,organization.id);
     const customers: CustomerExportRow[] = await prisma.customer.findMany({
       where: { organizationId: organization.id, ...dateWhere, ...searchWhere },
       orderBy: { createdAt: "desc" },
-      include: { _count: { select: { orders: true } } },
+      include: { _count: { select: { orders: { where: { organizationId: organization.id } } } } },
     });
 
     const header = [

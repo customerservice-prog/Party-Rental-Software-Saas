@@ -18,3 +18,15 @@ export function nextReportDay(key:string):string|null{
  if(!Number.isFinite(+day)||day.toISOString().slice(0,10)!==key)return null;
  day.setUTCDate(day.getUTCDate()+1);return day.toISOString().slice(0,10);
 }
+
+// A date picker describes inclusive local calendar days, not UTC timestamps.
+// Use the next local midnight as an exclusive upper bound, including DST days.
+export function reportingDayRange(from:string|null|undefined,to:string|null|undefined,timeZone:string):{gte?:Date;lt?:Date}{
+ const result:{gte?:Date;lt?:Date}={};
+ const start=from?reportingDayStart(from.trim(),timeZone):null;
+ const next=to?nextReportDay(to.trim()):null;
+ const end=next?reportingDayStart(next,timeZone):null;
+ if(start)result.gte=start;
+ if(end)result.lt=end;
+ return result;
+}

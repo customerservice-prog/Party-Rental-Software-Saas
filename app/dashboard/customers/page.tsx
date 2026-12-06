@@ -7,6 +7,7 @@ import Icon from "../components/Icon";
 import CustomerAutoRefresh from "./CustomerAutoRefresh";
 import CustomerImportLink from "./CustomerImportLink";
 import {customerDirectorySearch,customerDirectoryAmounts} from "@/lib/customerDirectory";
+import {reportingDayRange} from "@/lib/reportingDates";
 
 const money=(value:number)=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(value);
 const ts=(date:Date|null|undefined)=>date?date.getTime():0;
@@ -17,9 +18,7 @@ export default async function CustomersPage({searchParams:searchParamsPromise}:{
   const access=await readTenantPageAccess(org.id);
   if(!allowsTenantPage(access,"customers.view"))return <TenantPageDenied/>;
   const q=searchParams.q?.trim().slice(0,200)||"",from=searchParams.from?.trim()||"",to=searchParams.to?.trim()||"";
-  const dateFilter:{gte?:Date;lte?:Date}={};
-  if(from&&!isNaN(+new Date(from)))dateFilter.gte=new Date(from);
-  if(to&&!isNaN(+new Date(to)))dateFilter.lte=new Date(new Date(to).setUTCHours(23,59,59,999));
+  const dateFilter=reportingDayRange(from,to,org.timezone||"America/New_York");
 
   const where={
     organizationId:org.id,

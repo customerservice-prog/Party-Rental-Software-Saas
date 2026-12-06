@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),ts=require('typescript');
 const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8'),mod={exports:{}};
 new Function('exports',ts.transpileModule(read('lib/reportingDates.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(mod.exports);
-const {reportingDayStart,nextReportDay}=mod.exports;
+const {reportingDayStart,nextReportDay,reportingDayRange}=mod.exports;
 test('tenant-local report boundaries account for DST and non-hour offsets',()=>{
  const start=(key,tz)=>reportingDayStart(key,tz).toISOString();
  assert.equal(start('2026-12-01','America/New_York'),'2026-12-01T05:00:00.000Z');
@@ -30,4 +30,21 @@ test('report routes retain authorization and distinguish booked receivables from
  assert.match(detail,/receivables.reduce\(\(sum,row\)=>sum\+row.balance,0\)/);
  assert.match(detail,/ledgerNet=paymentMethodAgg.reduce/);
  assert.match(detail,/id="receivables"/);
+});
+
+test('customer date range includes the complete tenant-local day in directory and export',()=>{
+ const r=reportingDayRange('2026-03-08','2026-03-08','America/New_York');
+ assert.equal(r.gte.toISOString(),'2026-03-08T05:00:00.000Z');
+ assert.equal(r.lt.toISOString(),'2026-03-09T04:00:00.000Z');
+ assert.equal(+r.lt-+r.gte,23*3600000);
+ const fall=reportingDayRange('2026-11-01','2026-11-01','America/New_York');
+ assert.equal(+fall.lt-+fall.gte,25*3600000);
+ assert.deepEqual(reportingDayRange('2026-02-30','bad','UTC'),{});
+ assert.deepEqual(reportingDayRange(null,'2026-12-31','UTC'),{lt:new Date('2027-01-01T00:00:00Z')});
+ assert.deepEqual(reportingDayRange('2026-12-01',null,'Asia/Kathmandu'),{gte:new Date('2026-11-30T18:15:00Z')});
+ const page=read('app/dashboard/customers/page.tsx'),csv=read('app/api/customers/export/route.ts');
+ assert.match(page,/reportingDayRange\(from,to,org\.timezone/);
+ assert.match(csv,/reportingDayRange\(fromParam, toParam, organization\.timezone/);
+ assert.match(csv,/requireOwnerSession\(organization.id\)/);
+ assert.match(csv,/orders: \{ where: \{ organizationId: organization.id \} \}/);
 });
