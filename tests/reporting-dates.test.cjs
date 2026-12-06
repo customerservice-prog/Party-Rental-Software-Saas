@@ -56,3 +56,12 @@ test('exported joined dates use the same tenant-local calendar as date filters',
  const csv=read('app/api/customers/export/route.ts');
  assert.match(csv,/reportingDateKey\(c\.createdAt, organization\.timezone/);
 });
+
+test('report month grouping follows tenant timezone and clear drops both date parameters',()=>{
+ assert.equal(reportingDateKey(new Date('2026-12-01T02:00:00Z'),'America/New_York').slice(0,7),'2026-11');
+ assert.equal(reportingDateKey(new Date('2026-11-30T20:00:00Z'),'Asia/Kathmandu').slice(0,7),'2026-12');
+ const detail=read('app/dashboard/reports/overview/page.tsx');
+ assert.match(detail,/reportingDateKey\(o\.createdAt, organization\.timezone\)\.slice\(0,7\)/);
+ assert.doesNotMatch(detail,/href=\{tabHref\(activeTab\)\}/);
+ assert.ok(detail.includes('href={`/dashboard/reports/overview?tab=${encodeURIComponent(activeTab)}`}'));
+});
