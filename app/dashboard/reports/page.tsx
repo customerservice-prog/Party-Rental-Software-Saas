@@ -1,7 +1,8 @@
 import Link from "next/link";
 import {requireCurrentOrganization} from "@/lib/tenant";
 import {prisma} from "@/lib/prisma";
-import {requirePermission} from "@/lib/authz";
+import {requirePermission,readTenantPageAccess,allowsTenantPage} from "@/lib/authz";
+import {ORDER_REVIEW_REPORTS} from "@/lib/orderReviewReports";
 import ReportLibrary,{type TenantReportLink} from "./ReportLibrary";
 import ReportSearch from "./ReportSearch";
 
@@ -11,6 +12,8 @@ export default async function ReportsPage(){
   const organization=await requireCurrentOrganization();
   await requirePermission(organization.id,"reports.view");
 
+  const access=await readTenantPageAccess(organization.id);
+  const canReviewOrders=allowsTenantPage(access,"orders.view");
   const now=new Date();
   const startOfMonth=new Date(now.getFullYear(),now.getMonth(),1);
   const sevenDays=new Date(now.getTime()+7*86400000);
@@ -39,6 +42,7 @@ export default async function ReportsPage(){
 
   const library:TenantReportLink[]=[
     ...quick,
+    ...(canReviewOrders?ORDER_REVIEW_REPORTS.map(report=>({title:report.title,description:report.description,category:"Orders & Bookings",href:"/dashboard/reports/order-review?kind="+report.key})):[]),
     {title:"Month to Date",description:"This month’s sales and collections through today.",category:"Sales & Revenue",href:`/dashboard/reports/overview?tab=sales&from=${from}&to=${to}`},
     {title:"Cost of Goods",description:"Acquisition cost, invested inventory value and return.",category:"Inventory",href:"/dashboard/reports/overview?tab=cogs"},
     {title:"Inventory Catalog",description:"Current rental items, pricing, quantity and condition.",category:"Inventory",href:"/dashboard/inventory"},

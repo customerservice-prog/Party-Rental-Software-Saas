@@ -17,6 +17,7 @@ export function tenantToolVisible(href:string,access:TenantNavAccess,ownerOnly=f
  if(ownerOnly)return false;
  const path=href.split(/[?#]/)[0];
  if(path==="/dashboard/orders/new")return ["orders.manage","inventory.view"].every(code=>access.permissions.includes(code))&&(href.includes("mode=price")||access.permissions.includes("customers.view"));
+ if(path==="/dashboard/reports/order-review")return ["reports.view","orders.view"].every(code=>access.permissions.includes(code));
  if(path==="/dashboard/operations")return ["orders.view","inventory.view","drivers.view","customers.view","reports.view","do_not_rent.manage"].every(code=>access.permissions.includes(code));
  return always.has(path)||Boolean(permissionByPath[path]&&access.permissions.includes(permissionByPath[path]));
 }
