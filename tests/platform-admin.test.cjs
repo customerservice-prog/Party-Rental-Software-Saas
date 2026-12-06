@@ -400,14 +400,23 @@ test('order CSV export preserves the visible search and balance filters',async()
   assert.equal(response.status,200);assert.equal(listing.where.organizationId,'tenant-1');assert.equal(listing.where.status,'active');assert.equal(listing.where.AND.length,2);assert.equal(listing.where.amountPaid.lt,'total-field');assert.equal(listing.take,undefined);
 });
 
-test('customer CSV export respects the directory full-name and date filters',async()=>{
+test('customer CSV export respects the directory full-name and tenant-local date filters',async()=>{
   let listing;
   const api=load('app/api/customers/export/route.ts',{
-    '@/lib/tenant':{requireCurrentOrganization:async()=>({id:'tenant-1'})},'@/lib/authz':{requireOwnerSession:async()=>({id:'admin-1'}),authzErrorResponse:e=>{throw e;}},'@/lib/audit':{logActivity:async()=>{}},
+    '@/lib/tenant':{requireCurrentOrganization:async()=>({id:'tenant-1',timezone:'America/New_York'})},'@/lib/authz':{requireOwnerSession:async(id)=>{assert.equal(id,'tenant-1');return{id:'admin-1'};},authzErrorResponse:e=>{throw e;}},'@/lib/audit':{logActivity:async()=>{}},
     '@/lib/prisma':{prisma:{customer:{findMany:async args=>{listing=args;return [];}}}},
   });
   const response=await api.GET(new Request('http://localhost/api/customers/export?q=Jane+Doe&from=2026-09-01&to=2026-09-19'));
-  assert.equal(response.status,200);assert.equal(listing.where.organizationId,'tenant-1');assert.equal(listing.where.AND.length,2);assert.equal(listing.where.AND[0].OR[4].orders.some.organizationId,'tenant-1');assert.equal(listing.where.AND[0].OR[4].orders.some.orderNumber.contains,'Jane');assert.equal(listing.where.createdAt.lte.toISOString(),'2026-09-19T23:59:59.999Z');
+  assert.equal(response.status,200);assert.equal(listing.where.organizationId,'tenant-1');assert.equal(listing.where.AND.length,2);assert.equal(listing.where.AND[0].OR[4].orders.some.organizationId,'tenant-1');assert.equal(listing.where.AND[0].OR[4].orders.some.orderNumber.contains,'Jane');
+  assert.equal(listing.where.createdAt.gte.toISOString(),'2026-09-01T04:00:00.000Z');
+  assert.equal(listing.where.createdAt.lt.toISOString(),'2026-09-20T04:00:00.000Z');
+  assert.equal(listing.where.createdAt.lte,undefined);
+  assert.deepEqual(listing.include._count.select.orders.where,{organizationId:'tenant-1'});
+  const dst=await api.GET(new Request('http://localhost/api/customers/export?from=2026-03-08&to=2026-03-08'));
+  assert.equal(dst.status,200);
+  assert.equal(listing.where.createdAt.gte.toISOString(),'2026-03-08T05:00:00.000Z');
+  assert.equal(listing.where.createdAt.lt.toISOString(),'2026-03-09T04:00:00.000Z');
+  assert.equal(+listing.where.createdAt.lt-+listing.where.createdAt.gte,23*3600000);
 });
 
 test('signup field validation always produces readable text instead of a React object error',()=>{
