@@ -13,7 +13,7 @@ export async function GET(req: NextRequest) {
   const itemIds = Array.from(new Set((rawIds ? rawIds.split(",") : singleItemId ? [singleItemId] : []).map(v => v.trim()).filter(Boolean))).slice(0, 100);
   if (!itemIds.length) return NextResponse.json({ error: "At least one rental item is required" }, { status: 400 });
 
-  const [items, depositRule, addons, bookingOptions] = await Promise.all([
+  const [bookingOptions, items, depositRule, addons] = await Promise.all([
     // Read only active option IDs and labels for this published storefront.
     listBookingOptions(prisma, organization.id),
     prisma.item.findMany({
