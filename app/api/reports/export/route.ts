@@ -3,6 +3,7 @@ import { requireCurrentOrganization } from "@/lib/tenant";
 import { requirePermission, authzErrorResponse } from "@/lib/authz";
 import { prisma } from "@/lib/prisma";
 import { logActivity } from "@/lib/audit";
+import { reportingDayRange } from "@/lib/reportingDates";
 
 function escapeCsv(value: string | null | undefined): string {
   const raw = value == null ? "" : String(value);
@@ -26,16 +27,9 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const fromParam = searchParams.get("from") || "";
     const toParam = searchParams.get("to") || "";
-    const dateFilter: { gte?: Date; lte?: Date } = {};
-    const fromDate = fromParam ? new Date(fromParam) : null;
-    if (fromDate && !isNaN(fromDate.getTime())) dateFilter.gte = fromDate;
-    const toDate = toParam ? new Date(toParam) : null;
-    if (toDate && !isNaN(toDate.getTime())) {
-      toDate.setHours(23, 59, 59, 999);
-      dateFilter.lte = toDate;
-    }
+    const dateFilter = reportingDayRange(fromParam, toParam, organization.timezone);
     const dateWhere =
-      dateFilter.gte !== undefined || dateFilter.lte !== undefined
+      dateFilter.gte !== undefined || dateFilter.lt !== undefined
         ? { createdAt: dateFilter }
         : {};
 
