@@ -1,6 +1,8 @@
 import { requireCurrentOrganization } from "@/lib/tenant";
 import { prisma } from "@/lib/prisma";
-import { requirePermission, AuthzError } from "@/lib/authz";
+import { requirePermission, AuthzError, readTenantPageAccess, allowsTenantPage } from "@/lib/authz";
+import { reportingDayStart, nextReportDay, reportingDateKey } from "@/lib/reportingDates";
+import Link from "next/link";
 
 const TABS = [
 { key: "overview", label: "Overview" },
@@ -46,15 +48,15 @@ const fromParam = typeof searchParams.from === "string" ? searchParams.from : ""
 const toParam = typeof searchParams.to === "string" ? searchParams.to : "";
 const activeTab = TABS.some((t) => t.key === searchParams.tab) ? (searchParams.tab as string) : "overview";
 
-const dateFilter: { gte?: Date; lte?: Date } = {};
-const fromDate = fromParam ? new Date(fromParam) : null;
-if (fromDate && !isNaN(fromDate.getTime())) dateFilter.gte = fromDate;
-const toDate = toParam ? new Date(toParam) : null;
-if (toDate && !isNaN(toDate.getTime())) {
-toDate.setHours(23, 59, 59, 999);
-dateFilter.lte = toDate;
-}
-const hasDateFilter = dateFilter.gte !== undefined || dateFilter.lte !== undefined;
+const access=await readTenantPageAccess(organization.id);
+const canOrders=allowsTenantPage(access,"orders.view"),canCustomers=allowsTenantPage(access,"customers.view");
+const bookedStatuses=["active","confirmed","completed"];
+const dateFilter: { gte?: Date; lt?: Date } = {};
+const fromDate=reportingDayStart(fromParam,organization.timezone),nextDay=nextReportDay(toParam);
+const toDate=nextDay?reportingDayStart(nextDay,organization.timezone):null;
+if(fromDate)dateFilter.gte=fromDate;
+if(toDate)dateFilter.lt=toDate;
+const hasDateFilter=dateFilter.gte!==undefined||dateFilter.lt!==undefined;
 const dateWhere = hasDateFilter ? { createdAt: dateFilter } : {};
 
 function tabHref(tabKey: string) {
@@ -82,7 +84,7 @@ recentPayments,
 taxAgg,
 ] = await Promise.all([
 prisma.order.aggregate({
-where: { organizationId: organization.id, status: { not: "cancelled" }, ...dateWhere },
+where: { organizationId: organization.id, status: { in: bookedStatuses }, ...dateWhere },
 _sum: { totalAmount: true, amountPaid: true },
 }),
 prisma.order.count({
@@ -90,7 +92,7 @@ where: { organizationId: organization.id, ...dateWhere },
 }),
 prisma.orderItem.groupBy({
 by: ["itemId"],
-where: { order: { organizationId: organization.id, status: { not: "cancelled" } } },
+where: { order: { organizationId: organization.id, status: { in: bookedStatuses } } },
 _sum: { quantity: true, price: true },
 orderBy: { _sum: { price: "desc" } },
 }),
@@ -100,17 +102,17 @@ where: { organizationId: organization.id, ...dateWhere },
 _count: { _all: true },
 }),
 prisma.order.findMany({
-where: { organizationId: organization.id, status: { not: "cancelled" }, ...dateWhere },
+where: { organizationId: organization.id, status: { in: bookedStatuses }, ...dateWhere },
 include: { customer: true },
 orderBy: { eventDate: "asc" },
 }),
 prisma.order.findMany({
-where: { organizationId: organization.id, status: { not: "cancelled" }, ...dateWhere },
+where: { organizationId: organization.id, status: { in: bookedStatuses }, ...dateWhere },
 select: { totalAmount: true, amountPaid: true, taxAmount: true, createdAt: true },
 }),
 prisma.order.groupBy({
 by: ["customerId"],
-where: { organizationId: organization.id, status: { not: "cancelled" }, ...dateWhere },
+where: { organizationId: organization.id, status: { in: bookedStatuses }, ...dateWhere },
 _sum: { totalAmount: true },
 _count: { _all: true },
 orderBy: { _sum: { totalAmount: "desc" } },
@@ -140,13 +142,13 @@ where: { organizationId: organization.id, type: "refund", ...(hasDateFilter ? { 
 _sum: { amount: true },
 }),
 prisma.payment.findMany({
-where: { organizationId: organization.id },
+where: { organizationId: organization.id, ...dateWhere },
 include: { order: { include: { customer: true } } },
 orderBy: { createdAt: "desc" },
 take: 20,
 }),
 prisma.order.aggregate({
-where: { organizationId: organization.id, status: { not: "cancelled" }, ...dateWhere },
+where: { organizationId: organization.id, status: { in: bookedStatuses }, ...dateWhere },
 _sum: { taxAmount: true },
 }),
 ]);
@@ -155,12 +157,13 @@ const itemMap = new Map(allItems.map((i) => [i.id, i]));
 
 const totalRevenue = orderStats._sum.totalAmount || 0;
 const totalCollected = orderStats._sum.amountPaid || 0;
-const totalOutstanding = totalRevenue - totalCollected;
+
 
 const receivables = openOrders
 .map((o) => ({ order: o, balance: (o.totalAmount || 0) - (o.amountPaid || 0) }))
 .filter((rr) => rr.balance > 0.009)
 .sort((a, b) => b.balance - a.balance);
+const totalOutstanding = receivables.reduce((sum,row)=>sum+row.balance,0);
 
 const last30Days = new Date();
 last30Days.setDate(last30Days.getDate() - 30);
@@ -176,8 +179,7 @@ take: 10,
 
 const monthly = new Map<string, { revenue: number; collected: number; orders: number; tax: number }>();
 for (const o of salesOrders) {
-const d = new Date(o.createdAt);
-const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+const key = reportingDateKey(o.createdAt, organization.timezone).slice(0,7);
 const entry = monthly.get(key) || { revenue: 0, collected: 0, orders: 0, tax: 0 };
 entry.revenue += o.totalAmount || 0;
 entry.collected += o.amountPaid || 0;
@@ -190,7 +192,7 @@ const monthlyRows = Array.from(monthly.entries())
 .map(([key, v]) => ({ key, label: monthLabel(key), ...v }));
 
 const customerIds = customerSpend.map((c) => c.customerId);
-const spendCustomers = await prisma.customer.findMany({ where: { id: { in: customerIds } } });
+const spendCustomers = await prisma.customer.findMany({ where: { organizationId:organization.id,id: { in: customerIds } } });
 const spendCustomerMap = new Map(spendCustomers.map((c) => [c.id, c]));
 
 const categoryTotals = new Map<string, { name: string; units: number; revenue: number }>();
@@ -234,6 +236,7 @@ const netReturn = totalRevenueAllItems - totalAcquisitionInvested;
 
 const totalTipsCollected = tipAgg._sum.tip || 0;
 const totalRefunds = refundAgg._sum.amount || 0;
+const ledgerNet=paymentMethodAgg.reduce((sum,row)=>sum+(row._sum.amount||0),0)-totalRefunds;
 const totalTaxCollected = taxAgg._sum.taxAmount || 0;
 const taxOrders = openOrders.filter((o) => (o.taxAmount || 0) > 0.009).sort((a, b) => (b.taxAmount || 0) - (a.taxAmount || 0));
 const methodLabels: Record<string, string> = { card: "Card", cash: "Cash", check: "Check", other: "Other" };
@@ -271,7 +274,7 @@ key={t.key}
 href={tabHref(t.key)}
 className={
 "px-4 py-2 text-sm font-medium rounded-md " +
-(activeTab === t.key ? "bg-indigo-600 text-white" : "text-gray-600 hover:bg-gray-50")
+(activeTab === t.key ? "bg-[#2d6a2d] text-white" : "text-gray-600 hover:bg-gray-50")
 }
 >
 {t.label}
@@ -293,7 +296,7 @@ className={
 Apply
 </button>
 {hasDateFilter && (
-<a href={tabHref(activeTab)} className="px-3 py-2 text-sm text-gray-500 hover:text-gray-700">
+<a href={`/dashboard/reports/overview?tab=${encodeURIComponent(activeTab)}`} className="px-3 py-2 text-sm text-gray-500 hover:text-gray-700">
 Clear
 </a>
 )}
@@ -303,11 +306,11 @@ Clear
 <>
 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
 <div className="bg-white shadow rounded-lg p-4 border-l-4 border-indigo-600">
-<div className="text-sm text-gray-500">Total Revenue</div>
+<div className="text-sm text-gray-500">Booked sales</div>
 <div className="text-2xl font-bold text-gray-900">${totalRevenue.toFixed(2)}</div>
 </div>
 <div className="bg-white shadow rounded-lg p-4 border-l-4 border-green-600">
-<div className="text-sm text-gray-500">Amount Collected</div>
+<div className="text-sm text-gray-500">Amount paid on booked orders</div>
 <div className="text-2xl font-bold text-gray-900">${totalCollected.toFixed(2)}</div>
 </div>
 <div className={"bg-white shadow rounded-lg p-4 border-l-4 " + (totalOutstanding > 0 ? "border-orange-500" : "border-gray-300")}>
@@ -438,8 +441,8 @@ return (
 <>
 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
 <div className="bg-white shadow rounded-lg p-4 border-l-4 border-green-600">
-<div className="text-sm text-gray-500">Amount Collected</div>
-<div className="text-2xl font-bold text-gray-900">${totalCollected.toFixed(2)}</div>
+<div className="text-sm text-gray-500">Recorded payments less refunds</div>
+<div className="text-2xl font-bold text-gray-900">${ledgerNet.toFixed(2)}</div>
 </div>
 <div className={"bg-white shadow rounded-lg p-4 border-l-4 " + (totalOutstanding > 0 ? "border-orange-500" : "border-gray-300")}>
 <div className="text-sm text-gray-500">Outstanding Balance</div>
@@ -526,7 +529,7 @@ return (
 </table>
 </div>
 
-<div className="bg-white shadow rounded-lg overflow-hidden mb-8">
+<div id="receivables" className="bg-white shadow rounded-lg overflow-x-auto mb-8 scroll-mt-40">
 <div className="px-6 py-4 border-b border-gray-200">
 <h2 className="text-lg font-semibold text-gray-900">Receivables (unpaid balances)</h2>
 </div>
@@ -543,8 +546,8 @@ return (
 <tbody className="divide-y divide-gray-100">
 {receivables.map((rr) => (
 <tr key={rr.order.id}>
-<td className="px-6 py-2">{rr.order.orderNumber}</td>
-<td className="px-6 py-2">{rr.order.customer.firstName} {rr.order.customer.lastName}</td>
+<td className="px-6 py-2">{canOrders?<Link href={"/dashboard/orders/"+rr.order.id} className="font-semibold text-[#1a6fd4] hover:underline">{rr.order.orderNumber}</Link>:rr.order.orderNumber}</td>
+<td className="px-6 py-2">{canCustomers?rr.order.customer.firstName+" "+rr.order.customer.lastName:"Restricted"}</td>
 <td className="px-6 py-2">${rr.order.totalAmount.toFixed(2)}</td>
 <td className="px-6 py-2">${rr.order.amountPaid.toFixed(2)}</td>
 <td className="px-6 py-2 font-semibold text-orange-600">${rr.balance.toFixed(2)}</td>
@@ -552,7 +555,7 @@ return (
 ))}
 {receivables.length === 0 && (
 <tr>
-<td colSpan={5} className="px-6 py-4 text-gray-500">No outstanding balances. All orders are paid in full.</td>
+<td colSpan={5} className="px-6 py-4 text-gray-500">No outstanding booked balances in this date range.</td>
 </tr>
 )}
 </tbody>
@@ -565,7 +568,7 @@ return (
 <>
 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
 <div className="bg-white shadow rounded-lg p-4 border-l-4 border-indigo-600">
-<div className="text-sm text-gray-500">Total Tax Collected</div>
+<div className="text-sm text-gray-500">Tax charged on booked orders</div>
 <div className="text-2xl font-bold text-gray-900">${totalTaxCollected.toFixed(2)}</div>
 </div>
 <div className="bg-white shadow rounded-lg p-4 border-l-4 border-blue-600">
@@ -576,14 +579,14 @@ return (
 
 <div className="bg-white shadow rounded-lg overflow-hidden mb-8">
 <div className="px-6 py-4 border-b border-gray-200">
-<h2 className="text-lg font-semibold text-gray-900">Tax Collected by Month</h2>
+<h2 className="text-lg font-semibold text-gray-900">Tax charged by month</h2>
 </div>
 <table className="w-full text-sm">
 <thead>
 <tr className="text-left text-gray-500 border-b border-gray-200">
 <th className="px-6 py-2 font-medium">Month</th>
 <th className="px-6 py-2 font-medium">Orders</th>
-<th className="px-6 py-2 font-medium">Tax Collected</th>
+<th className="px-6 py-2 font-medium">Tax charged</th>
 </tr>
 </thead>
 <tbody className="divide-y divide-gray-100">

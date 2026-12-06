@@ -3,18 +3,10 @@ import { requireCurrentOrganization } from "@/lib/tenant";
 import { requireOwnerSession, authzErrorResponse } from "@/lib/authz";
 import { prisma } from "@/lib/prisma";
 import { logActivity } from "@/lib/audit";
+import { customerDirectorySearch, customerCsvCell as escapeCsv } from "@/lib/customerDirectory";
+import { reportingDayRange, reportingDateKey } from "@/lib/reportingDates";
 
 type CustomerExportRow = { firstName: string; lastName: string; email: string; phone: string | null; address: string | null; city: string | null; state: string | null; zip: string | null; leadSource: string; createdAt: Date; _count: { orders: number } };
-
-function escapeCsv(value: string | null | undefined): string {
-  const raw = value == null ? "" : String(value);
-  // Prevent spreadsheet formulas in imported customer-controlled text.
-  const str = /^[\s]*[=+@-]/.test(raw)||/^[\t\r\n]/.test(raw) ? "'"+raw : raw;
-  if (/[",\n]/.test(str)) {
-    return '"' + str.replace(/"/g, '""') + '"';
-  }
-  return str;
-}
 
 export async function GET(request: Request) {
   try {
@@ -24,26 +16,15 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const fromParam = searchParams.get("from");
     const toParam = searchParams.get("to");
-    const dateFilter: { gte?: Date; lte?: Date } = {};
-    if (fromParam) {
-      const fromDate = new Date(fromParam);
-      if (!isNaN(fromDate.getTime())) dateFilter.gte = fromDate;
-    }
-    if (toParam) {
-      const toDate = new Date(toParam);
-      if (!isNaN(toDate.getTime())) {
-        toDate.setUTCHours(23, 59, 59, 999);
-        dateFilter.lte = toDate;
-      }
-    }
-    const dateWhere = (dateFilter.gte || dateFilter.lte) ? { createdAt: dateFilter } : {};
+    const dateFilter = reportingDayRange(fromParam, toParam, organization.timezone || "America/New_York");
+    const dateWhere = (dateFilter.gte || dateFilter.lt) ? { createdAt: dateFilter } : {};
 
     const q=(searchParams.get("q")||"").trim().slice(0,200);
-    const searchWhere=q?{AND:q.split(/\s+/).slice(0,8).map(word=>({OR:[{firstName:{contains:word,mode:"insensitive" as const}},{lastName:{contains:word,mode:"insensitive" as const}},{email:{contains:word,mode:"insensitive" as const}},{phone:{contains:word,mode:"insensitive" as const}}]}))}:{};
+    const searchWhere=customerDirectorySearch(q,organization.id);
     const customers: CustomerExportRow[] = await prisma.customer.findMany({
       where: { organizationId: organization.id, ...dateWhere, ...searchWhere },
       orderBy: { createdAt: "desc" },
-      include: { _count: { select: { orders: true } } },
+      include: { _count: { select: { orders: { where: { organizationId: organization.id } } } } },
     });
 
     const header = [
@@ -72,7 +53,7 @@ export async function GET(request: Request) {
         escapeCsv(c.zip),
         escapeCsv(c.leadSource),
         String(c._count.orders),
-        escapeCsv(new Date(c.createdAt).toISOString().slice(0, 10)),
+        escapeCsv(reportingDateKey(c.createdAt, organization.timezone || "America/New_York")),
       ].join(",")
     );
 

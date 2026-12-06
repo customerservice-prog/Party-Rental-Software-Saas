@@ -35,6 +35,26 @@ export function doNotRentMatchFields(row: DoNotRentRow, input: DoNotRentInput): 
   return fields;
 }
 
+// Directory lookups use the same normalization as booking enforcement, without
+// scanning the entire restriction list for every customer.
+export function indexDoNotRent(rows: ReadonlyArray<Pick<DoNotRentRow, DoNotRentField | "isActive">>) {
+  const emails = new Set<string>(), phones = new Set<string>(), addresses = new Set<string>();
+  for (const row of rows) {
+    if (row.isActive === false) continue;
+    const email = normalizeEmail(row.email), phone = normalizePhone(row.phone), address = normalizeAddress(row.address);
+    if (email) emails.add(email);
+    if (phone) phones.add(phone);
+    if (address) addresses.add(address);
+  }
+  return (input: DoNotRentInput): DoNotRentField[] => {
+    const fields: DoNotRentField[] = [];
+    if (emails.has(normalizeEmail(input.email))) fields.push("email");
+    if (phones.has(normalizePhone(input.phone))) fields.push("phone");
+    if (addresses.has(normalizeAddress(input.address))) fields.push("address");
+    return fields;
+  };
+}
+
 export function matchDoNotRent<T extends DoNotRentRow>(rows: T[], input: DoNotRentInput) {
   for (const row of rows) {
     const fields = doNotRentMatchFields(row, input);

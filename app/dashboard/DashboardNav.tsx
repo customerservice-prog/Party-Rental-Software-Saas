@@ -15,16 +15,16 @@ const item=(path:string,label:string,icon:IconName,owner=false):Item=>({href:"/d
 
 const primary:Item[]=[
  item("","Home","home"),
- item("/website","Edit Website","globe"),
+ item("/website","Edit Website","layout"),
  item("/settings","Admin","settings",true),
  item("/scheduling","Scheduling","calendar"),
  item("/customers","Customers","users"),
- item("/do-not-rent","Do Not Rent","shield"),
+ item("/do-not-rent","Do Not Rent","ban"),
  item("/inquiries","Inquiries","mail"),
  item("/deliveries","Delivery","truck"),
- item("/reports","Reports","chart"),
- item("/analytics","Analytics","chart"),
- item("/marketing","Marketing","sparkle"),
+ item("/reports","Reports","bars"),
+ item("/analytics","Analytics","trend"),
+ item("/marketing","Marketing","megaphone"),
 ];
 
 export default function DashboardNav({showSettings,orgName="Your rental business",logoUrl,storefrontHref="/",userName="Account",role="User",permissions=[],children,supportBanner}:{showSettings:boolean;orgName?:string;logoUrl?:string|null;storefrontHref?:string;userName?:string;role?:string;permissions?:string[];children?:ReactNode;supportBanner?:ReactNode}){
@@ -43,7 +43,7 @@ export default function DashboardNav({showSettings,orgName="Your rental business
   <div className="sticky top-0 z-50">
    {supportBanner}
    <header className="tenant-parity-nav">
-    <Link href={storefrontHref} target="_blank" rel="noopener noreferrer" className="tenant-parity-brand" data-coach="home-brand" aria-label={"Open "+orgName+" website"}>
+    <Link href={storefrontHref} target="_blank" rel="noopener noreferrer" className={"tenant-parity-brand "+(logoUrl?"has-logo":"no-logo")} data-coach="home-brand" aria-label={"Open "+orgName+" website"}>
      {logoUrl?<span className="tenant-parity-logo"><img src={logoUrl} alt={orgName}/></span>:<><span className="tenant-parity-mark"><Icon name="box" className="h-5 w-5"/></span><span className="tenant-parity-name">{orgName}</span></>}
     </Link>
 
@@ -57,13 +57,13 @@ export default function DashboardNav({showSettings,orgName="Your rental business
      <button type="button" onClick={logout}>Logout</button>
     </div>
 
-    <button type="button" className="tenant-parity-mobile-toggle" aria-label="Toggle menu" aria-expanded={mobileOpen} onClick={()=>setMobileOpen(open=>!open)}>
+    <button type="button" className="tenant-parity-mobile-toggle" aria-label="Toggle menu" aria-expanded={mobileOpen} aria-controls="tenant-mobile-menu" onClick={()=>setMobileOpen(open=>!open)}>
      <Icon name={mobileOpen?"close":"menu"} className="h-7 w-7"/>
     </button>
 
     {mobileOpen&&<div className="tenant-parity-mobile" id="tenant-mobile-menu">
       <div className="tenant-parity-mobile-links">
-       {visiblePrimary.map(i=><Link key={i.href} href={i.href} onClick={()=>setMobileOpen(false)} className={active(i)?"is-active":""}><Icon name={i.icon} className="h-5 w-5"/><span>{i.label}</span></Link>)}
+       {visiblePrimary.map(i=><Link key={i.href} href={i.href} onClick={()=>setMobileOpen(false)} aria-current={active(i)?"page":undefined} className={active(i)?"is-active":""}><Icon name={i.icon} className="h-5 w-5"/><span>{i.label}</span></Link>)}
       </div>
       <HelpNavLink className="tenant-parity-mobile-help" onClick={()=>setMobileOpen(false)}/>
       <div className="tenant-parity-mobile-account">Signed in as <strong>{userName}</strong> ({roleLabel})</div>

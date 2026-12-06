@@ -87,53 +87,65 @@ export async function POST(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   const organization = await requireCurrentOrganization();
+  let actor;
   try {
-    await requirePermission(organization.id, "do_not_rent.manage");
-    } catch (err) {
+    actor = await requirePermission(organization.id, "do_not_rent.manage");
+  } catch (err) {
     return authzErrorResponse(err);
-    }
-  const body = await req.json();
-
-  if (!body.id || typeof body.id !== "string") {
-    return NextResponse.json({ error: "Restriction id is required" }, { status: 400 });
-    }
-
-  const existing = await prisma.doNotRentRestriction.findFirst({
-    where: { id: body.id, organizationId: organization.id },
-    });
-  if (!existing) {
-    return NextResponse.json({ error: "Restriction not found" }, { status: 404 });
-    }
-
-  const restriction = await prisma.doNotRentRestriction.update({
-    where: { id: body.id },
-    data: { isActive: typeof body.isActive === "boolean" ? body.isActive : existing.isActive },
-    });
-
-  return NextResponse.json({ restriction });
   }
+  const body = await req.json();
+  if (typeof body.id !== "string" || !body.id || typeof body.isActive !== "boolean") {
+    return NextResponse.json({ error: "Restriction id and active status are required" }, { status: 400 });
+  }
+  const reason = typeof body.reason === "string" ? body.reason.trim().slice(0, 1000) : "";
+  const outcome = await prisma.$transaction(async tx => {
+    const scope = { id: body.id as string, organizationId: organization.id };
+    const existing = await tx.doNotRentRestriction.findFirst({ where: scope });
+    if (!existing) return { status: 404, error: "Restriction not found" };
+    if (existing.isActive === body.isActive) return { status: 200, restriction: existing };
+    if (!body.isActive && !reason) return { status: 400, error: "Enter a reason for deactivating this restriction" };
+    const changed = await tx.doNotRentRestriction.updateMany({
+      where: { ...scope, isActive: existing.isActive },
+      data: { isActive: body.isActive },
+    });
+    if (!changed.count) return { status: 409, error: "Restriction changed; refresh and try again" };
+    await tx.auditLog.create({
+      data: {
+        organizationId: organization.id,
+        action: body.isActive ? "do_not_rent.reactivated" : "do_not_rent.deactivated",
+        performedBy: actor.id,
+        details: JSON.stringify({ restrictionId: existing.id, ...(reason ? { reason } : {}) }),
+      },
+    });
+    return { status: 200, restriction: await tx.doNotRentRestriction.findFirstOrThrow({ where: scope }) };
+  });
+  if ("error" in outcome) return NextResponse.json({ error: outcome.error }, { status: outcome.status });
+  return NextResponse.json({ restriction: outcome.restriction });
+}
 
 export async function DELETE(req: NextRequest) {
   const organization = await requireCurrentOrganization();
+  let actor;
   try {
-    await requirePermission(organization.id, "do_not_rent.manage");
-    } catch (err) {
+    actor = await requirePermission(organization.id, "do_not_rent.manage");
+  } catch (err) {
     return authzErrorResponse(err);
-    }
-  const { searchParams } = new URL(req.url);
-  const id = searchParams.get("id");
-  if (!id) {
-    return NextResponse.json({ error: "Restriction id is required" }, { status: 400 });
-    }
-
-  const existing = await prisma.doNotRentRestriction.findFirst({
-    where: { id, organizationId: organization.id },
-    });
-  if (!existing) {
-    return NextResponse.json({ error: "Restriction not found" }, { status: 404 });
-    }
-
-  await prisma.doNotRentRestriction.delete({ where: { id } });
-
-  return NextResponse.json({ success: true });
   }
+  const id = new URL(req.url).searchParams.get("id");
+  if (!id) return NextResponse.json({ error: "Restriction id is required" }, { status: 400 });
+  const removed = await prisma.$transaction(async tx => {
+    const result = await tx.doNotRentRestriction.deleteMany({ where: { id, organizationId: organization.id } });
+    if (!result.count) return false;
+    await tx.auditLog.create({
+      data: {
+        organizationId: organization.id,
+        action: "do_not_rent.deleted",
+        performedBy: actor.id,
+        details: JSON.stringify({ restrictionId: id }),
+      },
+    });
+    return true;
+  });
+  if (!removed) return NextResponse.json({ error: "Restriction not found" }, { status: 404 });
+  return NextResponse.json({ success: true });
+}

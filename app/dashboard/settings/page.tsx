@@ -21,6 +21,8 @@ const sections:SettingSection[]=[
     {label:"Tax Rate",href:"/dashboard/settings/business#order-pricing"},
     {label:"Misc Settings",href:"/dashboard/settings/business"},
     {label:"API Info",href:"/dashboard/settings/api-info"},
+    {label:"Payment Processing",href:"/dashboard/settings/business#payments"},
+    {label:"Payments Center",href:"/dashboard/payments"},
     {label:"Users",href:"/dashboard/staff"},
     {label:"System Setup",href:"/dashboard/settings/business"},
     {label:"System Settings",href:"/dashboard/settings/business"},
@@ -30,7 +32,6 @@ const sections:SettingSection[]=[
     {label:"HighLevel Connect",href:"/dashboard/settings/highlevel-connect"},
   ]},
   {title:"Order Config",items:[
-    {label:"Payments Center",href:"/dashboard/payments"},
     {label:"Reminders",href:"/dashboard/automations"},
     {label:"Order Options",href:"/dashboard/settings/business#order-pricing"},
     {label:"References",href:"/dashboard/settings/references"},
@@ -56,7 +57,7 @@ const sections:SettingSection[]=[
   {title:"Products",items:[
     {label:"Categories",href:"/dashboard/categories"},
     {label:"Items",href:"/dashboard/inventory"},
-    {label:"Sorting",href:"/dashboard/settings/sorting"},
+    {label:"Category Sorting",href:"/dashboard/settings/sorting"},
     {label:"Schedule Profiles",href:"/dashboard/settings/schedule-profiles"},
     {label:"Bulk Pricing",href:"/dashboard/settings/bulk-pricing"},
     {label:"Addons",href:"/dashboard/inventory"},
@@ -105,8 +106,8 @@ export default function SettingsPage(){
   const needle=search.trim().toLowerCase();
   const visible=sections.map(section=>({...section,items:section.items.filter(item=>(!availableOnly||!!item.href&&!disabledSettingLabels.has(item.label))&&(!needle||(item.label+" "+section.title).toLowerCase().includes(needle)))})).filter(section=>section.items.length);
   const available=sections.flatMap(section=>section.items).filter(item=>item.href&&!disabledSettingLabels.has(item.label)).length;
-  return <div className="friendly-admin-page">
-    <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><h1 className="!text-[28px] font-bold text-[#1a1a1a]">Settings</h1><label className="flex items-center gap-2 text-sm text-slate-600"><span className="sr-only">Search settings</span><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search settings" className="w-64 max-w-full rounded-md border px-3 py-2 text-sm"/></label><label className="sr-only"><input type="checkbox" checked={availableOnly} onChange={e=>setAvailableOnly(e.target.checked)}/> Available only</label></div>
+  return <div className="friendly-admin-page is-wide tenant-settings-reference">
+    <div className="tenant-settings-heading"><h1 className="text-xl font-bold text-[#1a1a1a]">Settings</h1></div>
 
     <div className="space-y-4">
       {visible.map(section=><section key={section.title} className="friendly-admin-settings-section">
@@ -117,6 +118,6 @@ export default function SettingsPage(){
       </section>)}
       {!visible.length&&<p className="rounded-lg border bg-white p-4 text-sm text-slate-500">No matching settings.</p>}
     </div>
-
+    <details className="tenant-settings-extra"><summary>Search settings and setup tools</summary><section className="friendly-admin-card"><div className="flex flex-wrap items-end justify-between gap-3"><label className="min-w-0 flex-1 text-xs font-bold text-slate-600">Search settings<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Find deposit rules, website, staff…" className="mt-2 block w-full rounded-md border px-3 py-2.5 text-sm"/></label><label className="flex items-center gap-2 text-xs font-bold"><input type="checkbox" checked={availableOnly} onChange={e=>setAvailableOnly(e.target.checked)}/> Available only</label></div><p className="mt-3 text-xs text-slate-500">{available} linked settings entries. Unavailable features are labeled; no placeholder controls are enabled.</p></section><Link href="/dashboard/launch" className="tenant-button">Business Setup Center →</Link></details>
   </div>;
 }
