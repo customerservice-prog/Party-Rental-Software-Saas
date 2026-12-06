@@ -1,6 +1,6 @@
 import { requireCurrentOrganization } from "@/lib/tenant";
 import { prisma } from "@/lib/prisma";
-import { requirePermission, AuthzError } from "@/lib/authz";
+import { requirePermission, AuthzError, readTenantPageAccess, allowsTenantPage } from "@/lib/authz";
 
 const TABS = [
 { key: "overview", label: "Overview" },
@@ -42,6 +42,8 @@ You don't have permission to view reports for this organization. Contact an acco
 throw err;
 }
 
+const access = await readTenantPageAccess(organization.id);
+const canCustomers = allowsTenantPage(access, "customers.view");
 const fromParam = typeof searchParams.from === "string" ? searchParams.from : "";
 const toParam = typeof searchParams.to === "string" ? searchParams.to : "";
 const activeTab = TABS.some((t) => t.key === searchParams.tab) ? (searchParams.tab as string) : "overview";
@@ -101,21 +103,21 @@ _count: { _all: true },
 }),
 prisma.order.findMany({
 where: { organizationId: organization.id, status: { not: "cancelled" }, ...dateWhere },
-include: { customer: true },
+select: { id: true, customerId: true, orderNumber: true, totalAmount: true, amountPaid: true, taxAmount: true, subtotal: true, status: true },
 orderBy: { eventDate: "asc" },
 }),
 prisma.order.findMany({
 where: { organizationId: organization.id, status: { not: "cancelled" }, ...dateWhere },
 select: { totalAmount: true, amountPaid: true, taxAmount: true, createdAt: true },
 }),
-prisma.order.groupBy({
+canCustomers ? prisma.order.groupBy({
 by: ["customerId"],
 where: { organizationId: organization.id, status: { not: "cancelled" }, ...dateWhere },
 _sum: { totalAmount: true },
 _count: { _all: true },
 orderBy: { _sum: { totalAmount: "desc" } },
 take: 15,
-}),
+}) : Promise.resolve([]),
 prisma.item.findMany({
 where: { organizationId: organization.id },
 include: { category: true },
@@ -140,8 +142,8 @@ where: { organizationId: organization.id, type: "refund", ...(hasDateFilter ? { 
 _sum: { amount: true },
 }),
 prisma.payment.findMany({
-where: { organizationId: organization.id },
-include: { order: { include: { customer: true } } },
+where: { organizationId: organization.id, order: { organizationId: organization.id } },
+select: { id: true, createdAt: true, type: true, method: true, amount: true, order: { select: { orderNumber: true, customerId: true } } },
 orderBy: { createdAt: "desc" },
 take: 20,
 }),
@@ -169,7 +171,7 @@ where: {
 organizationId: organization.id,
 createdAt: { gte: last30Days },
 },
-include: { customer: true },
+select: { id: true, customerId: true, orderNumber: true, totalAmount: true, amountPaid: true, taxAmount: true, subtotal: true, status: true },
 orderBy: { createdAt: "desc" },
 take: 10,
 });
@@ -189,9 +191,14 @@ const monthlyRows = Array.from(monthly.entries())
 .sort((a, b) => (a[0] < b[0] ? -1 : 1))
 .map(([key, v]) => ({ key, label: monthLabel(key), ...v }));
 
-const customerIds = customerSpend.map((c) => c.customerId);
-const spendCustomers = await prisma.customer.findMany({ where: { id: { in: customerIds } } });
+const customerIds = [...new Set([...customerSpend.map(c => c.customerId), ...openOrders.map(o => o.customerId), ...recentOrders.map(o => o.customerId), ...recentPayments.map(p => p.order.customerId)])];
+const spendCustomers = canCustomers && customerIds.length ? await prisma.customer.findMany({ where: { organizationId: organization.id, id: { in: customerIds } }, select: { id: true, firstName: true, lastName: true } }) : [];
 const spendCustomerMap = new Map(spendCustomers.map((c) => [c.id, c]));
+function customerName(id: string) {
+  if (!canCustomers) return "Restricted";
+  const customer = spendCustomerMap.get(id);
+  return customer ? `${customer.firstName} ${customer.lastName}` : "Unknown customer";
+}
 
 const categoryTotals = new Map<string, { name: string; units: number; revenue: number }>();
 for (const t of topItems) {
@@ -351,7 +358,7 @@ statusGroups.map((s) => (
 {recentOrders.map((order) => (
 <tr key={order.id}>
 <td className="px-6 py-2">{order.orderNumber}</td>
-<td className="px-6 py-2">{order.customer.firstName} {order.customer.lastName}</td>
+<td className="px-6 py-2">{customerName(order.customerId)}</td>
 <td className="px-6 py-2">${order.totalAmount.toFixed(2)}</td>
 <td className="px-6 py-2 capitalize">{order.status}</td>
 </tr>
@@ -511,7 +518,7 @@ return (
 <tr key={p.id}>
 <td className="px-6 py-2">{new Date(p.createdAt).toLocaleDateString()}</td>
 <td className="px-6 py-2">{p.order.orderNumber}</td>
-<td className="px-6 py-2">{p.order.customer.firstName} {p.order.customer.lastName}</td>
+<td className="px-6 py-2">{customerName(p.order.customerId)}</td>
 <td className="px-6 py-2 capitalize">{p.type}</td>
 <td className="px-6 py-2">{methodLabels[p.method] || p.method}</td>
 <td className={"px-6 py-2 " + (p.type === "refund" ? "text-red-600" : "text-gray-900")}>{p.type === "refund" ? "-" : ""}${p.amount.toFixed(2)}</td>
@@ -544,7 +551,7 @@ return (
 {receivables.map((rr) => (
 <tr key={rr.order.id}>
 <td className="px-6 py-2">{rr.order.orderNumber}</td>
-<td className="px-6 py-2">{rr.order.customer.firstName} {rr.order.customer.lastName}</td>
+<td className="px-6 py-2">{customerName(rr.order.customerId)}</td>
 <td className="px-6 py-2">${rr.order.totalAmount.toFixed(2)}</td>
 <td className="px-6 py-2">${rr.order.amountPaid.toFixed(2)}</td>
 <td className="px-6 py-2 font-semibold text-orange-600">${rr.balance.toFixed(2)}</td>
@@ -621,7 +628,7 @@ return (
 {taxOrders.map((o) => (
 <tr key={o.id}>
 <td className="px-6 py-2">{o.orderNumber}</td>
-<td className="px-6 py-2">{o.customer.firstName} {o.customer.lastName}</td>
+<td className="px-6 py-2">{customerName(o.customerId)}</td>
 <td className="px-6 py-2">${o.subtotal.toFixed(2)}</td>
 <td className="px-6 py-2">${o.taxAmount.toFixed(2)}</td>
 <td className="px-6 py-2">${o.totalAmount.toFixed(2)}</td>
@@ -654,16 +661,16 @@ return (
 </thead>
 <tbody className="divide-y divide-gray-100">
 {customerSpend.map((c) => {
-const cust = spendCustomerMap.get(c.customerId);
 return (
 <tr key={c.customerId}>
-<td className="px-6 py-2">{cust ? `${cust.firstName} ${cust.lastName}` : "Unknown customer"}</td>
+<td className="px-6 py-2">{customerName(c.customerId)}</td>
 <td className="px-6 py-2">{c._count._all}</td>
 <td className="px-6 py-2">${(c._sum.totalAmount || 0).toFixed(2)}</td>
 </tr>
 );
 })}
-{customerSpend.length === 0 && (
+{!canCustomers && <tr><td colSpan={3} className="px-6 py-4 text-gray-500">Customer details require customer-view permission.</td></tr>}
+{canCustomers && customerSpend.length === 0 && (
 <tr>
 <td colSpan={3} className="px-6 py-4 text-gray-500">No customer orders yet.</td>
 </tr>
