@@ -1,0 +1,7 @@
+# Tenant order review reports
+
+Independent release toward Friendly administration reporting parity. The Report Library links to five real reports: open quotes/incomplete/pending orders, aged open records (at least 14 elapsed days old), both canceled spellings, signed booked contracts, and booked orders without a verified same-tenant signature. The latter includes absent contracts and invalid cross-tenant contract references; it never displays another tenant's contract.
+
+All date filters refer to order creation in the tenant calendar, not event date or cancellation date. Current status is not historical status. Orders are not inferred abandoned merely because they are old. Values are saved order amounts, not recognized revenue or settled receipts. Screen and export use one allowlisted filter builder; pages require reports.view plus orders.view, exports also require orders.export and are audited to the real actor. Export includes no customer contact or contract signature data and escapes spreadsheet formulas. CSV is limited to 5,000 orders; larger reports require a narrower date range. Page size is 50. No schema migration, price, provider, payment, messaging or production records changed.
+
+Promotes the existing tested reportingDates helper from the parity draft unchanged. Preserve that identical helper and reconcile the additional report-library links when integrating the draft. Unit and browser fixtures are synthetic, and full current-head CI and Railway verification are required.
